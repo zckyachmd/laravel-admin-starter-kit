@@ -52,7 +52,7 @@ for (const width of [390, 1440]) {
       release?.();
       await expect(table.getByRole('rowheader', { name: new RegExp(sort) })).toBeVisible();
       await page.locator('.users-filter-trigger').click();
-      await page.locator('.users-filter-trigger').locator('..').getByRole('button', { name: 'Status', exact: true }).click();
+      await page.locator('.users-filter-form button[id$="-status"]').click();
       await page.getByRole('menuitemradio', { name: 'Active', exact: true }).click();
       await inspect('active');
       release?.();
