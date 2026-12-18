@@ -23,7 +23,7 @@ for (const width of [390, 1440]) {
       } });
     });
     try {
-      await page.goto(prefix + '/users?lang=en&columns=status,last_login_at,created_at');
+      await page.goto(prefix + '/users?lang=en&columns=status,role,teams,security,last_login_at,created_at');
       const table = page.getByRole('table', { name: 'User Directory' });
       const panel = page.locator('.users-panel');
       const viewport = page.locator('.data-table-viewport');
@@ -33,6 +33,7 @@ for (const width of [390, 1440]) {
       await expect(table.getByRole('rowheader', { name: /Initial reviewer/ })).toBeVisible();
       await status.scrollIntoViewIfNeeded();
       const scrollLeft = await viewport.evaluate((element) => element.scrollLeft);
+      if (width === 1440) expect(scrollLeft).toBeGreaterThan(0);
       const originalHeight = (await panel.boundingBox())?.height;
       async function inspect(marker: string) {
         await expect.poll(() => requested).toBe(marker);
@@ -58,6 +59,7 @@ for (const width of [390, 1440]) {
       await expect(table.getByRole('rowheader', { name: /active/ })).toBeVisible();
       await input.fill('Synthetic');
       await inspect('Synthetic');
+      await expect(input).toBeFocused();
       release?.();
       await expect(table.getByRole('rowheader', { name: /Synthetic/ })).toBeVisible();
       await input.fill('fail');

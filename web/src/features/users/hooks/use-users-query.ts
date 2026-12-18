@@ -62,7 +62,7 @@ export function useUserDirectory(accountId: number, mode: 'page' | 'cursor', fil
   const viewId = JSON.stringify(view);
   const query = useInfiniteQuery<UsersPage, Error, InfiniteData<UsersPage, string | null>, typeof key, string | null>({
     queryKey: key,
-    placeholderData: (previous, source) => source && source.queryKey[1] === accountId && source.queryKey[3] === mode ? previous : undefined,
+    placeholderData: (previous, source) => source?.state.status === 'success' && source.queryKey[1] === accountId && source.queryKey[3] === mode ? previous : undefined,
     // An errored query does not restart when its filters become active again.
     enabled: (candidate) => automaticRefreshAllowed(candidate.state.error),
     initialPageParam: null,
