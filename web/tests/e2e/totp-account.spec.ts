@@ -93,6 +93,7 @@ test('mobile account setup copies only on confirmation and explicitly activates 
   const input = dialog.getByLabel('Authenticator code');
   const otp = dialog.locator('.totp-otp');
   const slot = otp.locator('.totp-otp-slots span').first();
+  await expect(slot).toHaveCSS('border-top-color', 'rgb(133, 139, 151)');
   expect(await otp.locator('.totp-otp-slots').evaluate((element) => {
     const slots = [...element.children].map((cell) => cell.getBoundingClientRect());
     const [first, second, third, fourth] = slots;
@@ -119,7 +120,9 @@ test('mobile account setup copies only on confirmation and explicitly activates 
     const inactive = element.parentElement?.querySelector('[data-current="false"]');
     return Boolean(active && inactive
       && getComputedStyle(element).outlineStyle === 'none'
-      && getComputedStyle(active).outlineStyle === 'none'
+      && getComputedStyle(active).outlineStyle === 'solid'
+      && getComputedStyle(active).outlineWidth === '2px'
+      && getComputedStyle(inactive).outlineStyle === 'none'
       && getComputedStyle(active).backgroundColor !== getComputedStyle(inactive).backgroundColor);
   })).toBe(true);
   await input.evaluate((element, code) => {

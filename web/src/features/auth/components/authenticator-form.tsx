@@ -88,7 +88,7 @@ export function AuthenticatorForm({
           </div>
           <p id={id + '-feedback'} role={notice ? 'alert' : undefined} className={cn(
             'min-h-8 text-xs font-medium',
-            notice ? 'text-[var(--destructive)]' : 'text-[var(--muted)]',
+            notice ? 'text-[var(--field-error)]' : 'text-[var(--muted)]',
           )}>
             {notice ? copy[notice] : recovery ? copy.recoveryCodeHelp : copy.authenticatorHelp}
           </p>

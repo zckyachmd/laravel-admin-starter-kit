@@ -141,7 +141,7 @@
   place-items: center;
   block-size: clamp(52px, 8vw, 60px);
   background: var(--canvas);
-  border: 1px solid var(--line);
+  border: 1px solid var(--control);
   border-radius: 10px;
   font-size: 1.25rem;
   font-variant-numeric: tabular-nums;

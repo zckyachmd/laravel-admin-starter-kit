@@ -57,7 +57,9 @@ test('challenge keeps six equal OTP slots and switches to a full-width recovery 
     const inactive = element.parentElement?.querySelector('[data-current="false"]');
     return Boolean(active && inactive
       && getComputedStyle(element).outlineStyle === 'none'
-      && getComputedStyle(active).outlineStyle === 'none'
+      && getComputedStyle(active).outlineStyle === 'solid'
+      && getComputedStyle(active).outlineWidth === '2px'
+      && getComputedStyle(inactive).outlineStyle === 'none'
       && getComputedStyle(active).backgroundColor !== getComputedStyle(inactive).backgroundColor);
   })).toBe(true);
   await otp.evaluate((element, code) => {
@@ -70,8 +72,11 @@ test('challenge keeps six equal OTP slots and switches to a full-width recovery 
     element.dispatchEvent(new Event('input', { bubbles: true }));
   }, '123 456');
   await expect(otp).toHaveValue('123456');
+  await page.emulateMedia({ colorScheme: 'dark' });
   await verify.click();
-  await expect(page.getByRole('alert')).toHaveText('Kode tidak cocok. Masukkan kode terbaru.');
+  const feedback = page.getByRole('alert');
+  await expect(feedback).toHaveText('Kode tidak cocok. Masukkan kode terbaru.');
+  await expect(feedback).toHaveCSS('color', 'rgb(255, 156, 168)');
   await expect(otp).toHaveAttribute('aria-invalid', 'true');
   await expect(otp).not.toBeFocused();
   const verifyY = (await verify.boundingBox())?.y;
