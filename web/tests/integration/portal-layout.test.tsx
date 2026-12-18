@@ -19,7 +19,9 @@ test('renders only supplied controls and marks the real link within a submenu', 
       </PortalLayout>
     </PortalRouterFixture>,
   );
-  expect(markup).toMatch(/href="\/workspace\/dashboard\?lang=en"[^>]*>Dashboard<\/a>/);
+  const homeCrumb = markup.match(/<a[^>]+href="\/workspace\/dashboard\?lang=en"[^>]*>.*?<\/a>/)?.[0];
+  expect(homeCrumb).toContain('<span>Dashboard</span>');
+  expect(homeCrumb).toMatch(/<svg(?=[^>]*aria-hidden="true")(?=[^>]*portal-breadcrumb-home)[^>]*>/);
   expect(markup).toContain('<span aria-current="page" title="Roles">Roles</span>');
   expect(markup).toContain('title="An unusually long Portal brand"');
   expect(markup).toContain('>An unusually long Portal brand</strong>');

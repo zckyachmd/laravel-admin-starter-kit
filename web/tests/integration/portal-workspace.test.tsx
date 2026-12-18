@@ -87,7 +87,9 @@ test('provides a closed mobile menu and a localized landmark and current locatio
   expect(markup).not.toContain('data-slot="sheet-content"');
   expect(markup).toContain('class="portal-nav-groups portal-nav-scroll" aria-label="Navigasi utama"');
   const breadcrumb = markup.match(/<nav[^>]+aria-label="Lokasi halaman">.*?<\/nav>/)?.[0] ?? '';
-  expect(breadcrumb).toMatch(/<a[^>]+href="\/dashboard\?lang=id"[^>]*>Dasbor<\/a>/);
+  const homeCrumb = breadcrumb.match(/<a[^>]+href="\/dashboard\?lang=id"[^>]*>.*?<\/a>/)?.[0];
+  expect(homeCrumb).toContain('<span>Dasbor</span>');
+  expect(homeCrumb).toMatch(/<svg(?=[^>]*aria-hidden="true")(?=[^>]*portal-breadcrumb-home)[^>]*>/);
   expect(breadcrumb).toContain('<span>Akses</span>');
   expect(breadcrumb).toContain('aria-current="page" title="Pengguna">Pengguna</span>');
   expect(markup).toMatch(/<a aria-current="page"[^>]+href="\/users\?lang=id"/);
