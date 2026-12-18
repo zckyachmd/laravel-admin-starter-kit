@@ -134,6 +134,7 @@ fi
         App\Platform\Installation\InstallationState::create(true);
         app(Database\Seeders\PermissionCatalogSeeder::class)->run();
         if (getenv("CROSS_APP_TEAM_WORKSPACE") === "true") {
+            $admin->forceFill(["email_verified_at" => now()])->saveOrFail();
             $team = App\Models\Team::query()->where("slug", "default")->firstOrFail();
             $other = new App\Models\Team;
             $other->name = "Other Fixture Team";
