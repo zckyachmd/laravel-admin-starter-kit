@@ -1,3 +1,4 @@
+import { isPublicEntityId } from '@/lib/public-entity-id';
 import { useInfiniteQuery, useQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import { useCallback, useEffect, useEffectEvent, useMemo, useState } from 'react';
 import { ApiHttpError } from '@/lib/api/errors';
@@ -6,8 +7,8 @@ import { reconcileDirectory } from './use-directory-reconnect';
 import { useDirectoryPresenceChannel, useDirectoryPresenceRows } from './use-directory-presence';
 import { DirectoryRateLimitError, listUsers, readUser, type UsersPage, type UsersQuery } from '../api/users-api';
 
-const directoryKey = (accountId: number) => ['users', accountId, 'directory'] as const;
-const detailKey = (accountId: number, userId: number) => ['users', accountId, 'detail', userId] as const;
+const directoryKey = (accountId: string) => ['users', accountId, 'directory'] as const;
+const detailKey = (accountId: string, userId: string) => ['users', accountId, 'detail', userId] as const;
 const errorStatus = (error: unknown) => error instanceof ApiHttpError ? error.status : undefined;
 
 class StaleDirectoryCursor extends Error {}
@@ -43,16 +44,16 @@ function useExpireOnUnauthorized(error: unknown, expireSession: () => void) {
   useEffect(() => { if (errorStatus(error) === 401) expire(); }, [error]);
 }
 
-export function useUserStatusChanged(accountId: number) {
+export function useUserStatusChanged(accountId: string) {
   const client = useQueryClient();
-  return (userId: number) => {
+  return (userId: string) => {
     // A status change may move the row between filters; restart cursor reads from the first page.
     void client.resetQueries({ queryKey: directoryKey(accountId), predicate: (candidate) => automaticRefreshAllowed(candidate.state.error) });
     void client.invalidateQueries({ queryKey: detailKey(accountId, userId), exact: true });
   };
 }
 
-export function useUserDirectory(accountId: number, mode: 'page' | 'cursor', filters: UsersQuery, expireSession: () => void, presenceTransport?: RealtimeTransport) {
+export function useUserDirectory(accountId: string, mode: 'page' | 'cursor', filters: UsersQuery, expireSession: () => void, presenceTransport?: RealtimeTransport) {
   const client = useQueryClient();
   const statusChanged = useUserStatusChanged(accountId);
   const { page: pageNumber, q, status, sort, team_id, role, pagination, per_page } = filters;
@@ -88,7 +89,7 @@ export function useUserDirectory(accountId: number, mode: 'page' | 'cursor', fil
     if (!pages?.length) return undefined;
     if (pages.length === 1) return pages[0];
     const first = pages[0]!;
-    const seen = new Set<number>();
+    const seen = new Set<string>();
     return { ...first, data: pages.flatMap((batch) => batch.data.filter(({ id }) => {
       if (seen.has(id)) return false;
       seen.add(id);
@@ -142,8 +143,8 @@ export function useUserDirectory(accountId: number, mode: 'page' | 'cursor', fil
   };
 }
 
-export function useUserDetail(accountId: number, id: number, expireSession: () => void) {
-  const valid = Number.isSafeInteger(id) && id > 0;
+export function useUserDetail(accountId: string, id: string, expireSession: () => void) {
+  const valid = isPublicEntityId(id);
   const query = useQuery({
     queryKey: detailKey(accountId, id),
     queryFn: ({ signal }) => readUser(id, signal),

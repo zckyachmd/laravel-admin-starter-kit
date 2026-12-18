@@ -15,7 +15,7 @@ export class RoleAssignmentError extends ApiHttpError {
   }
 }
 
-export async function readRoleAssignments(user: number, signal: AbortSignal, teamId?: number, page = 1) {
+export async function readRoleAssignments(user: string, signal: AbortSignal, teamId?: string, page = 1) {
   const team = teamId === undefined ? undefined
     : await api.GET('/api/v1/teams/{team}/users/{user}/role-assignment', { params: { path: { team: teamId, user }, query: { page } }, signal });
   const { response, data } = team ?? await api.GET('/api/v1/users/{user}/custom-roles', { params: { path: { user } }, signal });
@@ -23,7 +23,7 @@ export async function readRoleAssignments(user: number, signal: AbortSignal, tea
   return { assignments: data.data, lastPage: team?.data?.meta.last_page ?? 1 };
 }
 
-export async function writeRoleAssignment(user: number, role: number, assigned: boolean, proof: Proof, accountId: number, signal: AbortSignal, teamId?: number) {
+export async function writeRoleAssignment(user: string, role: number, assigned: boolean, proof: Proof, accountId: string, signal: AbortSignal, teamId?: string) {
   const headers = { ...await csrfHeaders(signal), 'X-Expected-Account': String(accountId) };
   const options = { params: { path: { user, role }, header: headers }, body: proof, signal };
   const { response, data, error } = teamId !== undefined

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { fetchAvatar } from '../api/avatar-api';
 
-export function useAccountAvatar(accountId: number, hasAvatar: boolean) {
-  const [active, setActive] = useState<{ accountId: number; url: string }>();
+export function useAccountAvatar(accountId: string, hasAvatar: boolean) {
+  const [active, setActive] = useState<{ accountId: string; url: string }>();
   const [revision, setRevision] = useState(0);
   useEffect(() => {
     if (!hasAvatar) return;

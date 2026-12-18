@@ -18,7 +18,7 @@ export function assistedFactorLabel(factor: RecoveryFactor, locale: Locale) {
 }
 
 export function AssistedFactorDialog({ user, name, email, factor, accountId, locale, close, restoreFocus, expireSession, refresh }: {
-  user: number; name: string; email?: string; factor: RecoveryFactor; accountId: number; locale: Locale; close: () => void;
+  user: string; name: string; email?: string; factor: RecoveryFactor; accountId: string; locale: Locale; close: () => void;
   restoreFocus: () => void; expireSession: () => void; refresh: () => void;
 }) {
   const t = copy[locale];

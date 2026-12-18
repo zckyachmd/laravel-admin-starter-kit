@@ -1,3 +1,4 @@
+import { isPublicEntityId } from '@/lib/public-entity-id';
 import { ChevronDownIcon, ListFilterIcon, SearchIcon, XIcon } from 'lucide-react';
 import { useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { usePortalLocation, usePortalSearchParams } from '@/lib/portal-routing';
@@ -23,7 +24,7 @@ import './users-directory.css';
 
 const tableScrollSelector = '.data-table-viewport, .users-page-rows';
 
-export function UsersDirectory({ accountId, locale, expireSession, presenceTransport, canManageRoles = false, canOpenTeams = false, backgroundSearch, drawer }: { accountId: number; locale: Locale; expireSession: () => void; canManageRoles?: boolean; canOpenTeams?: boolean; presenceTransport?: RealtimeTransport; backgroundSearch?: URLSearchParams; drawer?: ReactNode }) {
+export function UsersDirectory({ accountId, locale, expireSession, presenceTransport, canManageRoles = false, canOpenTeams = false, backgroundSearch, drawer }: { accountId: string; locale: Locale; expireSession: () => void; canManageRoles?: boolean; canOpenTeams?: boolean; presenceTransport?: RealtimeTransport; backgroundSearch?: URLSearchParams; drawer?: ReactNode }) {
   const t = usersDirectoryCopy[locale];
   const ui = directoryUi[locale];
   const { state: locationState, key: locationKey } = usePortalLocation();
@@ -57,7 +58,7 @@ export function UsersDirectory({ accountId, locale, expireSession, presenceTrans
   const { key, result, priorMeta } = directory;
   const restoreUserId: unknown = locationState?.focusDirectoryUser;
   useLayoutEffect(() => {
-    if (backgroundSearch || typeof restoreUserId !== 'number' || !Number.isSafeInteger(restoreUserId) || directory.pendingPage || !result || typeof result !== 'object' || restoredAt.current === locationKey) return;
+    if (backgroundSearch || !isPublicEntityId(restoreUserId) || directory.pendingPage || !result || typeof result !== 'object' || restoredAt.current === locationKey) return;
     restoredAt.current = locationKey;
     if (document.activeElement !== document.body) return;
     panel.current?.querySelector<HTMLButtonElement>('[data-directory-user-action="' + restoreUserId + '"]')?.focus({ preventScroll: true });

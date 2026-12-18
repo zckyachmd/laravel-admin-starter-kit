@@ -13,7 +13,7 @@ type Mode = 'invite' | 'add';
 type Capabilities = operations['readTeamAdmission']['responses'][200]['content']['application/json']['data'];
 
 export function TeamAdmission({ team, teamName, locale, expireSession, refreshMembers }: {
-  team: number; teamName?: string; locale: Locale; expireSession: () => void; refreshMembers: () => void;
+  team: string; teamName?: string; locale: Locale; expireSession: () => void; refreshMembers: () => void;
 }) {
   const text = teamAdmissionCopy[locale];
   const [options, setOptions] = useState<Capabilities>();
@@ -56,7 +56,7 @@ export function TeamAdmission({ team, teamName, locale, expireSession, refreshMe
 }
 
 function AdmissionDialog({ mode, team, teamName, locale, needsTotp, expireSession, completed, unavailable }: {
-  mode: Mode; team: number; teamName?: string; locale: Locale; needsTotp: boolean;
+  mode: Mode; team: string; teamName?: string; locale: Locale; needsTotp: boolean;
   expireSession: () => void; completed: () => void; unavailable?: () => void;
 }) {
   const text = teamAdmissionCopy[locale];

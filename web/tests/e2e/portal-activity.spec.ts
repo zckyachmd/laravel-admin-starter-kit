@@ -1,3 +1,4 @@
+import { fixtureId } from '../support/fixture-id';
 import { expect, test } from '../cross-app-test';
 
 const moduleLabels = {
@@ -176,7 +177,7 @@ test('Activity filters request the server and keep names, failures and empty sta
   await expect(table.getByRole('rowheader', { name: 'Updated display name', exact: true })).toHaveCount(0);
 
   await page.route(/\/api\/v1\/activity\?kind=all$/, (route) => route.fulfill({ status: 200, json: {
-    data: [{ actor_id: 412, event: 'module_visited', module: 'users', occurred_at: '2026-12-16T00:10:00Z' }],
+    data: [{ actor_id: fixtureId(412), event: 'module_visited', module: 'users', occurred_at: '2026-12-16T00:10:00Z' }],
     has_more: false,
   } }));
   await page.goto('/activity?lang=id');

@@ -22,7 +22,7 @@ function activityModule(item: ActivityRow) {
   return item.event === 'module_visited' ? item.module : legacyModules[item.event];
 }
 
-type ActivityPageProps = { accountId: number; locale: Locale; expireSession: () => void; teamId?: number };
+type ActivityPageProps = { accountId: string; locale: Locale; expireSession: () => void; teamId?: string };
 
 export function ActivityPage(props: ActivityPageProps) {
   return <ActivityQueryScope key={`${props.accountId}:${props.teamId ?? 'instance'}`} {...props} />;

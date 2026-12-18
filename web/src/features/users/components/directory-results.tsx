@@ -30,8 +30,8 @@ type TableControls = { mode: 'cursor' } & Omit<ComponentProps<typeof DataTableVi
 type Result = UsersPage | 'failed' | 'forbidden' | 'missing' | undefined;
 
 export function DirectoryResults({ hiddenColumns, accountId, canManageRoles, canOpenTeams, locale, query, result, coolingDown, expireSession, setQuery, changeSort, table, reload, statusChanged, viewId, pendingPage, getPresence, restoreDirectoryFocus, resetEmptyResults }: {
-  hiddenColumns: HiddenDirectoryColumns; accountId: number; canManageRoles: boolean; canOpenTeams: boolean; locale: Locale; query: UsersQuery; result: Result; coolingDown: boolean; expireSession: () => void; setQuery: (query: UsersQuery) => void;
-  changeSort: (column: DirectorySortColumn, sort: DirectorySort) => void; table: TableControls; reload: () => void; statusChanged: (userId: number) => void; viewId: string; pendingPage: boolean; getPresence?: DirectoryPresence; restoreDirectoryFocus: () => void; resetEmptyResults: () => void;
+  hiddenColumns: HiddenDirectoryColumns; accountId: string; canManageRoles: boolean; canOpenTeams: boolean; locale: Locale; query: UsersQuery; result: Result; coolingDown: boolean; expireSession: () => void; setQuery: (query: UsersQuery) => void;
+  changeSort: (column: DirectorySortColumn, sort: DirectorySort) => void; table: TableControls; reload: () => void; statusChanged: (userId: string) => void; viewId: string; pendingPage: boolean; getPresence?: DirectoryPresence; restoreDirectoryFocus: () => void; resetEmptyResults: () => void;
 }) {
   const copy = usersDirectoryCopy[locale];
   const ui = directoryUi[locale];
@@ -40,7 +40,7 @@ export function DirectoryResults({ hiddenColumns, accountId, canManageRoles, can
   const rowId = useId();
   const navigate = useNavigate();
   const [search] = usePortalSearchParams();
-  const [expanded, setExpanded] = useState<number>();
+  const [expanded, setExpanded] = useState<string>();
   const [menu, setMenu] = useState<{ viewId: string; page: number; user: DirectoryUser; anchor: HTMLButtonElement; kind: 'dropdown' | 'context' }>();
   const [dialog, setDialog] = useState<{ viewId: string; user: DirectoryUser; anchor: HTMLButtonElement }>();
   const [resolvedView, setResolvedView] = useState(viewId);

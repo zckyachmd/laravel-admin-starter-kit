@@ -1,3 +1,4 @@
+import { fixtureId } from '../support/fixture-id';
 import { test, expect } from '../cross-app-test';
 for (const width of [1440,390,320]) test('R11 directory and permissions at '+width, async ({ page }) => {
   await page.setViewportSize({ width, height: 830 });
@@ -80,7 +81,7 @@ test('Teams menu uses navigation policy and routes directly without changing sco
     if (!response.ok()) return route.fulfill({ response });
     const session = await response.json();
     if (!session.data) return route.fulfill({ response });
-    session.data.teams = hasTeams ? [{ id: 3, name: 'Operations' }] : [];
+    session.data.teams = hasTeams ? [{ id: fixtureId(3), name: 'Operations' }] : [];
     await route.fulfill({ response, json: session });
   });
   page.on('request', (request) => { if(/\/api\/v1\/.*teams?/.test(request.url()) && request.method() !== 'GET') scopeWrites++; });
@@ -106,19 +107,19 @@ test('Teams menu uses navigation policy and routes directly without changing sco
 
   await page.route('**/api/v1/auth/team', async (route) => {
     expect(route.request().method()).toBe('PUT');
-    expect(route.request().postDataJSON()).toEqual({ team_id: 3 });
+    expect(route.request().postDataJSON()).toEqual({ team_id: fixtureId(3) });
     await route.fulfill({ json: { data: {
-      active_team_id: 3,
+      active_team_id: fixtureId(3),
       active_team_name: 'Operations',
       active_team_read_only: false,
       navigation: { users: true },
     } } });
   });
-  await page.route('**/api/v1/teams/3/users?*', async (route) => {
+  await page.route(`**/api/v1/teams/${fixtureId(3)}/users?*`, async (route) => {
     const url = new URL(route.request().url());
     expect(url.searchParams.get('q')).toBe('Browser Fixture Member');
     await route.fulfill({ json: {
-      data: [{ id: 42, name: 'Browser Fixture Member', email: 'browser-member@example.test' }],
+      data: [{ id: fixtureId(42), name: 'Browser Fixture Member', email: 'browser-member@example.test' }],
       meta: { current_page: 1, last_page: 1, per_page: 25, total: 1, can_manage_access: false },
     } });
   });

@@ -1,3 +1,4 @@
+import { fixtureId } from '../support/fixture-id';
 import type { Page } from '@playwright/test';
 import { expect, test } from '../cross-app-test';
 
@@ -24,24 +25,24 @@ for (const { width, tab, locale, title, loading } of [
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await signIn(page);
     await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
-      data: { id: 10, name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true, roles: true } },
+      data: { id: fixtureId(10), name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true, roles: true } },
       meta: { account_preferences: { locale, theme: 'light' } },
     } }));
     let finish!: () => void;
     const paused = new Promise<void>((resolve) => { finish = resolve; });
-    await page.route('**/api/v1/users/42', async (route) => {
+    await page.route(`**/api/v1/users/${fixtureId(42)}`, async (route) => {
       await paused;
       await route.fulfill({ json: { data: {
-        id: 42, name: 'Nara Lestari', email: 'nara@example.test', username: 'nara',
+        id: fixtureId(42), name: 'Nara Lestari', email: 'nara@example.test', username: 'nara',
         is_admin: false, is_disabled: false, platform_role: 'app-admin',
-        teams: [{ id: 3, name: 'Operasional' }, { id: 4, name: 'Pusat Bantuan' }],
-        team_roles: [{ team_id: 3, roles: ['Koordinator'] }, { team_id: 4, roles: ['Member'] }],
+        teams: [{ id: fixtureId(3), name: 'Operasional' }, { id: fixtureId(4), name: 'Pusat Bantuan' }],
+        team_roles: [{ team_id: fixtureId(3), roles: ['Koordinator'] }, { team_id: fixtureId(4), roles: ['Member'] }],
         security: { email_verified: true, passkey_configured: true, totp_configured: true },
       } } });
     });
-    await page.route('**/api/v1/users/42/security-recovery', (route) => route.fulfill({ json: { data: { can_resend_verification: false } } }));
-    await page.route(/\/api\/v1\/users\/\d+\/history/, (route) => route.fulfill({ json: { data: [], meta: { next_cursor: null } } }));
-    await page.goto(prefix + '/users/42?lang=' + locale + '&tab=' + tab);
+    await page.route(`**/api/v1/users/${fixtureId(42)}/security-recovery`, (route) => route.fulfill({ json: { data: { can_resend_verification: false } } }));
+    await page.route(/\/api\/v1\/users\/[0-9a-f-]+\/history/, (route) => route.fulfill({ json: { data: [], meta: { next_cursor: null } } }));
+    await page.goto(prefix + `/users/${fixtureId(42)}?lang=` + locale + '&tab=' + tab);
     const drawer = page.getByRole('dialog', { name: title });
     const busy = drawer.locator('[aria-busy=true]');
     try {
@@ -77,15 +78,15 @@ for (const { width, tab, locale, title, loading } of [
 test('failed user detail can be retried in the same drawer', async ({ page }) => {
   await signIn(page);
   await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
-    data: { id: 10, name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true } },
+    data: { id: fixtureId(10), name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true } },
     meta: { account_preferences: { locale: 'en', theme: 'light' } },
   } }));
   let attempt = 0;
-  await page.route('**/api/v1/users/42', (route) => {
+  await page.route(`**/api/v1/users/${fixtureId(42)}`, (route) => {
     if (++attempt === 1) return route.fulfill({ status: 404, json: { message: 'Not found' } });
-    return route.fulfill({ json: { data: { id: 42, name: 'Nara Lestari', email: 'nara@example.test', is_disabled: false, is_admin: false } } });
+    return route.fulfill({ json: { data: { id: fixtureId(42), name: 'Nara Lestari', email: 'nara@example.test', is_disabled: false, is_admin: false } } });
   });
-  await page.goto(prefix + '/users/42?lang=en');
+  await page.goto(prefix + `/users/${fixtureId(42)}?lang=en`);
   const drawer = page.getByRole('dialog', { name: 'User details' });
   await expect(drawer.getByRole('alert')).toHaveText('Could not load user details.');
   await drawer.getByRole('button', { name: 'Try again' }).click();
@@ -119,13 +120,13 @@ for (const width of [320, 390, 1440]) {
       return new Promise<void>((resolve) => { gates.push(resolve); });
     }
     const member = {
-      id: 42, name: 'Nara Lestari', email: 'nara@example.test', is_disabled: false, is_admin: false, teams: [],
+      id: fixtureId(42), name: 'Nara Lestari', email: 'nara@example.test', is_disabled: false, is_admin: false, teams: [],
       security: { email_verified: false, passkey_configured: false, totp_configured: false },
     };
     await page.route(/\/api\/v1\/users(?:\?.*)?$/, (route) => route.fulfill({ json: {
       data: [member], meta: { current_page: 1, last_page: 1, per_page: 25, total: 1 },
     } }));
-    await page.route('**/api/v1/users/42', async (route) => {
+    await page.route(`**/api/v1/users/${fixtureId(42)}`, async (route) => {
       await pause();
       await route.fulfill({ json: { data: member } });
     });
@@ -137,13 +138,13 @@ for (const width of [320, 390, 1440]) {
       }
       return route.fulfill({ status: 503 });
     });
-    await page.route('**/api/v1/users/42/security-recovery', async (route) => {
+    await page.route(`**/api/v1/users/${fixtureId(42)}/security-recovery`, async (route) => {
       await pause();
       await route.fulfill({ json: { data: { can_resend_verification: true } } });
     });
     const snap = (name: string) => page.screenshot({ path: info.outputPath(name + '.png'), animations: 'disabled' });
     try {
-      await page.goto(prefix + '/users/42?tab=history&lang=en');
+      await page.goto(prefix + `/users/${fixtureId(42)}?tab=history&lang=en`);
       const drawer = page.getByRole('dialog', { name: 'User details' });
       const rows = drawer.locator('.user-detail-body [aria-hidden=true]').filter({ has: page.locator('[data-slot=skeleton]') });
       const body = drawer.locator('.user-detail-body');
@@ -192,8 +193,8 @@ for (const width of [320, 390, 1440]) {
 test('drawer reopens cached identity without hiding it on background refresh', async ({ page, baseURL }) => {
   await page.setViewportSize({ width: 390, height: 720 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  const first = { id: 42, name: 'Nara Lestari', email: 'nara@example.test', is_disabled: false, is_admin: false };
-  const second = { id: 43, name: 'Dimas Wibowo', email: 'dimas@example.test', is_disabled: false, is_admin: false };
+  const first = { id: fixtureId(42), name: 'Nara Lestari', email: 'nara@example.test', is_disabled: false, is_admin: false };
+  const second = { id: fixtureId(43), name: 'Dimas Wibowo', email: 'dimas@example.test', is_disabled: false, is_admin: false };
   await page.route(/\/api\/v1\/users(?:\?.*)?$/, (route) => route.fulfill({ json: {
     data: [first, second], meta: { current_page: 1, last_page: 1, per_page: 25, total: 2 },
   } }));
@@ -201,13 +202,13 @@ test('drawer reopens cached identity without hiding it on background refresh', a
   let firstReads = 0;
   let resumeFirst!: () => void;
   const waitingFirst = new Promise<void>((resolve) => { resumeFirst = resolve; });
-  await page.route('**/api/v1/users/42', async (route) => {
+  await page.route(`**/api/v1/users/${fixtureId(42)}`, async (route) => {
     if (++firstReads > 1) await waitingFirst;
     await route.fulfill({ json: { data: first } });
   });
   let resumeSecond!: () => void;
   const waitingSecond = new Promise<void>((resolve) => { resumeSecond = resolve; });
-  await page.route('**/api/v1/users/43', async (route) => {
+  await page.route(`**/api/v1/users/${fixtureId(43)}`, async (route) => {
     await waitingSecond;
     await route.fulfill({ json: { data: second } });
   });

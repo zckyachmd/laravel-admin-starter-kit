@@ -47,7 +47,7 @@ function NotificationList({ children, count, endLabel, more }: {
 }
 
 export function NotificationMenu({ accountId, locale, reviewHref, exportHref, recoveryHref, onNavigate, inbox, webPushEnabled }: {
-  accountId: number;
+  accountId: string;
   inbox: NotificationInbox;
   webPushEnabled: boolean;
   locale: Locale;

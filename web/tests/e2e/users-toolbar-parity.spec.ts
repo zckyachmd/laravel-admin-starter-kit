@@ -1,3 +1,4 @@
+import { fixtureId } from '../support/fixture-id';
 import { expect, test, type Locator } from '../cross-app-test';
 
 for (const [width, touch] of [[1440, false], [768, false], [768, true], [390, true], [320, true]] as const) {
@@ -7,17 +8,17 @@ for (const [width, touch] of [[1440, false], [768, false], [768, true], [390, tr
       await page.setViewportSize({ width, height: 840 });
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
-        data: { id: 200, name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true, roles: true } },
+        data: { id: fixtureId(200), name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true, roles: true } },
         meta: { account_preferences: { locale: 'en', theme: 'light' } },
       } }));
-      const member = { id: 42, name: 'Nara Lestari', email: 'nara@example.test', is_admin: false, is_disabled: false,
-        teams: [{ id: 3, name: 'Operations and Editorial for the International Support District' }] };
+      const member = { id: fixtureId(42), name: 'Nara Lestari', email: 'nara@example.test', is_admin: false, is_disabled: false,
+        teams: [{ id: fixtureId(3), name: 'Operations and Editorial for the International Support District' }] };
       let canExport = true;
       await page.route(/\/api\/v1\/users(?:\?.*)?$/, (route) => route.fulfill({ json: {
         data: [member], meta: { current_page: 1, last_page: 1, per_page: 25, total: 1, can_export: canExport,
           stats: { total: 1, active: 1, disabled: 0 }, teams: member.teams },
       } }));
-      await page.goto('/users?lang=en&team_id=3');
+      await page.goto(`/users?lang=en&team_id=${fixtureId(3)}`);
       const activate = (locator: Locator) => touch ? locator.tap() : locator.click();
       const filter = page.getByRole('button', { name: /^Filter/ });
       const exportButton = page.getByRole('button', { name: 'Export', exact: true });

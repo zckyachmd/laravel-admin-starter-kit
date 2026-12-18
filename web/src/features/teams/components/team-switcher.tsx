@@ -29,7 +29,7 @@ export function TeamSwitcher({ identity, locale, disabled, updateIdentity, expir
 }) {
   const t = teamSwitcherCopy[locale];
   const [open, setOpen] = useState(false);
-  const [pending, setPending] = useState<number | null>();
+  const [pending, setPending] = useState<string | null>();
   const toasterId = useId();
   const trigger = useRef<HTMLButtonElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -51,7 +51,7 @@ export function TeamSwitcher({ identity, locale, disabled, updateIdentity, expir
     pickerWasActive.current = pickerActive;
   }, [pickerActive]);
 
-  async function choose(teamId: number | null) {
+  async function choose(teamId: string | null) {
     if (disabled || mutation.current || teamId === (identity.active_team_id ?? null)) return;
     const controller = new AbortController();
     mutation.current = controller;
@@ -109,7 +109,7 @@ export function TeamSwitcher({ identity, locale, disabled, updateIdentity, expir
     if (!next && failureToast.current !== undefined) toast.dismiss(failureToast.current);
   }
 
-  function renderChoice(id: number | null, name: string, description?: string) {
+  function renderChoice(id: string | null, name: string, description?: string) {
     const active = id === currentId;
     const waiting = id === pending;
     const detail = waiting ? t.switching : description;

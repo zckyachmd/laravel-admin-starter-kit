@@ -8,7 +8,7 @@ const leaseInterval = 30_000;
 const idleAfter = 120_000;
 const minResumeInterval = 5_000;
 
-async function publishPresence(accountId: number, tabId: string, active: boolean, signal: AbortSignal, refreshCsrf: boolean) {
+async function publishPresence(accountId: string, tabId: string, active: boolean, signal: AbortSignal, refreshCsrf: boolean) {
   const csrf = (!refreshCsrf && csrfCookieHeaders()) || await csrfHeaders(signal);
   signal.throwIfAborted();
   const { response } = await api.POST('/api/v1/auth/presence', {
@@ -19,9 +19,9 @@ async function publishPresence(accountId: number, tabId: string, active: boolean
   if (response.status !== 204) throw new ApiHttpError(response.status, response.headers.get('Retry-After'));
 }
 
-export function usePresenceLease(accountId: number, enabled: boolean, expireSession: () => void) {
-  const tab = useRef<{ accountId: number; id: string }>(undefined);
-  const rejected = useRef<number>(undefined);
+export function usePresenceLease(accountId: string, enabled: boolean, expireSession: () => void) {
+  const tab = useRef<{ accountId: string; id: string }>(undefined);
+  const rejected = useRef<string>(undefined);
   const expire = useEffectEvent(expireSession);
 
   useEffect(() => {

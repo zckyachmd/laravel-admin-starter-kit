@@ -14,7 +14,7 @@ export class RoleWriteError extends ApiHttpError {
   }
 }
 
-export async function readRoles(signal: AbortSignal, teamId?: number, page = 1) {
+export async function readRoles(signal: AbortSignal, teamId?: string, page = 1) {
   const team = teamId === undefined ? undefined
     : await api.GET('/api/v1/teams/{team}/roles', { signal, params: { path: { team: teamId }, query: { page } } });
   const result = team ?? await api.GET('/api/v1/access/roles', { signal });
@@ -24,7 +24,7 @@ export async function readRoles(signal: AbortSignal, teamId?: number, page = 1) 
   return { catalog: result.data.data, lastPage: team?.data?.meta.last_page ?? 1 };
 }
 
-export async function saveRole(role: Pick<RoleDefinition, 'id' | 'definition_revision'> | undefined, fields: RoleFields, accountId: number, signal: AbortSignal, teamId?: number): Promise<RoleDefinition> {
+export async function saveRole(role: Pick<RoleDefinition, 'id' | 'definition_revision'> | undefined, fields: RoleFields, accountId: string, signal: AbortSignal, teamId?: string): Promise<RoleDefinition> {
   const header = { ...await csrfHeaders(signal), 'X-Expected-Account': String(accountId) };
   const options = { body: fields, signal };
   const result = teamId === undefined

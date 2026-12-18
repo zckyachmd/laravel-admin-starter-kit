@@ -1,3 +1,4 @@
+import { fixtureId } from '../support/fixture-id';
 import { expect, test } from '../cross-app-test';
 
 const prefix = process.env.CROSS_APP_PORTAL_PREFIX ? '/' + process.env.CROSS_APP_PORTAL_PREFIX : '';
@@ -14,13 +15,13 @@ for (const width of [320, 390]) {
     await expect(page).toHaveURL((url) => url.pathname === prefix + '/dashboard');
 
     await page.route('**/api/v1/auth/session', (route) => route.fulfill({
-      json: { data: { id: 7, name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true } } },
+      json: { data: { id: fixtureId(7), name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true } } },
     }));
-    await page.route('**/api/v1/users/42', (route) => route.fulfill({ json: { data: {
-      id: 42, name: 'Dea Prameswari', email: 'dea@example.test', is_disabled: true,
+    await page.route(`**/api/v1/users/${fixtureId(42)}`, (route) => route.fulfill({ json: { data: {
+      id: fixtureId(42), name: 'Dea Prameswari', email: 'dea@example.test', is_disabled: true,
       is_admin: false, requires_setup: false, teams: [],
     } } }));
-    await page.route('**/api/v1/users/42/history', (route) => route.fulfill({ json: {
+    await page.route(`**/api/v1/users/${fixtureId(42)}/history`, (route) => route.fulfill({ json: {
       data: [{
         id: 50, actor_name: 'Directory operator', occurred_at: '2026-12-12T07:32:00Z',
         event: 'status_changed', context: 'directory', reason: 'policy', reason_detail: 'Temporary access ended.',
@@ -35,7 +36,7 @@ for (const width of [320, 390]) {
       meta: { next_cursor: null },
     } }));
 
-    await page.goto(prefix + '/users/42?lang=en&from=q%3DDea&tab=history');
+    await page.goto(prefix + `/users/${fixtureId(42)}?lang=en&from=q%3DDea&tab=history`);
     const drawer = page.getByRole('dialog', { name: 'User details' });
     const event = drawer.getByRole('button', { name: /Account disabled/i });
     await event.click();
@@ -60,7 +61,7 @@ for (const width of [320, 390]) {
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);
     await expect(event).toBeFocused();
-    await expect(page).toHaveURL((url) => url.pathname === prefix + '/users/42' && url.searchParams.get('tab') === 'history');
+    await expect(page).toHaveURL((url) => url.pathname === prefix + `/users/${fixtureId(42)}` && url.searchParams.get('tab') === 'history');
     await event.click();
     await expect(changes).toBeVisible();
     await expect(before).toBeHidden();

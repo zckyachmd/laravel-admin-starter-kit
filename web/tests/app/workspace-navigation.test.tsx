@@ -1,3 +1,4 @@
+import { fixtureId } from '../support/fixture-id';
 import { expect, test } from 'vitest';
 import { workspaceNavigation } from '@/app/workspace-navigation';
 import { configurePortalPaths } from '@/app/portal-paths';
@@ -24,7 +25,7 @@ test('sidebar, command and breadcrumb use the same visible sections and real des
 });
 
 test('read-only team scope omits write-oriented role and unavailable monitoring destinations', () => {
-  const view = workspaceNavigation('id', { active_team_id: 4, active_team_read_only: true, navigation });
+  const view = workspaceNavigation('id', { active_team_id: fixtureId(4), active_team_read_only: true, navigation });
   expect(view.sections.map(({ label }) => label)).toEqual(['Ruang kerja', 'Akses', 'Administrasi']);
   expect(view.sectionFor('/teams')).toBe('Akses');
   expect(view.destinationFor('/users')).toBeUndefined();
@@ -53,13 +54,13 @@ test('audit is a separate permission and absent for observers', () => {
 });
 
 test('team switcher recipients can open Teams from instance without granting instance Users', () => {
-  const nav = workspaceNavigation('en', { navigation: { ...navigation, users: false }, teams: [{ id: 1, name: 'Example' }] });
+  const nav = workspaceNavigation('en', { navigation: { ...navigation, users: false }, teams: [{ id: fixtureId(1), name: 'Example' }] });
   expect(nav.destinationFor('/teams')?.name).toBe('Teams');
   expect(nav.destinationFor('/users')).toBeUndefined();
 });
 
 test('orders access links as teams, roles then users in sidebar and command search', () => {
-  const view = workspaceNavigation('id', { navigation: { ...navigation, roles: true, users: true }, teams: [{ id: 1, name: 'Example' }] });
+  const view = workspaceNavigation('id', { navigation: { ...navigation, roles: true, users: true }, teams: [{ id: fixtureId(1), name: 'Example' }] });
   const access = view.sections.find(({ label }) => label === 'Akses');
   expect(access?.items.slice(0, 3).map(({ path }) => path)).toEqual(['/teams', '/roles', '/users']);
   expect(view.commandSections.find(({ label }) => label === 'Akses')?.items.slice(0, 3).map(({ path }) => path))

@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef } from 'react';
 import { useRealtimeChannel, type RealtimeTransport } from '@/lib/realtime/use-realtime';
 
 export function useInboxRealtime(transport: RealtimeTransport,
-  identityId: number | undefined, invalidate: () => void, teamId?: number) {
+  identityId: string | undefined, invalidate: () => void, teamId?: string) {
   const name = identityId === undefined ? undefined
     : `private-portal.inbox.${identityId}${teamId === undefined ? '' : `.team.${teamId}`}`;
   const debounce = useRef<number>(undefined);

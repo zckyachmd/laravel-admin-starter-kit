@@ -14,7 +14,7 @@ type Session =
   | { status: 'checking' }
   | { status: 'offline' }
   | { status: 'unavailable'; notice: Notice }
-  | { status: 'access-denied'; notice: Notice; accountId?: number }
+  | { status: 'access-denied'; notice: Notice; accountId?: string }
   | { status: 'authenticator'; recoveryAvailable: boolean; notice?: Notice }
   | { status: 'signed-out'; notice?: Notice }
   | { status: 'signed-in'; identity: Identity; initialPreferences?: Preferences; notice?: Notice; interactiveSignIn?: true };

@@ -15,7 +15,7 @@ function foreground() {
   return document.visibilityState === 'visible' && document.hasFocus();
 }
 
-export function useForegroundNotificationToasts({ scope, feedVersion, feed, markRead }: NotificationInbox, locale: Locale, reviewHref: string, teamId?: number, exportHref?: string, recoveryHref?: string) {
+export function useForegroundNotificationToasts({ scope, feedVersion, feed, markRead }: NotificationInbox, locale: Locale, reviewHref: string, teamId?: string, exportHref?: string, recoveryHref?: string) {
   const navigate = usePortalNavigate();
   const timeZone = useDisplayTimeZone();
   const currentCopy = useEffectEvent(() => notificationsCopy[locale]);

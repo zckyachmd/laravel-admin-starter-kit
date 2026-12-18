@@ -1,3 +1,4 @@
+import { fixtureId } from '../support/fixture-id';
 import { expect, test, type Locator } from '../cross-app-test';
 
 for (const [width, touch] of [[320, true], [390, true], [768, true], [768, false], [1440, false]] as const) {
@@ -6,11 +7,11 @@ for (const [width, touch] of [[320, true], [390, true], [768, true], [768, false
 
     test('ellipsis and row context follow the action menu dimensions', async ({ page }, info) => {
       await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
-        data: { id: 7, name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true } },
+        data: { id: fixtureId(7), name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true } },
         meta: { account_preferences: { locale: 'en', theme: 'light' } },
       } }));
       await page.route(/\/api\/v1\/users(?:\?.*)?$/, (route) => route.fulfill({ json: {
-        data: [{ id: 42, name: 'Nara Lestari', email: 'nara@example.test', is_admin: false, is_disabled: false, teams: [] }],
+        data: [{ id: fixtureId(42), name: 'Nara Lestari', email: 'nara@example.test', is_admin: false, is_disabled: false, teams: [] }],
         meta: { current_page: 1, last_page: 1, total: 1, per_page: 25, can_change_status: true },
       } }));
       await page.goto('/users?lang=en');

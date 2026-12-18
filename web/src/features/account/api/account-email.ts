@@ -19,7 +19,7 @@ export class AccountEmailValidationError extends ApiHttpError {
 }
 
 export async function writeAccountEmail(
-  action: 'request' | 'resend' | 'confirm', accountId: number,
+  action: 'request' | 'resend' | 'confirm', accountId: string,
   body: Record<string, string>, signal: AbortSignal,
 ): Promise<void> {
   requireWorkspaceConnection();

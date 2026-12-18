@@ -1,3 +1,4 @@
+import { fixtureId } from '../../../support/fixture-id';
 import { createMemoryHistory, createRouter } from '@tanstack/react-router';
 import { expect, test } from 'vitest';
 import { backToDirectoryLink, directoryReturnSearch, userDetailLink, userRolesLink } from '@/features/users/lib/user-detail-links';
@@ -12,25 +13,25 @@ for (const prefix of ['', '/workspace']) {
     await router.load();
 
     const origin = 'https://example.test';
-    const target = new URL(router.buildLocation(userDetailLink(42, 'security', '?q=Nara+Putri&lang=id&status=active')).publicHref, origin);
-    expect(target.pathname).toBe(prefix + '/users/42');
+    const target = new URL(router.buildLocation(userDetailLink(fixtureId(42), 'security', '?q=Nara+Putri&lang=id&status=active')).publicHref, origin);
+    expect(target.pathname).toBe(prefix + `/users/${fixtureId(42)}`);
     expect(target.searchParams.get('tab')).toBe('security');
     expect(target.searchParams.get('action')).toBeNull();
     expect(target.searchParams.get('from')).toBe('q=Nara+Putri&lang=id&status=active');
     expect(target.searchParams.get('lang')).toBe('id');
 
-    const options = backToDirectoryLink(directoryReturnSearch(target.searchParams.get('from') + '&foreign=drop&q=second', 'en'), 42);
+    const options = backToDirectoryLink(directoryReturnSearch(target.searchParams.get('from') + '&foreign=drop&q=second', 'en'), fixtureId(42));
     const back = new URL(router.buildLocation(options).publicHref, origin);
     expect(back.pathname).toBe(prefix + '/users');
     expect(back.searchParams.getAll('q')).toEqual(['Nara Putri', 'second']);
     expect(back.searchParams.get('status')).toBe('active');
     expect(back.searchParams.get('lang')).toBe('en');
     expect(back.searchParams.has('foreign')).toBe(false);
-    expect(options.state.portal.focusDirectoryUser).toBe(42);
+    expect(options.state.portal.focusDirectoryUser).toBe(fixtureId(42));
 
-    const roles = new URL(router.buildLocation(userRolesLink(42, 'id')).publicHref, origin);
+    const roles = new URL(router.buildLocation(userRolesLink(fixtureId(42), 'id')).publicHref, origin);
     expect(roles.pathname).toBe(prefix + '/roles');
-    expect(roles.searchParams.get('user')).toBe('42');
+    expect(roles.searchParams.get('user')).toBe(fixtureId(42));
     expect(roles.searchParams.get('lang')).toBe('id');
   });
 }

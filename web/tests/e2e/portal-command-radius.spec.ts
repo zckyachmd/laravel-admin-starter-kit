@@ -1,3 +1,4 @@
+import { fixtureId } from '../support/fixture-id';
 import { expect, test } from '../cross-app-test';
 
 for (const width of [1440, 390, 320]) {
@@ -5,7 +6,7 @@ for (const width of [1440, 390, 320]) {
     await page.setViewportSize({ width, height: 844 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
-      data: { id: 200, name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true, roles: true } },
+      data: { id: fixtureId(200), name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true, roles: true } },
       meta: { account_preferences: { locale: 'en', theme: 'light' } },
     } }));
     await page.goto('/dashboard?lang=en');

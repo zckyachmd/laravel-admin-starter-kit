@@ -1,8 +1,9 @@
+import { fixtureId } from '../support/fixture-id';
 import { expect, test, type Page } from '../cross-app-test';
 
 async function seedWorkspace(page: Page) {
   await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
-    data: { id: 7, name: 'Fixture Reviewer', email: 'reviewer@example.test', navigation: { users: true } },
+    data: { id: fixtureId(7), name: 'Fixture Reviewer', email: 'reviewer@example.test', navigation: { users: true } },
     meta: { account_preferences: { locale: 'en', theme: 'light' } },
   } }));
   await page.addInitScript(() => {
@@ -20,7 +21,7 @@ async function seedWorkspace(page: Page) {
 }
 
 function directory(name: string) {
-  return { data: [{ id: 42, name, email: 'row@example.test', is_admin: false, is_disabled: false, teams: [] }],
+  return { data: [{ id: fixtureId(42), name, email: 'row@example.test', is_admin: false, is_disabled: false, teams: [] }],
     meta: { current_page: 1, last_page: 1, per_page: 25, total: 1, next_cursor: null, prev_cursor: null } };
 }
 

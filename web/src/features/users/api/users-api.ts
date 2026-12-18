@@ -1,3 +1,4 @@
+import { isPublicEntityId } from '@/lib/public-entity-id';
 import { ApiHttpError, InvalidApiResponse, validationErrorFields } from '@/lib/api/errors';
 import { api } from '../../../lib/api/client';
 import type { operations } from '../../../lib/api/generated/v1';
@@ -35,7 +36,7 @@ export function usersQuery(search: URLSearchParams) {
   const role = parseDirectoryRole(search.get('role'));
   const sort = readDirectorySort(search.get('sort'));
   const rawTeam = search.get('team_id') ?? '';
-  const team = /^[1-9][0-9]*$/.test(rawTeam) ? Number(rawTeam) : 0;
+  const team = isPublicEntityId(rawTeam) ? rawTeam : undefined;
   const rawPage = search.get('page') ?? '';
   const page = /^[0-9]+$/.test(rawPage) ? Number(rawPage) : 1;
 
@@ -45,7 +46,7 @@ export function usersQuery(search: URLSearchParams) {
     status: status === 'active' || status === 'disabled' ? status : undefined,
     page: page >= 1 && page <= maxPage ? page : 1,
     ...(sort ? { sort } : {}),
-    ...(Number.isSafeInteger(team) && team > 0 ? { team_id: team } : {}),
+    ...(team ? { team_id: team } : {}),
   } satisfies UsersQuery;
 }
 
@@ -67,7 +68,7 @@ export async function listUsers(query: UsersQuery, signal: AbortSignal): Promise
   return data;
 }
 
-export async function readUser(id: number, signal: AbortSignal) {
+export async function readUser(id: string, signal: AbortSignal) {
   const { response, data } = await api.GET('/api/v1/users/{user}', { params: { path: { user: id } }, signal });
   if (response.status !== 200) throw new ApiHttpError(response.status);
   if (data?.data?.id !== id || typeof data.data.name !== 'string') throw new InvalidApiResponse();
@@ -76,7 +77,7 @@ export async function readUser(id: number, signal: AbortSignal) {
 
 export type UserHistoryPage = operations['listPortalUserHistory']['responses'][200]['content']['application/json'];
 
-export async function listUserHistory(userId: number, cursor: string | undefined, signal: AbortSignal): Promise<UserHistoryPage> {
+export async function listUserHistory(userId: string, cursor: string | undefined, signal: AbortSignal): Promise<UserHistoryPage> {
   const { response, data } = await api.GET('/api/v1/users/{user}/history', {
     params: { path: { user: userId }, query: cursor ? { cursor } : undefined },
     signal,
@@ -88,7 +89,7 @@ export async function listUserHistory(userId: number, cursor: string | undefined
   return data;
 }
 
-export async function updateUserStatus(id: number, isDisabled: boolean, reason: StatusReason, reasonDetail: string, expectedAccount: number, statusRevision: number, signal?: AbortSignal) {
+export async function updateUserStatus(id: string, isDisabled: boolean, reason: StatusReason, reasonDetail: string, expectedAccount: string, statusRevision: number, signal?: AbortSignal) {
   try {
     const body = { is_disabled: isDisabled, reason, reason_detail: reasonDetail, status_revision: statusRevision };
     const header = { ...await csrfHeaders(signal), 'X-Expected-Account': String(expectedAccount) };

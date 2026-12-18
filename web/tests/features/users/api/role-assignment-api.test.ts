@@ -1,3 +1,4 @@
+import { fixtureId } from '../../../support/fixture-id';
 import { InvalidApiResponse } from '@/lib/api/errors';
 import { afterEach, expect, test, vi } from 'vitest';
 import { sessionConfirmedExpired } from '@/features/auth/api/auth-api';
@@ -26,35 +27,35 @@ function response(reply: Response) {
 
 test.each([401, 403, 404])('preserves server availability and session states (%i)', async (status) => {
   response(Response.json({ message: 'Not available' }, { status }));
-  await expect(readRoleAssignments(4, signal)).rejects.toMatchObject({ status });
+  await expect(readRoleAssignments(fixtureId(4), signal)).rejects.toMatchObject({ status });
 });
 
 test('returns assigned and assignable separately from authenticator requirement', async () => {
   const data = { roles: [{ id: 2, name: 'reviewer', permissions: [], assigned: true, assignable: false }], requires_totp: true };
   response(Response.json({ data }));
-  await expect(readRoleAssignments(4, signal)).resolves.toEqual({ assignments: data, lastPage: 1 });
+  await expect(readRoleAssignments(fixtureId(4), signal)).resolves.toEqual({ assignments: data, lastPage: 1 });
 });
 
 test.each([true, false])('confirms authoritative assignment result and forwards proof for assigned=%s', async (assigned) => {
   const data = { role_id: 2, assigned };
   const fetchMock = response(Response.json({ data }));
   const body = { password: 'fixture-password', totp_code: '123456' };
-  await expect(writeRoleAssignment(4, 2, assigned, body, 7, signal)).resolves.toEqual(data);
+  await expect(writeRoleAssignment(fixtureId(4), 2, assigned, body, fixtureId(7), signal)).resolves.toEqual(data);
   const sent = fetchMock.mock.calls[0]?.[0] as Request;
-  expect(new URL(sent.url).pathname).toBe('/api/v1/users/4/custom-roles/2');
+  expect(new URL(sent.url).pathname).toBe(`/api/v1/users/${fixtureId(4)}/custom-roles/2`);
   expect(sent.method).toBe(assigned ? 'PUT' : 'DELETE');
   expect(sent.headers.get('X-XSRF-TOKEN')).toBe('synthetic-header');
-  expect(sent.headers.get('X-Expected-Account')).toBe('7');
+  expect(sent.headers.get('X-Expected-Account')).toBe(fixtureId(7));
   expect(await sent.json()).toEqual(body);
 });
 
 test('does not accept an inconsistent server result', async () => {
   response(Response.json({ data: { role_id: 3, assigned: true } }));
-  await expect(writeRoleAssignment(4, 2, true, { password: 'fixture-password' }, 7, signal)).rejects.toBeInstanceOf(InvalidApiResponse);
+  await expect(writeRoleAssignment(fixtureId(4), 2, true, { password: 'fixture-password' }, fixtureId(7), signal)).rejects.toBeInstanceOf(InvalidApiResponse);
 });
 
 test.each([419, 401])('distinguishes stale CSRF from expired session (%i)', async (status) => {
   response(Response.json({ message: 'CSRF check' }, { status: 419 }));
   vi.mocked(sessionConfirmedExpired).mockResolvedValue(status === 401);
-  await expect(writeRoleAssignment(4, 2, true, { password: 'fixture-password' }, 7, signal)).rejects.toMatchObject({ status });
+  await expect(writeRoleAssignment(fixtureId(4), 2, true, { password: 'fixture-password' }, fixtureId(7), signal)).rejects.toMatchObject({ status });
 });

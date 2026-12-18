@@ -31,7 +31,7 @@ type PlatformRole = 'super-admin' | 'app-admin' | null;
 
 export function RoleAssignmentDialog({ user, accountId, locale, close, expireSession, teamId, teamName, platformRole, canEdit = true, onChanged, contentClassName }: {
   contentClassName?: string;
-  user: { id: number; name: string }; accountId: number; teamId?: number; teamName?: string; platformRole?: PlatformRole;
+  user: { id: string; name: string }; accountId: string; teamId?: string; teamName?: string; platformRole?: PlatformRole;
   canEdit?: boolean; onChanged?: () => void; locale: Locale; close: () => void; expireSession: () => void;
 }) {
   const t = text[locale];

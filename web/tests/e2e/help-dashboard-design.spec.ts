@@ -1,3 +1,4 @@
+import { fixtureId } from '../support/fixture-id';
 import { expect, test } from '../cross-app-test';
 
 for (const [width, locale, theme] of [[320, 'en', 'light'], [390, 'id', 'dark'], [768, 'en', 'dark'], [1440, 'id', 'light']] as const) {
@@ -8,7 +9,7 @@ for (const [width, locale, theme] of [[320, 'en', 'light'], [390, 'id', 'dark'],
     test('Dashboard and Help card hierarchy, focus, and navigation', async ({ page }, info) => {
       await page.clock.setFixedTime(new Date('2026-12-18T02:00:00Z'));
       await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
-        data: { id: 7, name: 'Demo Operator', email: 'operator@example.test', navigation: { users: true } },
+        data: { id: fixtureId(7), name: 'Demo Operator', email: 'operator@example.test', navigation: { users: true } },
         meta: { account_preferences: { locale, theme } },
       } }));
       await page.goto('/dashboard?lang=' + locale);

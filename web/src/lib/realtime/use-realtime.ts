@@ -8,7 +8,7 @@ export type RealtimeStatus = 'not-expected' | 'connecting' | 'connected' | 'unav
 type Subscription = {
   name: string;
   endpoint: string;
-  expectedAccount?: number;
+  expectedAccount?: string;
   signal: AbortSignal;
   bind: (pusher: Pusher) => void;
   isLive: () => boolean;
@@ -107,7 +107,7 @@ function createTransport(key: string, path: string) {
   };
 }
 
-export function useRealtimeTransport(config: Config | null | undefined, identityId: number) {
+export function useRealtimeTransport(config: Config | null | undefined, identityId: string) {
   const key = config?.key;
   const path = config?.path;
   // An identity change creates a clean transport even if the public app key stays the same.
@@ -124,7 +124,7 @@ type Channel = {
   name: string;
   endpoint: string;
   event: string;
-  expectedAccount?: number;
+  expectedAccount?: string;
   onEvent: () => void;
   onReady?: () => void;
   onRejected?: (status: number) => void;

@@ -22,7 +22,7 @@ export function safePasskeyCount(security: unknown): number | undefined {
   if (typeof value === 'number' && Number.isSafeInteger(value) && value >= 0) return value;
 }
 
-export async function endUserSessions(user: number, accountId: number,
+export async function endUserSessions(user: string, accountId: string,
   body: operations['endUserSessions']['requestBody']['content']['application/json'], signal: AbortSignal) {
   requireWorkspaceConnection();
   const csrf = await csrfHeaders(signal);

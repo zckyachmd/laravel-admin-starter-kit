@@ -1,3 +1,4 @@
+import { fixtureId } from '../support/fixture-id';
 import { expect, test, type WebSocketRoute } from '../cross-app-test';
 
 for (const enabled of [false, true]) {
@@ -315,7 +316,7 @@ for (const scopeLost of [false, true]) {
       if (!response.ok()) return route.fulfill({ response });
       const payload = await response.json();
       return route.fulfill({ response, json: { ...payload, data: { ...payload.data,
-        active_team_id: 11, active_team_name: 'Design', teams: [{ id: 11, name: 'Design' }],
+        active_team_id: fixtureId(11), active_team_name: 'Design', teams: [{ id: fixtureId(11), name: 'Design' }],
       } } });
     });
     await page.route(collection, (route) => {
@@ -325,7 +326,7 @@ for (const scopeLost of [false, true]) {
       return route.fulfill({ json: { data: marked ? [notice('retained-fixture')] : [notice('stale-fixture'), notice('retained-fixture')],
         meta: { unread_count: marked ? 1 : 2 } } });
     });
-    await page.route('**/api/v1/teams/11/notifications/stale-fixture/read', (route) => {
+    await page.route(`**/api/v1/teams/${fixtureId(11)}/notifications/stale-fixture/read`, (route) => {
       expect(route.request().method()).toBe('PATCH');
       marked = true;
       return route.fulfill({ status: 404 });
@@ -361,7 +362,7 @@ test('a team inbox continuation returning 404 removes the loaded feed and badge'
     if (!response.ok()) return route.fulfill({ response });
     const payload = await response.json();
     return route.fulfill({ response, json: { ...payload, data: { ...payload.data,
-      active_team_id: 11, active_team_name: 'Design', teams: [{ id: 11, name: 'Design' }],
+      active_team_id: fixtureId(11), active_team_name: 'Design', teams: [{ id: fixtureId(11), name: 'Design' }],
     } } });
   });
   let scopeLost = false;

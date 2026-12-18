@@ -11,7 +11,7 @@ import { writeAvatar } from '../api/avatar-api';
 import { centeredCrop, decodeAvatar, drawAvatar, encodeAvatar } from '../avatar-crop';
 
 export function AccountAvatarDialog({ locale, accountId, avatar, name, email, hasAvatar, close, trigger, onChange, onExpired }: {
-  locale: Locale; accountId: number; avatar?: string; name: string; email: string; hasAvatar: boolean; close: () => void;
+  locale: Locale; accountId: string; avatar?: string; name: string; email: string; hasAvatar: boolean; close: () => void;
   trigger: RefObject<HTMLButtonElement | null>; onChange: (hasAvatar: boolean) => void; onExpired: () => void;
 }) {
   const t = accountLayoutCopy[locale];

@@ -1,11 +1,12 @@
+import { fixtureId } from '../support/fixture-id';
 import { expect, test, type Page } from '../cross-app-test';
 
 const member = {
-  id: 78, name: 'Nara Lestari', email: 'nara@example.test', is_admin: false, platform_role: null, is_disabled: false, status_revision: 3,
-  teams: [{ id: 14, name: 'Design' }, { id: 21, name: 'Support' }],
+  id: fixtureId(78), name: 'Nara Lestari', email: 'nara@example.test', is_admin: false, platform_role: null, is_disabled: false, status_revision: 3,
+  teams: [{ id: fixtureId(14), name: 'Design' }, { id: fixtureId(21), name: 'Support' }],
   security: { email_verified: true, passkey_configured: false, totp_configured: true },
 };
-const admin = { id: 26, name: 'Fixture Admin', email: 'fixture@example.test', is_admin: true, platform_role: 'super-admin', is_disabled: false };
+const admin = { id: fixtureId(26), name: 'Fixture Admin', email: 'fixture@example.test', is_admin: true, platform_role: 'super-admin', is_disabled: false };
 
 async function signIn(page: Page) {
   await page.goto('/login?lang=en');
@@ -27,7 +28,7 @@ async function mockDirectory(page: Page, canChange = true) {
 test('desktop uses one menu for ellipsis, context and keyboard; filters and both exports are consistent', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await mockDirectory(page);
-  await page.route('**/api/v1/users/78', (route) => route.fulfill({ json: { data: member } }));
+  await page.route(`**/api/v1/users/${fixtureId(78)}`, (route) => route.fulfill({ json: { data: member } }));
   await signIn(page);
   await page.goto('/users?lang=en');
   await expect(page.getByRole('columnheader')).toHaveCount(6);
@@ -52,7 +53,7 @@ test('desktop uses one menu for ellipsis, context and keyboard; filters and both
   await expect(action).toBeFocused();
   await action.press('Shift+F10');
   await menu.getByRole('menuitem', { name: 'View details' }).click();
-  await expect(page).toHaveURL(/\/users\/78/);
+  await expect(page).toHaveURL(new RegExp(`/users/${fixtureId(78)}`));
   await expect(page.getByRole('heading', { name: member.name })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Overview', exact: true })).toHaveAttribute('aria-current', 'page');
   await expect(page.getByRole('dialog').getByText('Design', { exact: true })).toBeVisible();
@@ -73,14 +74,14 @@ test('desktop uses one menu for ellipsis, context and keyboard; filters and both
   const filter = page.getByRole('region', { name: 'Directory filters' });
   await filter.getByLabel('Teams', { exact: true }).click();
   await page.getByRole('option', { name: 'Design' }).click();
-  await expect(page).toHaveURL(/team_id=14/);
+  await expect(page).toHaveURL(new RegExp(`team_id=${fixtureId(14)}`));
   await expect(filter.getByRole('button', { name: 'Teams' })).toBeFocused();
   await expect(page.getByRole('button', { name: 'Remove filter: Design' })).toBeVisible();
   for (const format of ['csv', 'xlsx'] as const) {
     await page.route('**/api/v1/users/exports', (route) => {
       expect(route.request().method()).toBe('POST');
       expect(route.request().headers()['x-expected-account']).toMatch(/^\d+$/);
-      expect(route.request().postDataJSON()).toEqual({ team_id: 14, sort: 'name_desc', format, locale: 'en', columns: ['name', 'account_status', 'application_role'] });
+      expect(route.request().postDataJSON()).toEqual({ team_id: fixtureId(14), sort: 'name_desc', format, locale: 'en', columns: ['name', 'account_status', 'application_role'] });
       return route.fulfill({ status: 202, json: { data: { id: 'fixture-export-' + format, status: 'queued' } } });
     }, { times: 1 });
     await page.getByRole('button', { name: 'Export', exact: true }).click();
@@ -127,7 +128,7 @@ test('mobile unfolds compact rows, protects unknown security and preserves a fai
   if (capture) await page.screenshot({ path: capture + '/users-mobile.png', animations: 'disabled' });
 
   let writes = 0;
-  await page.route('**/api/v1/users/78/status', (route) => {
+  await page.route(`**/api/v1/users/${fixtureId(78)}/status`, (route) => {
     writes++;
     expect(route.request().headers()['x-expected-account']).toMatch(/^\d+$/);
     expect(route.request().postDataJSON()).toEqual({ is_disabled: true, reason: 'security', reason_detail: 'Synthetic reason only', status_revision: 3 });
@@ -164,10 +165,10 @@ for (const width of [320, 390]) {
   test(`shows scoped event details with changes collapsed on every open at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 480 });
     await mockDirectory(page, false);
-    await page.route('**/api/v1/users/78', (route) => route.fulfill({ json: { data: member } }));
+    await page.route(`**/api/v1/users/${fixtureId(78)}`, (route) => route.fulfill({ json: { data: member } }));
     await signIn(page);
     let reads = 0;
-    await page.route('**/api/v1/users/78/history', (route) => {
+    await page.route(`**/api/v1/users/${fixtureId(78)}/history`, (route) => {
       reads++;
       return route.fulfill({ json: {
         data: [
@@ -183,7 +184,7 @@ for (const width of [320, 390]) {
     await page.goto('/users?lang=en');
     await expect(page.getByRole('button', { name: 'Actions for Nara Lestari' })).toBeVisible();
     expect(reads).toBe(0);
-    await page.goto('/users/78?tab=history&lang=en');
+    await page.goto(`/users/${fixtureId(78)}?tab=history&lang=en`);
     const recorded = page.getByRole('button', { name: /User Directory.*Account disabled/ });
     await expect(recorded).toBeVisible();
     await expect(page.getByText(/Synthetic audit observation/)).toHaveCount(0);
@@ -225,13 +226,13 @@ for (const width of [320, 390]) {
 test('short history does not show an end marker without actual scrolling', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 630 });
   await mockDirectory(page, false);
-  await page.route('**/api/v1/users/78', (route) => route.fulfill({ json: { data: member } }));
-  await page.route('**/api/v1/users/78/history', (route) => route.fulfill({ json: {
+  await page.route(`**/api/v1/users/${fixtureId(78)}`, (route) => route.fulfill({ json: { data: member } }));
+  await page.route(`**/api/v1/users/${fixtureId(78)}/history`, (route) => route.fulfill({ json: {
     data: [{ id: 1, actor_name: null, occurred_at: '2026-12-16T10:00:00Z', event: 'verification_requested', context: 'security' }],
     meta: { next_cursor: null },
   } }));
   await signIn(page);
-  await page.goto('/users/78?tab=history&lang=en');
+  await page.goto(`/users/${fixtureId(78)}?tab=history&lang=en`);
   const drawer = page.getByRole('dialog', { name: 'User details' });
   await expect(drawer.getByRole('button', { name: /Email verification requested/ })).toBeVisible();
   const body = drawer.locator('[data-dialog-scroll-body]').first();
@@ -244,7 +245,7 @@ test('short history does not show an end marker without actual scrolling', async
 test('appends history only after drawer scrolling; transient retries retain entries', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 630 });
   await mockDirectory(page, false);
-  await page.route('**/api/v1/users/78', (route) => route.fulfill({ json: { data: member } }));
+  await page.route(`**/api/v1/users/${fixtureId(78)}`, (route) => route.fulfill({ json: { data: member } }));
   await signIn(page);
   const pages: string[] = [];
   const fixtureEntry = (id: number) => ({ id, actor_name: 'Fixture reviewer ' + id, event: 'status_changed', context: 'directory', changes: [{ field: 'is_disabled', before: false, after: true }],
@@ -259,7 +260,7 @@ test('appends history only after drawer scrolling; transient retries retain entr
       meta: { next_cursor: number === '1' ? '2' : number === '2' ? '3' : null },
     } });
   });
-  await page.goto('/users/78?tab=history&lang=en');
+  await page.goto(`/users/${fixtureId(78)}?tab=history&lang=en`);
   const drawer = page.getByRole('dialog', { name: 'User details' });
   const scroller = drawer.locator('[data-dialog-scroll-body]').first();
   const rows = drawer.locator('.status-history-item');
@@ -376,7 +377,7 @@ test('duplicate queued responses stay quiet and export notifications use standar
 test('switching row menus preserves keyboard focus without fetching the account detail', async ({ page }) => {
   await mockDirectory(page);
   let detailReads = 0;
-  await page.route('**/api/v1/users/78', (route) => {
+  await page.route(`**/api/v1/users/${fixtureId(78)}`, (route) => {
     detailReads++;
     return route.fulfill({ json: { data: member } });
   });

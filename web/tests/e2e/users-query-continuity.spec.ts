@@ -1,3 +1,4 @@
+import { fixtureId } from '../support/fixture-id';
 import { expect, test } from '../cross-app-test';
 
 const prefix = process.env.CROSS_APP_PORTAL_PREFIX ? '/' + process.env.CROSS_APP_PORTAL_PREFIX : '';
@@ -6,7 +7,7 @@ for (const width of [390, 1440]) {
   test('directory holds its viewport while sort, filter and search resolve at ' + width, async ({ page }, info) => {
     await page.setViewportSize({ width, height: 844 });
     await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
-      data: { id: 7, name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true } },
+      data: { id: fixtureId(7), name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true } },
       meta: { account_preferences: { locale: 'en', theme: 'light' } },
     } }));
     let release: (() => void) | undefined;
@@ -18,7 +19,7 @@ for (const width of [390, 1440]) {
       await new Promise<void>((resolve) => { release = resolve; });
       if (marker === 'fail') return route.fulfill({ status: 403, json: { message: 'Forbidden' } });
       return route.fulfill({ json: {
-        data: [{ id: 42, name: marker || 'Initial reviewer', email: 'synthetic@example.test', is_disabled: false, is_admin: false }],
+        data: [{ id: fixtureId(42), name: marker || 'Initial reviewer', email: 'synthetic@example.test', is_disabled: false, is_admin: false }],
         meta: { current_page: 1, last_page: 1, per_page: 25, total: 1, next_cursor: null, can_export: true },
       } });
     });

@@ -18,7 +18,7 @@ export async function readOwnAccessRequest(signal: AbortSignal) {
   return data;
 }
 
-export async function submitOwnAccessRequest(reason: string, signal: AbortSignal, teams: number[] = []) {
+export async function submitOwnAccessRequest(reason: string, signal: AbortSignal, teams: string[] = []) {
   const { data, response } = await api.POST('/api/v1/auth/access-request', {
     body: { reason, ...(teams.length > 0 ? { team_ids: teams } : {}) }, signal, params: { header: await csrfHeaders(signal) },
   });
@@ -36,7 +36,7 @@ export async function listAccessRequestTeams(query: string, page: number, signal
   return data;
 }
 
-export async function listAccessRequests(status: AccessRequestStatus, page: number, signal: AbortSignal, teamId?: number) {
+export async function listAccessRequests(status: AccessRequestStatus, page: number, signal: AbortSignal, teamId?: string) {
   const query = { status, page };
   const { data, response } = teamId === undefined
     ? await api.GET('/api/v1/access-requests', { signal, params: { query } })
@@ -46,7 +46,7 @@ export async function listAccessRequests(status: AccessRequestStatus, page: numb
   return data;
 }
 
-export async function resolveAccessRequest(accessRequest: number, expectedAccount: number, signal: AbortSignal, teamId?: number) {
+export async function resolveAccessRequest(accessRequest: number, expectedAccount: string, signal: AbortSignal, teamId?: string) {
   const header = { ...await csrfHeaders(signal), 'X-Expected-Account': String(expectedAccount) };
   signal.throwIfAborted();
   const { response } = teamId === undefined

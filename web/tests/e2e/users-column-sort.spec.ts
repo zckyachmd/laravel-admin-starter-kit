@@ -1,14 +1,15 @@
+import { fixtureId } from '../support/fixture-id';
 import { expect, test } from '../cross-app-test';
 
 const prefix = process.env.CROSS_APP_PORTAL_PREFIX ? '/' + process.env.CROSS_APP_PORTAL_PREFIX : '';
-const account = { id: 42, name: 'Nara Lestari', email: 'nara@example.test', is_admin: false, is_disabled: false,
+const account = { id: fixtureId(42), name: 'Nara Lestari', email: 'nara@example.test', is_admin: false, is_disabled: false,
   platform_role: null, last_login_at: '2026-06-12T01:00:00Z', created_at: '2026-05-01T02:00:00Z' };
 
 for (const width of [390, 1440]) {
   test('sortable directory headers keep filters, pagination and visible columns at ' + width, async ({ page }, info) => {
     await page.setViewportSize({ width, height: 844 });
     await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
-      data: { id: 7, name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true } },
+      data: { id: fixtureId(7), name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true } },
       meta: { account_preferences: { locale: 'en', theme: 'light' } },
     } }));
     const requests: Array<URLSearchParams> = [];
@@ -20,7 +21,7 @@ for (const width of [390, 1440]) {
           next_cursor: null, can_export: true, stats: { total: 75, active: 75, disabled: 0, requires_setup: 0 } },
       } });
     });
-    await page.route('**/api/v1/users/42', (route) => route.fulfill({ json: { data: account } }));
+    await page.route(`**/api/v1/users/${fixtureId(42)}`, (route) => route.fulfill({ json: { data: account } }));
     let exportPayload: unknown;
     await page.route('**/api/v1/users/exports', (route) => {
       exportPayload = route.request().postDataJSON();

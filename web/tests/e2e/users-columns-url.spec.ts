@@ -1,12 +1,13 @@
+import { fixtureId } from '../support/fixture-id';
 import { expect, test } from '../cross-app-test';
 
 const prefix = process.env.CROSS_APP_PORTAL_PREFIX ? '/' + process.env.CROSS_APP_PORTAL_PREFIX : '';
-const person = { id: 42, name: 'Nara Lestari', email: 'nara@example.test', is_admin: false, is_disabled: false };
+const person = { id: fixtureId(42), name: 'Nara Lestari', email: 'nara@example.test', is_admin: false, is_disabled: false };
 
 test('selected directory columns survive refresh, history, filters and drawer close', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
-    data: { id: 7, name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true } },
+    data: { id: fixtureId(7), name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true } },
     meta: { account_preferences: { locale: 'en', theme: 'light' } },
   } }));
   let lists = 0;
@@ -16,7 +17,7 @@ test('selected directory columns survive refresh, history, filters and drawer cl
     return route.fulfill({ json: { data: [person], meta: { current_page: 1, last_page: 1, per_page: 25,
       total: 1, next_cursor: null, stats: { total: 1, active: 1, disabled: 0, requires_setup: 0 } } } });
   });
-  await page.route('**/api/v1/users/42', (route) => route.fulfill({ json: { data: person } }));
+  await page.route(`**/api/v1/users/${fixtureId(42)}`, (route) => route.fulfill({ json: { data: person } }));
 
   await page.goto(prefix + '/users?lang=en');
   const columnButton = page.getByRole('button', { name: 'Table columns' });

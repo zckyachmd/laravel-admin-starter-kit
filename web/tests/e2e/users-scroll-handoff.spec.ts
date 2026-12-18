@@ -1,3 +1,4 @@
+import { fixtureId } from '../support/fixture-id';
 import { expect, test } from '../cross-app-test';
 
 for (const width of [1440, 390, 320]) {
@@ -5,11 +6,11 @@ for (const width of [1440, 390, 320]) {
     await page.setViewportSize({ width, height: 520 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
-      data: { id: 200, name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true, roles: true } },
+      data: { id: fixtureId(200), name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true, roles: true } },
       meta: { account_preferences: { locale: 'en', theme: 'light' } },
     } }));
-    const teams = Array.from({ length: 20 }, (_, i) => ({ id: i + 1, name: 'Team ' + (i + 1) }));
-    const members = Array.from({ length: 25 }, (_, i) => ({ id: i + 100, name: 'QA user ' + (i + 1), email: 'fixture@example.test', teams: [teams[0]] }));
+    const teams = Array.from({ length: 20 }, (_, i) => ({ id: fixtureId(i + 1), name: 'Team ' + (i + 1) }));
+    const members = Array.from({ length: 25 }, (_, i) => ({ id: fixtureId(i + 100), name: 'QA user ' + (i + 1), email: 'fixture@example.test', teams: [teams[0]] }));
     await page.route(/\/api\/v1\/users(?:\?.*)?$/, (route) => route.fulfill({ json: {
       data: members, meta: { current_page: 1, last_page: 1, per_page: 25, total: 25, can_export: true, next_cursor: null,
         stats: { total: 25, active: 25, disabled: 0 }, teams },

@@ -6,7 +6,7 @@ import { auditContinuation, listAuditTrail, type AuditPage } from './audit-trail
 
 class InvalidAuditCursor extends Error {}
 
-export function useAuditTrailQuery(accountId: number, teamId: number | undefined, readOnly: boolean, expireSession: () => void) {
+export function useAuditTrailQuery(accountId: string, teamId: string | undefined, readOnly: boolean, expireSession: () => void) {
   const client = useQueryClient();
   const expire = useEffectEvent(expireSession);
   const [revision, setRevision] = useState(0);

@@ -10,7 +10,7 @@ import type { DirectoryRole, DirectoryUser } from '../api/users-api';
 import { DirectoryTimestamp, formatDirectoryRelative, useDirectoryTimestampFormat } from '../lib/directory-timestamps';
 import type { DisplayPresence } from '../hooks/use-directory-presence';
 
-export type DirectoryPresence = (id: number) => DisplayPresence | undefined;
+export type DirectoryPresence = (id: string) => DisplayPresence | undefined;
 
 function AvatarLastSeen({ locale, state, seen }: { locale: Locale; state: 'offline' | 'unknown'; seen: Date }) {
   const [open, setOpen] = useState(false);

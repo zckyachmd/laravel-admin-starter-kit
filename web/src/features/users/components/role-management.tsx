@@ -9,7 +9,7 @@ import './roles-page.css';
 import { groupRolePermissions } from './role-permissions';
 import { readRoles, RoleWriteError, saveRole, type RoleDefinition, type RoleCatalog } from '../api/roles-api';
 
-export function RoleManagement({ locale, expireSession, teamId, accountId }: { locale: Locale; accountId: number; expireSession: () => void; teamId?: number }) {
+export function RoleManagement({ locale, expireSession, teamId, accountId }: { locale: Locale; accountId: string; expireSession: () => void; teamId?: string }) {
   const t = text[locale];
   const [catalog, setCatalog] = useState<RoleCatalog | null | 'failed'>();
   const [attempt, setAttempt] = useState(0);
@@ -116,7 +116,7 @@ function PermissionSummary({ locale, permissions }: { locale: Locale; permission
 }
 
 export function RoleEditor({ locale, role, catalog, close, onSaved, expireSession, teamId, accountId }: {
-  locale: Locale; accountId: number; role?: RoleDefinition; teamId?: number; catalog: RoleCatalog; close: (reload?: boolean) => void; onSaved: (role: RoleDefinition) => void; expireSession: () => void;
+  locale: Locale; accountId: string; role?: RoleDefinition; teamId?: string; catalog: RoleCatalog; close: (reload?: boolean) => void; onSaved: (role: RoleDefinition) => void; expireSession: () => void;
 }) {
   const t = text[locale];
   const dialog = useRef<HTMLDialogElement>(null);

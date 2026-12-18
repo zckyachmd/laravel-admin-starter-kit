@@ -1,3 +1,4 @@
+import { fixtureId } from '../support/fixture-id';
 import { expect, test } from '../cross-app-test';
 
 test('older activity loads only on request, continues past empty batches and resets on filter change', async ({ page }) => {
@@ -9,7 +10,7 @@ test('older activity loads only on request, continues past empty batches and res
     const kind = url.searchParams.get('kind');
     const cursor = url.searchParams.get('cursor');
     requests.push([kind, cursor].join(':'));
-    const row = { actor_id: 10, event: 'user_directory_exported', occurred_at: '2026-12-16T01:00:00Z' };
+    const row = { actor_id: fixtureId(10), event: 'user_directory_exported', occurred_at: '2026-12-16T01:00:00Z' };
     if (kind === 'visits') await route.fulfill({ json: { data: [], has_more: false } });
     else if (!cursor) await route.fulfill({ json: { data: [{ ...row, actor_name: 'Recent actor' }], has_more: true, next_cursor: 'next' } });
     else if (cursor === 'next') await route.fulfill({ json: { data: [], has_more: true, next_cursor: 'after-empty' } });

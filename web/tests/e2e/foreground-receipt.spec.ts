@@ -1,3 +1,4 @@
+import { fixtureId } from '../support/fixture-id';
 import { expect, test } from '../cross-app-test';
 
 for (const outcome of ['visible', 'blurred', 'closed'] as const) {
@@ -11,7 +12,7 @@ for (const outcome of ['visible', 'blurred', 'closed'] as const) {
     const id = '018f0000-0000-7000-8000-000000000001';
     const receipt = 'a'.repeat(64);
     await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
-      data: { id: 9876, email: 'presentation@example.test', name: 'Nadia' },
+      data: { id: fixtureId(9876), email: 'presentation@example.test', name: 'Nadia' },
       meta: { account_preferences: { locale: 'en', theme: 'system', timezone: 'UTC' } },
     } }));
     await page.route('**/api/v1/notifications', (route) => {

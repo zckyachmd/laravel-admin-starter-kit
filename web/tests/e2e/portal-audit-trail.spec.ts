@@ -1,3 +1,4 @@
+import { fixtureId } from '../support/fixture-id';
 import { expect, test } from '../cross-app-test';
 
 const prefix = process.env.CROSS_APP_PORTAL_PREFIX ? '/' + process.env.CROSS_APP_PORTAL_PREFIX : '';
@@ -49,7 +50,7 @@ test('shows a recorded account status reason in authorized instance audit detail
     await modal.getByLabel('Reason category').click();
     await page.getByRole('option', { name: 'Account security', exact: true }).click();
     await modal.getByRole('textbox', { name: 'Reason', exact: true }).fill(action === 'Deactivate' ? reason : 'Restoring disposable fixture.');
-    const updated = page.waitForResponse((response) => /\/api\/v1\/users\/\d+\/status$/.test(response.url()) && response.request().method() === 'PATCH');
+    const updated = page.waitForResponse((response) => /\/api\/v1\/users\/[0-9a-f-]+\/status$/.test(response.url()) && response.request().method() === 'PATCH');
     await modal.getByRole('button', { name: action, exact: true }).click();
     expect((await updated).status()).toBe(200);
     await expect(modal).toHaveCount(0);
@@ -73,9 +74,9 @@ test('shows authorized administrative session and factor events in the audit tra
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard/);
   await page.route('**/api/v1/audit-trail*', (route) => route.fulfill({ json: { data: [
-    { event: 'user_sessions_ended', occurred_at: '2026-12-17T01:00:00Z', actor_id: 1, subject_user_id: 2,
+    { event: 'user_sessions_ended', occurred_at: '2026-12-17T01:00:00Z', actor_id: fixtureId(1), subject_user_id: fixtureId(2),
       sessions_ended: 2, reason: 'Synthetic audit note' },
-    { event: 'user_sign_in_factor_disabled', occurred_at: '2026-12-17T00:30:00Z', actor_id: 1, subject_user_id: 2,
+    { event: 'user_sign_in_factor_disabled', occurred_at: '2026-12-17T00:30:00Z', actor_id: fixtureId(1), subject_user_id: fixtureId(2),
       factor: 'totp', sessions_revoked: 0 },
   ], has_more: false } }));
   await page.goto(prefix + '/audit-trail?lang=en');

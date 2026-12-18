@@ -16,7 +16,7 @@ type Result = {
 type Selection = { status: AccessRequestStatus; page: number };
 
 export function AccessRequestMonitor({ accountId, locale, expireSession, teamId }: {
-  accountId: number; locale: Locale; expireSession: () => void; teamId?: number;
+  accountId: string; locale: Locale; expireSession: () => void; teamId?: string;
 }) {
   const timeZone = useDisplayTimeZone();
   const t = accessRequestCopy[locale];

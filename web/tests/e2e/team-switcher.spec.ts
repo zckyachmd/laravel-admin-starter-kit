@@ -1,9 +1,10 @@
+import { fixtureId } from '../support/fixture-id';
 import { expect, test, type Page } from '../cross-app-test';
 
 async function openDashboard(page: Page, teamCount = 2, name = 'Design studio', teamContext: 'member' | 'global' | 'disabled' = 'member') {
   const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
   if (!password) throw new Error('Use the disposable cross-app fixture.');
-  const teams = [{ id: 11, name }, { id: 12, name: 'Research' }].slice(0, teamCount);
+  const teams = [{ id: fixtureId(11), name }, { id: fixtureId(12), name: 'Research' }].slice(0, teamCount);
   await page.route('**/api/v1/auth/session', async (route) => {
     const response = await route.fetch();
     if (!response.ok()) return route.fulfill({ response });
@@ -53,12 +54,12 @@ test('mobile switches within one drawer and keeps the previous team when a reque
   let releaseFailure!: () => void;
   const heldFailure = new Promise<void>((resolve) => { releaseFailure = resolve; });
   await page.route('**/api/v1/auth/team', async (route) => {
-    expect(route.request().postDataJSON()).toEqual({ team_id: 12 });
+    expect(route.request().postDataJSON()).toEqual({ team_id: fixtureId(12) });
     if (++attempts === 1) {
       await heldFailure;
       return route.fulfill({ status: 503, json: { message: 'Preview unavailable' } });
     }
-    return route.fulfill({ json: { data: { active_team_id: 12, active_team_name: 'Research' } } });
+    return route.fulfill({ json: { data: { active_team_id: fixtureId(12), active_team_name: 'Research' } } });
   });
   await openDashboard(page);
   const displayMenu = page.getByRole('button', { name: 'Menu', exact: true });

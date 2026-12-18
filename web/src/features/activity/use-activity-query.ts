@@ -12,7 +12,7 @@ export type ActivityKind = NonNullable<NonNullable<ListActivity['parameters']['q
 
 class InvalidActivityCursor extends Error {}
 
-export function useActivityQuery(accountId: number, teamId: number | undefined, expireSession: () => void) {
+export function useActivityQuery(accountId: string, teamId: string | undefined, expireSession: () => void) {
   const client = useQueryClient();
   const expire = useEffectEvent(expireSession);
   const [view, setView] = useState<{ kind: ActivityKind; revision: number; blockedStart?: boolean }>({ kind: 'all', revision: 0 });

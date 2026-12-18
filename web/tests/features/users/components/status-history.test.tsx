@@ -1,3 +1,4 @@
+import { fixtureId } from '../../../support/fixture-id';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, test, vi } from 'vitest';
 import { StatusHistory } from '@/features/users/components/status-history';
@@ -7,7 +8,7 @@ test.each([
   ['id', 'Memuat riwayat…'],
 ] as const)('announces on-demand history loading inside its parent dialog in %s', (locale, loading) => {
   const markup = renderToStaticMarkup(
-    <StatusHistory id="history" user={{ id: 2, name: 'Example Member' }} locale={locale} expireSession={vi.fn()} />,
+    <StatusHistory id="history" user={{ id: fixtureId(2), name: 'Example Member' }} locale={locale} expireSession={vi.fn()} />,
   );
   expect(markup).toContain('id="history"');
   expect(markup).toMatch(new RegExp(`<p[^>]+role="status"[^>]*>${loading}</p>`));

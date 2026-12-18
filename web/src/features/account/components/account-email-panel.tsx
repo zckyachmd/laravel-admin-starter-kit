@@ -12,7 +12,7 @@ import { accountEmailCopy } from '@/locales/account-email';
 import { AccountEmailValidationError, hasAccountEmailLink, takeAccountEmailLink, readAccountEmail, writeAccountEmail } from '../api/account-email';
 
 export function AccountEmailPanel({ locale, accountId, sessionEmail, onVerified, onStatus }: {
-  locale: Locale; accountId: number; sessionEmail: string; onVerified?: () => void; onStatus?: (verifiedEmail: string | undefined) => void;
+  locale: Locale; accountId: string; sessionEmail: string; onVerified?: () => void; onStatus?: (verifiedEmail: string | undefined) => void;
 }) {
   const copy = accountEmailCopy[locale];
   const [identity, setIdentity] = useState<Awaited<ReturnType<typeof readAccountEmail>>>();

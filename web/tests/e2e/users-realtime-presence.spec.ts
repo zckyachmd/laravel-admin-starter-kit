@@ -1,3 +1,4 @@
+import { fixtureId } from '../support/fixture-id';
 import { expect, test, type Page, type WebSocketRoute } from '../cross-app-test';
 
 const viewer = 73;
@@ -81,7 +82,7 @@ async function mockWorkspace(page: Page, options: { enabled?: boolean; socket?: 
   await page.route(/\/api\/v1\/users(?:\?.*)?$/, (route) => {
     reads++;
     return route.fulfill({ json: {
-      data: rows.map((presence, index) => ({ id: 900 + index, name: ['Nara Lestari', 'Raka Dwi', 'Sinta Ayu', 'Dewi Haris'][index],
+      data: rows.map((presence, index) => ({ id: fixtureId(900 + index), name: ['Nara Lestari', 'Raka Dwi', 'Sinta Ayu', 'Dewi Haris'][index],
         email: `user${index}@example.test`, platform_role: null, is_admin: false, is_disabled: false, presence, last_seen_at: options.seen?.[index] })),
       meta: { current_page: 1, last_page: 1, per_page: 25, total: rows.length, next_cursor: null, prev_cursor: null, realtime_presence_channel: directoryChannel },
     } });

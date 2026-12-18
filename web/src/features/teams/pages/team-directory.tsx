@@ -11,7 +11,7 @@ import { TeamAdmission } from '../components/team-admission';
 import type { Locale } from '@/locales';
 
 export function TeamDirectory({ accountId, teamId, teamName, locale, expireSession, readOnly = false }: {
-  accountId: number; teamId: number; teamName?: string; readOnly?: boolean; locale: Locale; expireSession: () => void;
+  accountId: string; teamId: string; teamName?: string; readOnly?: boolean; locale: Locale; expireSession: () => void;
 }) {
   const text = teamDirectoryCopy[locale];
   const expire = useEffectEvent(expireSession);

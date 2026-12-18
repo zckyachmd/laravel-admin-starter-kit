@@ -11,13 +11,13 @@ function accessDenied(error: unknown) {
 }
 
 // Only a collection read can distinguish missing team access from a missing item.
-function inboxReadDenied(error: unknown, teamId: number | undefined) {
+function inboxReadDenied(error: unknown, teamId: string | undefined) {
   return accessDenied(error) || (teamId !== undefined && error instanceof ApiHttpError && error.status === 404);
 }
 
 export function useNotificationInbox({ identityId, teamId, teamName, readOnly, enabled, transport }: {
-  identityId: number;
-  teamId?: number;
+  identityId: string;
+  teamId?: string;
   teamName?: string;
   readOnly: boolean;
   enabled: boolean;

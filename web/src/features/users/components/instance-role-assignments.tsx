@@ -1,3 +1,4 @@
+import { isPublicEntityId } from '@/lib/public-entity-id';
 import { useEffect, useEffectEvent, useRef, useState, type FormEvent } from 'react';
 import { usePortalSearchParams } from '@/lib/portal-routing';
 import { api } from '@/lib/api/client';
@@ -11,19 +12,18 @@ import { RoleAssignmentDialog, roleAssignmentLabel } from './role-assignment';
 
 const headings = { en: 'Application role assignments', id: 'Penugasan peran aplikasi' };
 type UserRow = UsersPage['data'][number];
-type Filters = { q?: string; page: number; targetId?: number };
+type Filters = { q?: string; page: number; targetId?: string };
 
-type Props = { locale: Locale; expireSession: () => void; accountId: number };
+type Props = { locale: Locale; expireSession: () => void; accountId: string };
 
 export function InstanceRoleAssignments(props: Props) {
   const [params] = usePortalSearchParams();
   const hint = params.get('user') ?? '';
-  const id = /^[1-9][0-9]*$/.test(hint) ? Number(hint) : undefined;
-  const targetId = Number.isSafeInteger(id) ? id : undefined;
+  const targetId = isPublicEntityId(hint) ? hint : undefined;
   return <InstanceRolePicker key={targetId ?? 'directory'} {...props} targetId={targetId} />;
 }
 
-function InstanceRolePicker({ locale, expireSession, accountId, targetId }: Props & { targetId?: number }) {
+function InstanceRolePicker({ locale, expireSession, accountId, targetId }: Props & { targetId?: string }) {
   const t = usersDirectoryCopy[locale];
   const expire = useEffectEvent(expireSession);
   const [filters, filter] = useState<Filters>({ page: 1, targetId });

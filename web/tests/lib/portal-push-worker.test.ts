@@ -1,3 +1,4 @@
+import { fixtureId } from '../support/fixture-id';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { expect, it, vi } from 'vitest';
@@ -61,7 +62,7 @@ it.each([
   '/users',
   '/portal/../users',
   '/portal/reset-password',
-  '/portal/users/1',
+  `/portal/users/${fixtureId(1)}`,
   'https://someone@example.test/portal/users',
 ])('does not navigate to an unsafe notification target: %s', async (url) => {
   const worker = harness('https://example.test/portal/');

@@ -1,3 +1,4 @@
+import { fixtureId } from '../support/fixture-id';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
@@ -87,17 +88,17 @@ test('offline documents include the scoped entry and valid user details, but not
   await cache.put(scope + 'offline.html', new Response(offline));
   const online = new Response('upstream status', { status: 404 });
   get.mockResolvedValueOnce(online);
-  expect(await navigate('users/7')).toBe(online);
-  for (const path of ['', 'users/7', 'users/9007199254740991/']) {
+  expect(await navigate(`users/${fixtureId(7)}`)).toBe(online);
+  for (const path of ['', `users/${fixtureId(7)}`, `users/${fixtureId(8)}/`]) {
     get.mockRejectedValueOnce(new TypeError('network offline'));
     expect((await navigate(path))?.status).toBe(503);
   }
-  for (const path of ['/workspace//', 'users/0', 'users/007', 'users/9007199254740992', 'users/99999999999999999', 'users/7/history', '/api/v1/users/7']) {
+  for (const path of ['/workspace//', 'users/0', 'users/007', 'users/7', 'users/9007199254740992', 'users/99999999999999999', 'users/019b0000-0000-4000-8000-000000000008', `users/${fixtureId(42).toUpperCase()}`, `users/${fixtureId(7)}/history`, '/api/v1/users/7']) {
     expect(navigate(path)).toBeUndefined();
   }
 });
 
-test('the production document regex follows the generated routes and JS-safe detail boundary', () => {
+test('the production document regex follows the generated routes and UUIDv7 detail boundary', () => {
   const gateway = readFileSync(new URL('../../../docker/nginx/portal-routes.conf', import.meta.url), 'utf8');
   const routes = readFileSync(new URL('../../src/route-tree.gen.ts', import.meta.url), 'utf8');
   const configured = gateway.match(/^location ~ "(\^.*)" \{$/m)?.[1];
@@ -107,15 +108,11 @@ test('the production document regex follows the generated routes and JS-safe det
   expect(configured).toBeDefined();
   const eligible = new RegExp(configured!);
   for (const path of paths.filter((path) => path !== '/')) {
-    const documentPath = path.replace('$userId', '7');
+    const documentPath = path.replace('$userId', fixtureId(42));
     expect(eligible.test(documentPath), documentPath).toBe(true);
     expect(eligible.test(documentPath + '/'), documentPath).toBe(true);
   }
-  for (const id of [1n, 999999999999999n, 1000000000000000n, 8999999999999999n, 9000000000000000n,
-    9007199254740990n, 9007199254740991n, 9007199254740992n, 9900000000000000n, 99999999999999999n]) {
-    expect(eligible.test('/users/' + id), id.toString()).toBe(id <= BigInt(Number.MAX_SAFE_INTEGER));
-  }
-  for (const path of ['/unregistered', '/users/0', '/users/007', '/users/7/history', '/api/v1/users/7', '/portal-assets/missing.css']) {
+  for (const path of ['/unregistered', '/users/7', '/users/019b0000-0000-4000-8000-000000000008', `/users/${fixtureId(42).toUpperCase()}`, '/users/0', '/users/007', '/users/7/history', '/api/v1/users/7', '/portal-assets/missing.css']) {
     expect(eligible.test(path), path).toBe(false);
   }
 });

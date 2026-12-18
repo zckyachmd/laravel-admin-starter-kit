@@ -1,3 +1,4 @@
+import { fixtureId } from '../../../support/fixture-id';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { PortalRouterFixture } from '../../../support/portal-router-fixture';
 import { expect, test, vi } from 'vitest';
@@ -7,7 +8,7 @@ test.each([
   ['en', 'Edit profile', 'Email address', 'Add photo'],
   ['id', 'Edit profil', 'Alamat email', 'Tambah foto'],
 ] as const)('renders compact identity summary and separate actions in %s', (locale, edit, email, photo) => {
-  const identity = { id: 1, name: 'Example Admin', email: 'admin@example.test' };
+  const identity = { id: fixtureId(1), name: 'Example Admin', email: 'admin@example.test' };
   const markup = renderToStaticMarkup(<PortalRouterFixture>
     <ProfilePanel identity={identity} locale={locale} controlsDisabled={false} saving={false}
       updateIdentity={vi.fn()} avatarChanged={vi.fn()} expireSession={vi.fn()} runSave={async () => {}} />

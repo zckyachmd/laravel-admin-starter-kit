@@ -1,7 +1,8 @@
+import { fixtureId } from '../support/fixture-id';
 import { expect, test, type Page } from '../cross-app-test';
 
 const activity = /\/api\/v1\/activity\?/;
-const row = (actor: string) => ({ actor_id: 1, actor_name: actor, event: 'module_visited', module: 'dashboard', occurred_at: '2026-12-17T00:00:00Z' });
+const row = (actor: string) => ({ actor_id: fixtureId(1), actor_name: actor, event: 'module_visited', module: 'dashboard', occurred_at: '2026-12-17T00:00:00Z' });
 
 async function openActivity(page: Page) {
   const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
@@ -79,8 +80,8 @@ test('Activity respects Retry-After across filter changes without automatic repl
 });
 
 test('switching Activity teams removes the old rows and drops an in-flight append', async ({ page }) => {
-  const teams = [{ id: 11, name: 'Design' }, { id: 12, name: 'Support' }];
-  let scope = 11;
+  const teams = [{ id: fixtureId(11), name: 'Design' }, { id: fixtureId(12), name: 'Support' }];
+  let scope = fixtureId(11);
   const navigation = { activity: true };
   const requested: [string, string | null][] = [];
   await page.route('**/api/v1/auth/session', async (route) => {
@@ -92,9 +93,9 @@ test('switching Activity teams removes the old rows and drops an in-flight appen
     } } });
   });
   await page.route('**/api/v1/auth/team', (route) => {
-    expect(route.request().postDataJSON()).toEqual({ team_id: 12 });
-    scope = 12;
-    return route.fulfill({ json: { data: { active_team_id: 12, active_team_name: 'Support', navigation } } });
+    expect(route.request().postDataJSON()).toEqual({ team_id: fixtureId(12) });
+    scope = fixtureId(12);
+    return route.fulfill({ json: { data: { active_team_id: fixtureId(12), active_team_name: 'Support', navigation } } });
   });
   let release = () => {};
   let begun = () => {};
@@ -102,7 +103,7 @@ test('switching Activity teams removes the old rows and drops an in-flight appen
   const appendFinished = new Promise<void>((resolve) => { finished = resolve; });
   const hold = new Promise<void>((resolve) => { release = resolve; });
   const appendBegan = new Promise<void>((resolve) => { begun = resolve; });
-  await page.route(/\/api\/v1\/teams\/\d+\/activity\?/, async (route) => {
+  await page.route(/\/api\/v1\/teams\/[0-9a-f-]+\/activity\?/, async (route) => {
     const { pathname, searchParams } = new URL(route.request().url());
     const cursor = searchParams.get('cursor');
     requested.push([pathname, cursor]);
@@ -118,7 +119,7 @@ test('switching Activity teams removes the old rows and drops an in-flight appen
       }
       return;
     }
-    return route.fulfill({ json: pathname.includes('/11/')
+    return route.fulfill({ json: pathname.includes(`/${fixtureId(11)}/`)
       ? { data: [row('Design Activity')], has_more: true, next_cursor: 'design-tail' }
       : { data: [row('Support Activity')], has_more: false } });
   });
@@ -135,9 +136,9 @@ test('switching Activity teams removes the old rows and drops an in-flight appen
     await appendFinished;
     await expect(page.getByText('Late Design Activity', { exact: true })).toHaveCount(0);
     expect(requested).toEqual([
-      ['/api/v1/teams/11/activity', null],
-      ['/api/v1/teams/11/activity', 'design-tail'],
-      ['/api/v1/teams/12/activity', null],
+      [`/api/v1/teams/${fixtureId(11)}/activity`, null],
+      [`/api/v1/teams/${fixtureId(11)}/activity`, 'design-tail'],
+      [`/api/v1/teams/${fixtureId(12)}/activity`, null],
     ]);
   } finally {
     release();
@@ -168,7 +169,7 @@ test('a team Activity continuation returning 404 clears the previous rows withou
     if (!response.ok()) return route.fulfill({ response });
     const payload = await response.json();
     return route.fulfill({ response, json: { ...payload, data: { ...payload.data,
-      active_team_id: 11, active_team_name: 'Design', teams: [{ id: 11, name: 'Design' }], navigation: { activity: true },
+      active_team_id: fixtureId(11), active_team_name: 'Design', teams: [{ id: fixtureId(11), name: 'Design' }], navigation: { activity: true },
     } } });
   });
   await page.route(/\/api\/v1\/teams\/11\/activity\?/, (route) => {

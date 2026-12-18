@@ -1,3 +1,4 @@
+import { fixtureId } from '../../support/fixture-id';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { presentNotifications } from '@/features/notifications/notifications-api';
 
@@ -20,10 +21,10 @@ test('claims for a single installation, only including the optional endpoint has
   const signal = new AbortController().signal;
   const endpoint_hash = 'a'.repeat(64);
   installation.mockResolvedValueOnce({ installation_id, endpoint_hash }).mockResolvedValueOnce({ installation_id });
-  await expect(presentNotifications(['first'], signal, 9, () => true)).resolves.toMatchObject({ ids: ['first'] });
+  await expect(presentNotifications(['first'], signal, fixtureId(9), () => true)).resolves.toMatchObject({ ids: ['first'] });
   expect(post).toHaveBeenCalledWith('/api/v1/teams/{team}/notifications/presentation', expect.objectContaining({
     body: { notification_ids: ['first'], installation_id, endpoint_hash },
-    params: { header: {}, path: { team: 9 } },
+    params: { header: {}, path: { team: fixtureId(9) } },
   }));
   await presentNotifications(['first'], signal, undefined, () => true);
   expect(post).toHaveBeenCalledWith('/api/v1/notifications/presentation', expect.objectContaining({
@@ -52,7 +53,7 @@ test('does not claim with an unknown subscription state', async () => {
 test('explicit display acknowledgement reuses the same device and CSRF without another read', async () => {
   const signal = new AbortController().signal;
   installation.mockResolvedValue({ installation_id });
-  const claim = await presentNotifications(['first'], signal, 9, () => true);
+  const claim = await presentNotifications(['first'], signal, fixtureId(9), () => true);
   expect(post).toHaveBeenCalledTimes(1);
   await claim?.acknowledge();
   expect(csrfHeaders).toHaveBeenCalledTimes(1);

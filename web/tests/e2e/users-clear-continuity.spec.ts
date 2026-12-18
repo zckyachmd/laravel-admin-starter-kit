@@ -1,3 +1,4 @@
+import { fixtureId } from '../support/fixture-id';
 import { expect, test } from '../cross-app-test';
 
 function gate() {
@@ -10,7 +11,7 @@ for (const width of [320, 1440]) {
   test('clearing the Users toolbar does not collapse its controls at ' + width, async ({ page }) => {
     await page.setViewportSize({ width, height: 840 });
     await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
-      data: { id: 7, name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true } },
+      data: { id: fixtureId(7), name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true } },
       meta: { account_preferences: { locale: 'en', theme: 'light' } },
     } }));
     const { untilReleased: allowReset, release: releaseReset } = gate();
@@ -23,7 +24,7 @@ for (const width of [320, 1440]) {
         await allowReset;
       }
       return route.fulfill({ json: {
-        data: [{ id: target ? 22 : 11, name: target ? 'Current results' : 'Previous results', email: 'fixture@example.test' }],
+        data: [{ id: fixtureId(target ? 22 : 11), name: target ? 'Current results' : 'Previous results', email: 'fixture@example.test' }],
         meta: { current_page: 1, last_page: 1, per_page: 25, total: target ? 2 : 1, can_export: width === 320 || !target, next_cursor: null,
           stats: { total: 3, active: 2, disabled: 1 }, teams: [] },
       } });
@@ -78,14 +79,14 @@ for (const width of [320, 1440]) {
 test('a late search response cannot replace the cleared directory', async ({ page }) => {
   const { untilReleased: allowSearch, release: releaseSearch } = gate();
   await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
-    data: { id: 7, name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true } },
+    data: { id: fixtureId(7), name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true } },
     meta: { account_preferences: { locale: 'en', theme: 'light' } },
   } }));
   await page.route(/\/api\/v1\/users(?:\?.*)?$/, async (route) => {
     const old = new URL(route.request().url()).searchParams.has('q');
     if (old) await allowSearch;
     await route.fulfill({ json: {
-      data: [{ id: old ? 2 : 1, name: old ? 'Late results' : 'Current results', email: 'fixture@example.test' }],
+      data: [{ id: fixtureId(old ? 2 : 1), name: old ? 'Late results' : 'Current results', email: 'fixture@example.test' }],
       meta: { current_page: 1, last_page: 1, per_page: 25, total: old ? 9 : 1, next_cursor: null, teams: [] },
     } });
   });

@@ -1,7 +1,8 @@
+import { fixtureId } from '../support/fixture-id';
 import { expect, test } from '../cross-app-test';
 
-const reviewer = { id: 7, name: 'Fixture Reviewer', email: 'reviewer@example.test', navigation: { users: true } };
-const row = { id: 42, name: 'Visible Fixture', email: 'visible@example.test', is_admin: false, is_disabled: false };
+const reviewer = { id: fixtureId(7), name: 'Fixture Reviewer', email: 'reviewer@example.test', navigation: { users: true } };
+const row = { id: fixtureId(42), name: 'Visible Fixture', email: 'visible@example.test', is_admin: false, is_disabled: false };
 
 for (const sample of [
   { width: 320, locale: 'id', empty: 'Belum ada akun untuk ditampilkan', noMatch: 'Tidak ada pengguna yang ditemukan.', all: 'Tampilkan semua pengguna',
@@ -18,7 +19,7 @@ for (const sample of [
       meta: { account_preferences: { locale, theme: 'system' } },
     } }));
     let noData = true;
-    const teams = [{ id: 3, name: 'Fixture Team' }];
+    const teams = [{ id: fixtureId(3), name: 'Fixture Team' }];
     await page.route(/\/api\/v1\/users(?:\?.*)?$/, (route) => {
       const params = new URL(route.request().url()).searchParams;
       const filtered = params.has('q');
@@ -40,7 +41,7 @@ for (const sample of [
     await page.screenshot({ path: info.outputPath('empty-directory.png'), animations: 'disabled' });
 
     noData = false;
-    await page.goto('/users?lang=' + locale + '&q=missing&status=disabled&team_id=3');
+    await page.goto('/users?lang=' + locale + `&q=missing&status=disabled&team_id=${fixtureId(3)}`);
     await expect(state.getByRole('heading', { name: noMatch })).toBeVisible();
     await expect(search).toHaveValue('missing');
     const reset = state.getByRole('button', { name: all });

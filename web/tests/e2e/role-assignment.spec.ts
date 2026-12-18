@@ -83,7 +83,7 @@ test('directory hides manage access for a roleless user without assignment permi
     const json = await response.json();
     await route.fulfill({ response, json: {
       ...json,
-      data: json.data.map((user: { id: number; name: string }) => user.name === 'Browser Fixture Member'
+      data: json.data.map((user: { id: string; name: string }) => user.name === 'Browser Fixture Member'
         ? { ...user, platform_role: null } : user),
       meta: { ...json.meta, custom_role_assignment_available: false },
     } });

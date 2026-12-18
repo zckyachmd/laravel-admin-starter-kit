@@ -1,3 +1,4 @@
+import { fixtureId } from '../../../support/fixture-id';
 import { afterEach, expect, test, vi } from 'vitest';
 import type { Client } from 'openapi-fetch';
 import type { paths } from '@/lib/api/generated/v1';
@@ -46,7 +47,7 @@ test.each([401, 403, 422, 429, 500])('reports HTTP %i without replaying the writ
 test.each([200, 401, 503])('checks the session after a 419 (session %i)', async (status) => {
   const get = mockCsrf().mockResolvedValueOnce({
     response: new Response(null, { status }),
-    data: status === 200 ? { data: { id: 1, name: 'Example Admin', email: 'admin@example.test' } } : undefined,
+    data: status === 200 ? { data: { id: fixtureId(1), name: 'Example Admin', email: 'admin@example.test' } } : undefined,
   });
   const put = vi.spyOn(accountWrite, 'PUT').mockResolvedValue({ data: undefined, response: new Response(null, { status: 419 }) });
 

@@ -1,3 +1,4 @@
+import { fixtureId } from '../support/fixture-id';
 import { expect, test, type Page } from '../cross-app-test';
 
 const loadingBar = (page: Page) => page.evaluate(() => {
@@ -303,8 +304,8 @@ test('offline startup makes no capability request until connectivity returns', a
 });
 
 test('reuses a preference seed only while the resumed session is the same account', async ({ page }) => {
-  const first = { id: 81, name: 'First Fixture', email: 'first@example.test' };
-  const next = { id: 82, name: 'Second Fixture', email: 'second@example.test' };
+  const first = { id: fixtureId(81), name: 'First Fixture', email: 'first@example.test' };
+  const next = { id: fixtureId(82), name: 'Second Fixture', email: 'second@example.test' };
   let identity = first;
   let resumeReads = 0;
   const preferenceAccounts: (string | undefined)[] = [];

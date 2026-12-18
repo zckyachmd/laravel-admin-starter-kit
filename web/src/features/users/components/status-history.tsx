@@ -22,7 +22,7 @@ type State = {
   pending: boolean;
   failed?: 'failed' | 'forbidden' | 'missing' | 'restart';
 };
-type Props = { id: string; user: { id: number; name: string; email?: string }; locale: Locale; expireSession: () => void; onDetailOpenChange?: (open: boolean) => void };
+type Props = { id: string; user: { id: string; name: string; email?: string }; locale: Locale; expireSession: () => void; onDetailOpenChange?: (open: boolean) => void };
 
 export function StatusHistory(props: Props) {
   return <History key={props.user.id} {...props} />;

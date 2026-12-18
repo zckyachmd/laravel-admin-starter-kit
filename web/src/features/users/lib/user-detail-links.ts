@@ -23,7 +23,7 @@ export function directoryReturnSearch(from: string, locale: string | null) {
   return previous;
 }
 
-export function userDetailLink(userId: number, tab: UserDetailTarget = 'summary', returnSearch = '') {
+export function userDetailLink(userId: string, tab: UserDetailTarget = 'summary', returnSearch = '') {
   const query = new URLSearchParams();
   const previous = directoryReturnSearch(returnSearch, null);
   const locale = previous.get('lang');
@@ -34,7 +34,7 @@ export function userDetailLink(userId: number, tab: UserDetailTarget = 'summary'
   return linkOptions({ to: '/users/$userId', params: { userId: String(userId) }, search: rawSearch(query), ...keepScroll, state: { portal: null } });
 }
 
-export function userRolesLink(userId: number, locale?: string | null) {
+export function userRolesLink(userId: string, locale?: string | null) {
   const query = new URLSearchParams({ user: String(userId) });
   if (locale === 'id' || locale === 'en') query.set('lang', locale);
   return linkOptions({ to: '/roles', search: rawSearch(query), ...keepScroll, state: { portal: null } });
@@ -48,6 +48,6 @@ export function userTeamsLink(userName: string, locale?: string | null) {
   return linkOptions({ to: '/teams', search: rawSearch(query), state: { portal: null } });
 }
 
-export function backToDirectoryLink(query: URLSearchParams, userId: number) {
+export function backToDirectoryLink(query: URLSearchParams, userId: string) {
   return linkOptions({ to: '/users', search: rawSearch(query), ...keepScroll, replace: true, state: { portal: { focusDirectoryUser: userId } } });
 }

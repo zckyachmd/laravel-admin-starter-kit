@@ -1,11 +1,12 @@
+import { fixtureId } from '../support/fixture-id';
 import { expect, test, type WebSocketRoute } from '../cross-app-test';
 
 for (const rapid of [false, true]) {
   test(`team switching keeps one socket and independent session revocation (rapid: ${rapid})`, async ({ page }) => {
     const session = 'private-portal.session.fixture';
-    const design = 'private-portal.inbox.73.team.11';
-    const support = 'private-portal.inbox.73.team.12';
-    const teams = [{ id: 11, name: 'Design' }, { id: 12, name: 'Support' }];
+    const design = `private-portal.inbox.${fixtureId(73)}.team.${fixtureId(11)}`;
+    const support = `private-portal.inbox.${fixtureId(73)}.team.${fixtureId(12)}`;
+    const teams = [{ id: fixtureId(11), name: 'Design' }, { id: fixtureId(12), name: 'Support' }];
     let activeTeam = teams[0]!;
     let signedIn = true;
     const sockets: WebSocketRoute[] = [];
@@ -22,24 +23,24 @@ for (const rapid of [false, true]) {
       data: { portal_prefix: '', password_recovery: 'off', passkey_sign_in: false, realtime: { key: 'fixture_realtime_02', path: '/realtime' } },
     } }));
     await page.route('**/api/v1/auth/session', (route) => signedIn ? route.fulfill({ json: {
-      data: { id: 73, name: 'Realtime Fixture', email: 'socket@example.test', teams,
+      data: { id: fixtureId(73), name: 'Realtime Fixture', email: 'socket@example.test', teams,
         active_team_id: activeTeam.id, active_team_name: activeTeam.name, realtime_session_channel: session },
       meta: { account_preferences: { locale: 'en', theme: 'system', timezone: 'UTC' } },
     } }) : route.fulfill({ status: 401, json: {} }));
     await page.route('**/api/v1/auth/team', (route) => {
-      const { team_id } = route.request().postDataJSON() as { team_id: number };
+      const { team_id } = route.request().postDataJSON() as { team_id: string };
       activeTeam = teams.find(({ id }) => id === team_id)!;
       return route.fulfill({ json: { data: { active_team_id: activeTeam.id, active_team_name: activeTeam.name } } });
     });
-    await page.route(/\/api\/v1\/teams\/\d+\/notifications$/, (route) =>
+    await page.route(/\/api\/v1\/teams\/[0-9a-f-]+\/notifications$/, (route) =>
       route.fulfill({ json: { data: [], meta: { unread_count: 0 } } }));
     await page.route('**/api/v1/auth/session/broadcast-auth', (route) => {
       sessionAuthorizations++;
       expect(route.request().postDataJSON()).toEqual({ socket_id: '3.1', channel_name: session });
       return route.fulfill({ json: { auth: 'fixture:session' } });
     });
-    await page.route(/\/api\/v1\/teams\/(11|12)\/notifications\/broadcast-auth$/, async (route) => {
-      const isSupport = route.request().url().includes('/12/');
+    await page.route(/\/api\/v1\/teams\/[0-9a-f-]+\/notifications\/broadcast-auth$/, async (route) => {
+      const isSupport = route.request().url().includes(`/${fixtureId(12)}/`);
       if (isSupport) supportAuthorizations++;
       else designAuthorizations++;
       expect(route.request().postDataJSON()).toEqual({ socket_id: '3.1', channel_name: isSupport ? support : design });

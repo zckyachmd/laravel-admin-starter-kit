@@ -1,3 +1,4 @@
+import { fixtureId } from '../support/fixture-id';
 import { existsSync } from 'node:fs';
 import { expect, test } from '../cross-app-test';
 
@@ -12,7 +13,7 @@ for (const { width, locale } of [{ width: 1440, locale: 'en' }, { width: 390, lo
     await page.setViewportSize({ width, height: 850 });
     await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'light' });
     await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
-      data: { id: 7, name: 'Fixture Reviewer', email: 'reviewer@example.test', navigation: { users: true } },
+      data: { id: fixtureId(7), name: 'Fixture Reviewer', email: 'reviewer@example.test', navigation: { users: true } },
       meta: { account_preferences: { locale, theme: 'light' } },
     } }));
     await page.goto('/dashboard?lang=' + locale);

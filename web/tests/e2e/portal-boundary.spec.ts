@@ -1,3 +1,4 @@
+import { fixtureId } from '../support/fixture-id';
 import { expect, test } from '../cross-app-test';
 
 const json = { Accept: 'application/json' };
@@ -62,7 +63,7 @@ test('the router render fallback shows a safe error and retries only after activ
   let sessionReads = 0;
   await page.route('**/api/v1/auth/session', (route) => {
     sessionReads++;
-    const identity = { id: 42, name: 'Test Admin', email: 'runtime-fixture@example.test' };
+    const identity = { id: fixtureId(42), name: 'Test Admin', email: 'runtime-fixture@example.test' };
     return route.fulfill({ json: { data: broken
       ? { ...identity, active_team_name: { fixture: 'internal-runtime-fixture-marker' } } : identity,
       meta: { account_preferences: { locale: 'id', theme: 'system' } } } });

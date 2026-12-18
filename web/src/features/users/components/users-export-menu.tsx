@@ -12,7 +12,7 @@ import { requestDirectoryExport, type UserExportColumn, type UserExportFilters, 
 const acknowledgedExports = new Set<string>();
 
 export function UsersExportMenu({ query, accountId, total, locale, columns, expireSession, unavailable = false }: {
-  query: UserExportFilters; columns: UserExportColumn[]; accountId: number; total?: number; locale: Locale; expireSession?: () => void; unavailable?: boolean;
+  query: UserExportFilters; columns: UserExportColumn[]; accountId: string; total?: number; locale: Locale; expireSession?: () => void; unavailable?: boolean;
 }) {
   const copy = userExportsCopy[locale];
   const active = useRef<AbortController>(undefined);

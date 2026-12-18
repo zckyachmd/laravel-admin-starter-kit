@@ -1,3 +1,4 @@
+import { fixtureId } from '../../../support/fixture-id';
 import { afterEach, expect, test, vi } from 'vitest';
 import { api } from '@/lib/api/client';
 import { completeAuthenticator, readSession, redeemRecoveryCode, signIn, signOut } from '@/features/auth/api/auth-api';
@@ -5,7 +6,7 @@ import { authError } from '@/features/auth/api/auth-api';
 import { authCopy } from '@/locales/auth';
 
 const credentials = { email: 'admin@example.test', password: 'test-only' };
-const identity = { id: 1, name: 'Example Admin', email: credentials.email };
+const identity = { id: fixtureId(1), name: 'Example Admin', email: credentials.email };
 
 function csrf(cookie = 'unrelated=first; XSRF-TOKEN=token%2Bvalue%3D') {
   vi.stubGlobal('document', { cookie });
@@ -86,9 +87,9 @@ test.each(['', 'XSRF-TOKEN=', 'XSRF-TOKEN=%XX'])('missing or malformed CSRF cook
 test.each([204, 401])('logout status %i leaves the user signed out', async (status) => {
   csrf('XSRF-TOKEN=rotated%3D');
   const post = vi.spyOn(api, 'POST').mockResolvedValue({ response: new Response(null, { status }) });
-  await expect(signOut(42)).resolves.toBeUndefined();
+  await expect(signOut(fixtureId(42))).resolves.toBeUndefined();
   expect(post).toHaveBeenCalledWith('/api/v1/auth/logout', {
-    params: { header: { 'X-XSRF-TOKEN': 'rotated=', 'X-Expected-Account': '42' } },
+    params: { header: { 'X-XSRF-TOKEN': 'rotated=', 'X-Expected-Account': fixtureId(42) } },
   });
 });
 
@@ -97,12 +98,12 @@ test('logout only retries 419 after another explicit attempt, with fresh CSRF', 
   const post = vi.spyOn(api, 'POST')
     .mockResolvedValueOnce({ response: new Response(null, { status: 419 }) })
     .mockResolvedValueOnce({ response: new Response(null, { status: 204 }) });
-  await expect(signOut(42)).rejects.toMatchObject({ status: 419 });
+  await expect(signOut(fixtureId(42))).rejects.toMatchObject({ status: 419 });
   expect(post).toHaveBeenCalledTimes(1);
   vi.stubGlobal('document', { cookie: 'XSRF-TOKEN=fresh' });
-  await expect(signOut(42)).resolves.toBeUndefined();
+  await expect(signOut(fixtureId(42))).resolves.toBeUndefined();
   expect(get).toHaveBeenCalledTimes(2);
-  expect(post).toHaveBeenLastCalledWith('/api/v1/auth/logout', { params: { header: { 'X-XSRF-TOKEN': 'fresh', 'X-Expected-Account': '42' } } });
+  expect(post).toHaveBeenLastCalledWith('/api/v1/auth/logout', { params: { header: { 'X-XSRF-TOKEN': 'fresh', 'X-Expected-Account': fixtureId(42) } } });
 });
 
 test('a native challenge response waits for the authenticator and does not read an authenticated session', async () => {

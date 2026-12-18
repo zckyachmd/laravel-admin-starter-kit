@@ -1,3 +1,4 @@
+import { fixtureId } from '../../support/fixture-id';
 import { renderToReadableStream } from 'react-dom/server';
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { parsePortalSearch, stringifyPortalSearch } from '@/lib/portal-routing';
@@ -8,7 +9,7 @@ import { exportTeamUsersHref } from '@/features/teams/api/team-directory-api';
 test('team directory restores bookmarked search and keeps export scoped to the team', async () => {
   const root = createRootRoute();
   const users = createRoute({ getParentRoute: () => root, path: '/users',
-    component: () => <TeamDirectory accountId={7} teamId={12} locale="id" readOnly expireSession={vi.fn()} />,
+    component: () => <TeamDirectory accountId={fixtureId(7)} teamId={fixtureId(12)} locale="id" readOnly expireSession={vi.fn()} />,
   });
   const history = createMemoryHistory({ initialEntries: ['/users?lang=id&q=Foo%20%26%20Bar&page=2#users-roles'] });
   const router = createRouter({ routeTree: root.addChildren([users]), history,
@@ -21,6 +22,6 @@ test('team directory restores bookmarked search and keeps export scoped to the t
   expect(markup).toContain('Cari anggota');
   expect(markup).toContain('value="Foo &amp; Bar"');
   expect(markup).not.toContain('id="users-access-requests"');
-  expect(exportTeamUsersHref(12, 'Foo & Bar')).toBe('/api/v1/teams/12/users/export?q=Foo%20%26%20Bar');
-  expect(exportTeamUsersHref(12)).toBe('/api/v1/teams/12/users/export');
+  expect(exportTeamUsersHref(fixtureId(12), 'Foo & Bar')).toBe(`/api/v1/teams/${fixtureId(12)}/users/export?q=Foo%20%26%20Bar`);
+  expect(exportTeamUsersHref(fixtureId(12))).toBe(`/api/v1/teams/${fixtureId(12)}/users/export`);
 });

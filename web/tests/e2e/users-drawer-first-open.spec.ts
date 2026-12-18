@@ -1,3 +1,4 @@
+import { fixtureId } from '../support/fixture-id';
 import { writeFile } from 'node:fs/promises';
 import { test, expect } from '../cross-app-test';
 
@@ -6,9 +7,9 @@ const prefix = process.env.CROSS_APP_PORTAL_PREFIX ? '/' + process.env.CROSS_APP
 for (const width of [320,390,1440]) test('first detail open keeps the same directory and scroll at '+width,async ({ page }) => {
   await page.setViewportSize({width,height:500});
   await page.emulateMedia({reducedMotion:'no-preference'});
-  const teamRows = Array.from({length:25},(_,i)=>({id:100+i,name:'Fixture user '+String(i).padStart(2,'0'),email:'fixture-'+i+'@example.test',is_admin:false,is_disabled:false,teams:[]}));
+  const teamRows = Array.from({length:25},(_,i)=>({id:fixtureId(100+i),name:'Fixture user '+String(i).padStart(2,'0'),email:'fixture-'+i+'@example.test',is_admin:false,is_disabled:false,teams:[]}));
   await page.route(/\/api\/v1\/users(?:\?.*)?$/,route=>route.fulfill({json:{data:teamRows, meta:{current_page:1,last_page:1,per_page:25,total:25,next_cursor:null,prev_cursor:null,stats:{total:25,active:25,disabled:0,requires_setup:0}}}}));
-  await page.route('**/api/v1/users/112',async route=>{await new Promise(resolve=>setTimeout(resolve,400));await route.fulfill({json:{data:teamRows[12]}});});
+  await page.route(`**/api/v1/users/${fixtureId(112)}`,async route=>{await new Promise(resolve=>setTimeout(resolve,400));await route.fulfill({json:{data:teamRows[12]}});});
   await page.goto(prefix + '/login?lang=en');
   await page.locator('[name=identifier]').fill('browser-fixture@example.test');
   await page.locator('[name=password]').fill(process.env.CROSS_APP_FIXTURE_PASSWORD!);

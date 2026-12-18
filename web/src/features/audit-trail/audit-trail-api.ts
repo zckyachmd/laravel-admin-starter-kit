@@ -1,6 +1,6 @@
 import { api } from '@/lib/api/client';
 
-export function listAuditTrail(signal: AbortSignal, teamId?: number, cursor?: string) {
+export function listAuditTrail(signal: AbortSignal, teamId?: string, cursor?: string) {
   const query = { cursor };
   return teamId === undefined
     ? api.GET('/api/v1/audit-trail', { signal, params: { query } })

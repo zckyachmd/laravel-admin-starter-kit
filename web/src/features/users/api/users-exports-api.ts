@@ -14,7 +14,7 @@ export async function requestDirectoryExport(
   { q, status, team_id, role, sort }: UserExportFilters,
   format: UserExportFormat,
   locale: NonNullable<ExportPayload['locale']>,
-  accountId: number,
+  accountId: string,
   signal: AbortSignal,
   columns?: UserExportColumn[],
 ) {

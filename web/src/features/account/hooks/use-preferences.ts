@@ -13,7 +13,7 @@ const preferencesChangedKey = 'portal.account.preferences.changed';
 
 const fallbackCooldown = 60_000;
 
-export function usePreferences(accountId: number, expireSession: () => void, initialPreferences?: Preferences, recheckSession?: () => void) {
+export function usePreferences(accountId: string, expireSession: () => void, initialPreferences?: Preferences, recheckSession?: () => void) {
   const onExpired = useRef(expireSession);
   const onMismatch = useRef(recheckSession);
   useLayoutEffect(() => { onExpired.current = expireSession; onMismatch.current = recheckSession; }, [expireSession, recheckSession]);

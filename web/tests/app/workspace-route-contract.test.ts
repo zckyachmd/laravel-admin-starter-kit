@@ -1,3 +1,4 @@
+import { fixtureId } from '../support/fixture-id';
 import { createMemoryHistory, createRouter } from '@tanstack/react-router';
 import { expect, test } from 'vitest';
 import { workspaceVisibility, type WorkspaceNavigationIdentity } from '@/app/workspace-access';
@@ -34,9 +35,9 @@ const navigation = {
 test('a direct-route decision and the sidebar/command menu agree for observer and team transitions', () => {
   const contexts: WorkspaceNavigationIdentity[] = [
     { navigation },
-    { navigation, active_team_id: 3 },
-    { navigation, active_team_id: 3, active_team_read_only: true },
-    { navigation: { users: false, roles: false, activity: false, audit_trail: false, settings: false, diagnostics: false }, active_team_id: 3 },
+    { navigation, active_team_id: fixtureId(3) },
+    { navigation, active_team_id: fixtureId(3), active_team_read_only: true },
+    { navigation: { users: false, roles: false, activity: false, audit_trail: false, settings: false, diagnostics: false }, active_team_id: fixtureId(3) },
   ];
   const visibleModules = ['users', 'teams', 'roles', 'activity', 'auditTrail', 'accessRequests', 'settings', 'diagnostics'] as const;
   for (const identity of contexts) {

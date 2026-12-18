@@ -1,3 +1,4 @@
+import { fixtureId } from '../support/fixture-id';
 import { expect, test } from '../cross-app-test';
 
 const instanceNavigation = { users: true, roles: true, activity: true, audit_trail: false, settings: true, diagnostics: true };
@@ -7,7 +8,7 @@ const observerNavigation = { ...memberNavigation, roles: false, activity: false 
 test('switching teams keeps the session and fetches only the explicit new team directory', async ({ page }) => {
   const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
   if (!password) throw new Error('Use the disposable cross-app fixture.');
-  const teams = [{ id: 11, name: 'Design' }, { id: 12, name: 'Support' }];
+  const teams = [{ id: fixtureId(11), name: 'Design' }, { id: fixtureId(12), name: 'Support' }];
   let switchRequests = 0;
   const directoryRequests: string[] = [];
 
@@ -16,29 +17,29 @@ test('switching teams keeps the session and fetches only the explicit new team d
     if (!response.ok()) return route.fulfill({ response });
     const payload = await response.json();
     return route.fulfill({ response, json: { ...payload, data: {
-      ...payload.data, active_team_id: 11, active_team_name: 'Design', teams, navigation: memberNavigation,
+      ...payload.data, active_team_id: fixtureId(11), active_team_name: 'Design', teams, navigation: memberNavigation,
     } } });
   });
   await page.route('**/api/v1/auth/team', (route) => {
     expect(route.request().method()).toBe('PUT');
-    expect(route.request().postDataJSON()).toEqual({ team_id: 12 });
+    expect(route.request().postDataJSON()).toEqual({ team_id: fixtureId(12) });
     expect(route.request().headers()['x-xsrf-token']).toBeTruthy();
     switchRequests++;
-    return route.fulfill({ json: { data: { active_team_id: 12, active_team_name: 'Support', navigation: memberNavigation } } });
+    return route.fulfill({ json: { data: { active_team_id: fixtureId(12), active_team_name: 'Support', navigation: memberNavigation } } });
   });
-  await page.route(/\/api\/v1\/teams\/\d+\/users\?/, (route) => {
-    const isDesign = new URL(route.request().url()).pathname.includes('/11/');
+  await page.route(/\/api\/v1\/teams\/[0-9a-f-]+\/users\?/, (route) => {
+    const isDesign = new URL(route.request().url()).pathname.includes(`/${fixtureId(11)}/`);
     directoryRequests.push(isDesign ? 'Design' : 'Support');
-    return route.fulfill({ json: { data: [{ id: isDesign ? 22 : 23,
+    return route.fulfill({ json: { data: [{ id: fixtureId(isDesign ? 22 : 23),
       name: isDesign ? 'Design Fixture' : 'Support Fixture',
       email: isDesign ? 'design@example.test' : 'support@example.test',
     }], meta: { current_page: 1, last_page: 1, per_page: 25, total: 1, can_manage_access: true } } });
   });
   const assignmentRequests: string[] = [];
-  await page.route(/\/api\/v1\/teams\/\d+\/users\/\d+\/role-assignment(?:\?|$)/, (route) => {
+  await page.route(/\/api\/v1\/teams\/[0-9a-f-]+\/users\/[0-9a-f-]+\/role-assignment(?:\?|$)/, (route) => {
     const path = new URL(route.request().url()).pathname;
     assignmentRequests.push(path);
-    const permission = path.includes('/11/') ? 'users.read' : 'activity.read';
+    const permission = path.includes(`/${fixtureId(11)}/`) ? 'users.read' : 'activity.read';
     return route.fulfill({ json: {
       data: { roles: [{ id: 10, name: 'reviewer', permissions: [permission], assignable: true, assigned: false }], requires_totp: false },
       meta: { current_page: 1, last_page: 1, per_page: 25, total: 1 },
@@ -66,7 +67,7 @@ test('switching teams keeps the session and fetches only the explicit new team d
   await expect(access.getByText('activity.read', { exact: true })).toBeVisible();
   await expect(access.getByText('users.read', { exact: true })).toHaveCount(0);
   await access.getByRole('button', { name: 'Close', exact: true }).click();
-  expect(assignmentRequests).toEqual(['/api/v1/teams/11/users/22/role-assignment', '/api/v1/teams/12/users/23/role-assignment']);
+  expect(assignmentRequests).toEqual([`/api/v1/teams/${fixtureId(11)}/users/${fixtureId(22)}/role-assignment`, `/api/v1/teams/${fixtureId(12)}/users/${fixtureId(23)}/role-assignment`]);
   await expect(page.getByRole('button', { name: 'Switch team: Support' })).toBeVisible();
   expect(directoryRequests).toEqual(['Design', 'Support']);
   expect(switchRequests).toBe(1);
@@ -84,17 +85,17 @@ test('team admission exposes consent by default and requires the server option f
     if (!response.ok()) return route.fulfill({ response });
     const payload = await response.json();
     return route.fulfill({ response, json: { ...payload, data: {
-      ...payload.data, active_team_id: 11, active_team_name: 'Design', teams: [{ id: 11, name: 'Design' }],
+      ...payload.data, active_team_id: fixtureId(11), active_team_name: 'Design', teams: [{ id: fixtureId(11), name: 'Design' }],
     } } });
   });
-  await page.route('**/api/v1/teams/11/users?*', (route) =>
+  await page.route(`**/api/v1/teams/${fixtureId(11)}/users?*`, (route) =>
     route.fulfill({ json: { data: [], meta: { current_page: 1, last_page: 1, per_page: 25, total: 0 } } }));
-  await page.route('**/api/v1/teams/11/users/admission', (route) => {
+  await page.route(`**/api/v1/teams/${fixtureId(11)}/users/admission`, (route) => {
     if (++capabilityReads === 1) return route.fulfill({ status: 503 });
     return route.fulfill({ json: { data: { can_invite: true, can_add_directly: direct, requires_totp: false } } });
   });
   for (const [path, status] of [['invitations', 202], ['admissions', 204]] as const) {
-    await page.route(`**/api/v1/teams/11/users/${path}`, (route) => {
+    await page.route(`**/api/v1/teams/${fixtureId(11)}/users/${path}`, (route) => {
       expect(route.request().method()).toBe('POST');
       expect(route.request().postDataJSON()).toEqual({ email: 'join@example.test', password });
       expect(route.request().headers()['x-xsrf-token']).toBeTruthy();
@@ -138,8 +139,8 @@ test('team admission exposes consent by default and requires the server option f
 test('application admin can view a team directory without seeing team actions, then return to the application', async ({ page }) => {
   const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
   if (!password) throw new Error('Use the disposable cross-app fixture.');
-  let scope: number | null = null;
-  const team = { id: 25, name: 'Delivery', read_only: true };
+  let scope: string | null = null;
+  const team = { id: fixtureId(25), name: 'Delivery', read_only: true };
 
   await page.route('**/api/v1/auth/session', async (route) => {
     const response = await route.fetch();
@@ -167,7 +168,7 @@ test('application admin can view a team directory without seeing team actions, t
     } } });
   });
   await page.route(/\/api\/v1\/teams\/25\/users\?/, (route) => route.fulfill({ json: {
-    data: [{ id: 40, name: 'Delivery Fixture', email: 'delivery@example.test' }],
+    data: [{ id: fixtureId(40), name: 'Delivery Fixture', email: 'delivery@example.test' }],
     meta: { current_page: 1, last_page: 1, per_page: 25, total: 1 },
   } }));
   await page.goto('/login?lang=en');
@@ -217,20 +218,20 @@ test('stale team page recovers without clearing search, language or section', as
     if (!response.ok()) return route.fulfill({ response });
     const payload = await response.json();
     return route.fulfill({ response, json: { ...payload, data: {
-      ...payload.data, active_team_id: 11, active_team_name: 'Design', teams: [{ id: 11, name: 'Design' }],
+      ...payload.data, active_team_id: fixtureId(11), active_team_name: 'Design', teams: [{ id: fixtureId(11), name: 'Design' }],
     } } });
   });
-  await page.route('**/api/v1/teams/11/users?*', (route) => {
+  await page.route(`**/api/v1/teams/${fixtureId(11)}/users?*`, (route) => {
     const params = new URL(route.request().url()).searchParams;
     const current = params.get('page');
     pages.push(current);
     expect(params.get('q')).toBe('Design');
     return route.fulfill({ json: {
-      data: current === '2' ? [] : [{ id: 22, name: 'Design Fixture', email: 'design@example.test' }],
+      data: current === '2' ? [] : [{ id: fixtureId(22), name: 'Design Fixture', email: 'design@example.test' }],
       meta: { current_page: Number(current ?? 1), last_page: 1, per_page: 25, total: 1 },
     } });
   });
-  await page.route('**/api/v1/teams/11/users/admission', (route) => route.fulfill({ status: 404 }));
+  await page.route(`**/api/v1/teams/${fixtureId(11)}/users/admission`, (route) => route.fulfill({ status: 404 }));
 
   await page.goto('/login?lang=en');
   await page.getByLabel('Email address or username').fill('browser-fixture@example.test');

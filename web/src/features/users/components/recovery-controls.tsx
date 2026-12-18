@@ -16,7 +16,7 @@ const copy = {
 
 export const signInMethodsLabel = { id: copy.id.heading, en: copy.en.heading } as const;
 
-export function RecoveryControls({ id, accountId, locale, expireSession, security, canOpenSecurity, name, email, passkeyCount, refresh, onConfirmingChange, sessionRow }: { id: number; accountId: number; locale: Locale; expireSession: () => void; security?: DirectoryUser['security']; canOpenSecurity?: boolean; name: string; email?: string; passkeyCount?: number; refresh: () => void; onConfirmingChange: (confirming: boolean) => void; sessionRow?: ReactNode }) {
+export function RecoveryControls({ id, accountId, locale, expireSession, security, canOpenSecurity, name, email, passkeyCount, refresh, onConfirmingChange, sessionRow }: { id: string; accountId: string; locale: Locale; expireSession: () => void; security?: DirectoryUser['security']; canOpenSecurity?: boolean; name: string; email?: string; passkeyCount?: number; refresh: () => void; onConfirmingChange: (confirming: boolean) => void; sessionRow?: ReactNode }) {
   const t = copy[locale];
   const [capabilities, setCapabilities] = useState<Awaited<ReturnType<typeof readUserSecurityRecovery>> | null>();
   const [factor, setFactor] = useState<RecoveryFactor>();
@@ -94,7 +94,7 @@ export function RecoveryControls({ id, accountId, locale, expireSession, securit
 }
 
 function UserVerificationConfirm({ id, accountId, locale, expireSession, close, dialog }: {
-  id: number; accountId: number; locale: Locale; expireSession: () => void; close: () => void;
+  id: string; accountId: string; locale: Locale; expireSession: () => void; close: () => void;
   dialog: { target: string; restoreFocus: () => void };
 }) {
   const t = copy[locale];

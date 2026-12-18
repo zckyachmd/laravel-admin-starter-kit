@@ -5,7 +5,7 @@ import { fetchWithApiTelemetry } from '@/lib/api/client-telemetry';
 
 const avatarPath = '/api/v1/account/avatar';
 
-export async function fetchAvatar(accountId: number, signal: AbortSignal) {
+export async function fetchAvatar(accountId: string, signal: AbortSignal) {
   const response = await fetchWithApiTelemetry(avatarPath, {
     signal, credentials: 'same-origin', cache: 'no-store',
     headers: { Accept: 'image/png', 'X-Expected-Account': String(accountId) },
@@ -15,7 +15,7 @@ export async function fetchAvatar(accountId: number, signal: AbortSignal) {
   return await response.blob();
 }
 
-export async function writeAvatar(accountId: number, avatar?: Blob, signal?: AbortSignal) {
+export async function writeAvatar(accountId: string, avatar?: Blob, signal?: AbortSignal) {
   const headers = { Accept: 'application/json', 'X-Expected-Account': String(accountId), ...await csrfHeaders(signal) };
   const body = avatar ? new FormData() : undefined;
   if (avatar) body?.append('avatar', avatar, 'avatar.png');

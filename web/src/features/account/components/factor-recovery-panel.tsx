@@ -19,7 +19,7 @@ function passkeySupported() {
 }
 
 export function FactorRecoveryPanel({ accountId, locale, disabled, expireSession }: {
-  accountId: number; locale: Locale; disabled: boolean; expireSession: () => void;
+  accountId: string; locale: Locale; disabled: boolean; expireSession: () => void;
 }) {
   const t = copy[locale];
   const [rows, setRows] = useState<Approval[]>();

@@ -11,7 +11,7 @@ import { useAuditTrailQuery } from './use-audit-trail-query';
 
 const filters = ['all', 'changes', 'lifecycle'] as const;
 
-type AuditTrailPageProps = { accountId: number; locale: Locale; expireSession: () => void; teamId?: number; readOnly: boolean };
+type AuditTrailPageProps = { accountId: string; locale: Locale; expireSession: () => void; teamId?: string; readOnly: boolean };
 
 export function AuditTrailPage(props: AuditTrailPageProps) {
   return <AuditTrailQueryScope key={`${props.accountId}:${props.teamId ?? 'instance'}:${props.readOnly}`} {...props} />;

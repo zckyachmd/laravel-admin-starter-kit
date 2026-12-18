@@ -2,7 +2,7 @@ import { csrfHeaders } from '@/lib/api/csrf';
 import { api } from '@/lib/api/client';
 import { ApiHttpError, InvalidApiResponse } from '@/lib/api/errors';
 
-export async function selectActiveTeam(teamId: number | null, expectedAccount: number, signal: AbortSignal) {
+export async function selectActiveTeam(teamId: string | null, expectedAccount: string, signal: AbortSignal) {
   const header = { ...await csrfHeaders(signal), 'X-Expected-Account': String(expectedAccount) };
   signal.throwIfAborted();
   const { data, response } = await api.PUT('/api/v1/auth/team', {

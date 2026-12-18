@@ -1,15 +1,16 @@
+import { fixtureId } from '../support/fixture-id';
 import { expect, test } from '../cross-app-test';
 
 test('export menu queues both formats with the current filters and blocks duplicate activation', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
-    data: { id: 200, name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true } },
+    data: { id: fixtureId(200), name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true } },
     meta: { account_preferences: { locale: 'en', theme: 'light' } },
   } }));
   await page.route(/\/api\/v1\/users(?:\?.*)?$/, (route) => route.fulfill({ json: {
-    data: [{ id: 42, name: 'Nara Lestari', email: 'nara@example.test', is_admin: false, is_disabled: false }],
+    data: [{ id: fixtureId(42), name: 'Nara Lestari', email: 'nara@example.test', is_admin: false, is_disabled: false }],
     meta: { current_page: 1, last_page: 1, total: 2, per_page: 25, can_export: true,
-      stats: { total: 2, active: 2, disabled: 0 }, teams: [{ id: 3, name: 'Operations' }] },
+      stats: { total: 2, active: 2, disabled: 0 }, teams: [{ id: fixtureId(3), name: 'Operations' }] },
   } }));
   await page.route('**/api/v1/auth/csrf', (route) => route.fulfill({
     status: 204, headers: { 'Set-Cookie': 'XSRF-TOKEN=test-csrf; Path=/; SameSite=Lax' },
@@ -19,13 +20,13 @@ test('export menu queues both formats with the current filters and blocks duplic
   const gate = new Promise<void>((resolve) => { allowResponse = resolve; });
   await page.route('**/api/v1/users/exports', async (route) => {
     expect(route.request().method()).toBe('POST');
-    expect(route.request().headers()['x-expected-account']).toBe('200');
+    expect(route.request().headers()['x-expected-account']).toBe(fixtureId(200));
     expect(route.request().headers()['x-xsrf-token']).toBe('test-csrf');
     requests.push(route.request().postDataJSON());
     await gate;
     await route.fulfill({ status: 202, json: { data: { id: 'export-' + requests.length, status: 'queued' } } });
   });
-  await page.goto('/users?lang=en&team_id=3&sort=name_desc');
+  await page.goto(`/users?lang=en&team_id=${fixtureId(3)}&sort=name_desc`);
   const trigger = page.getByRole('button', { name: 'Export', exact: true });
   const menu = page.getByRole('menu', { name: 'Export' });
   await trigger.press('Enter');
@@ -45,7 +46,7 @@ test('export menu queues both formats with the current filters and blocks duplic
   await menu.getByRole('menuitem', { name: 'Export XLSX' }).click();
   await expect(trigger).toHaveAttribute('aria-busy', 'false');
   expect(requests).toEqual([
-    { team_id: 3, sort: 'name_desc', format: 'csv', locale: 'en', columns: ['name', 'account_status', 'application_role'] },
-    { team_id: 3, sort: 'name_desc', format: 'xlsx', locale: 'en', columns: ['name', 'account_status', 'application_role'] },
+    { team_id: fixtureId(3), sort: 'name_desc', format: 'csv', locale: 'en', columns: ['name', 'account_status', 'application_role'] },
+    { team_id: fixtureId(3), sort: 'name_desc', format: 'xlsx', locale: 'en', columns: ['name', 'account_status', 'application_role'] },
   ]);
 });

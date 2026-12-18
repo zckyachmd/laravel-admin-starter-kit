@@ -40,7 +40,7 @@ export function AccountPage({
   const location = usePortalLocation();
   const securityHeading = useRef<HTMLHeadingElement>(null);
   const [verifiedEmail, setVerifiedEmail] = useState<string>();
-  const [confirmedAccountId, setConfirmedAccountId] = useState<number>();
+  const [confirmedAccountId, setConfirmedAccountId] = useState<string>();
   const section = accountSectionFromHash(location.hash) ?? 'profile';
   const labels = accountLayoutCopy[locale];
   const title = workspaceToolsCopy[locale].account;

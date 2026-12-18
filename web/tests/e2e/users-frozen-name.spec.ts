@@ -1,3 +1,4 @@
+import { fixtureId } from '../support/fixture-id';
 import { expect, test } from '../cross-app-test';
 
 for (const [width, mode, theme] of [[1024, 'cursor', 'dark'], [1100, 'page', 'light'], [390, 'cursor', 'dark']] as const) {
@@ -8,12 +9,12 @@ for (const [width, mode, theme] of [[1024, 'cursor', 'dark'], [1100, 'page', 'li
     test('Name stays in view while additional directory columns scroll', async ({ page }, info) => {
       test.setTimeout(60_000);
       await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
-        data: { id: 7, name: 'Directory operator', email: 'operator@example.test', navigation: { users: true } },
+        data: { id: fixtureId(7), name: 'Directory operator', email: 'operator@example.test', navigation: { users: true } },
         meta: { account_preferences: { locale: 'en', theme } },
       } }));
       const rows = Array.from({ length: 15 }, (_, i) => ({
-        id: i + 21, name: 'Demo Operator ' + (i + 1), email: 'operator-' + (i + 1) + '@example.test',
-        is_admin: false, is_disabled: false, teams: [{ id: 9, name: 'Field Operations' }],
+        id: fixtureId(i + 21), name: 'Demo Operator ' + (i + 1), email: 'operator-' + (i + 1) + '@example.test',
+        is_admin: false, is_disabled: false, teams: [{ id: fixtureId(9), name: 'Field Operations' }],
         last_login_at: '2026-12-17T22:35:00Z', created_at: '2026-01-05T10:00:00Z',
       }));
       await page.route(/\/api\/v1\/users(?:\?.*)?$/, (route) => route.fulfill({ json: {

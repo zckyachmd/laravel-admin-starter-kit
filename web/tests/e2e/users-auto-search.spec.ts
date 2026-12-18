@@ -1,18 +1,19 @@
+import { fixtureId } from '../support/fixture-id';
 import { expect, test, type Page } from '../cross-app-test';
 
 async function mockDirectory(page: Page) {
   const reads: Array<URLSearchParams> = [];
   await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
-    data: { id: 7, name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true } },
+    data: { id: fixtureId(7), name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true } },
     meta: { account_preferences: { locale: 'en', theme: 'light' } },
   } }));
   await page.route(/\/api\/v1\/users(?:\?.*)?$/, (route) => {
     const params = new URL(route.request().url()).searchParams;
     reads.push(params);
     return route.fulfill({ json: {
-      data: [{ id: 42, name: 'Synthetic Member', email: 'member@example.test', is_admin: false, is_disabled: false, teams: [] }],
+      data: [{ id: fixtureId(42), name: 'Synthetic Member', email: 'member@example.test', is_admin: false, is_disabled: false, teams: [] }],
       meta: { current_page: Number(params.get('page') ?? 1), last_page: 3, per_page: 25, total: 60, next_cursor: null,
-        stats: { total: 60, active: 60, disabled: 0, requires_setup: 0 }, teams: [{ id: 3, name: 'Operations' }] },
+        stats: { total: 60, active: 60, disabled: 0, requires_setup: 0 }, teams: [{ id: fixtureId(3), name: 'Operations' }] },
     } });
   });
   return reads;
@@ -22,7 +23,7 @@ for (const width of [320, 390, 1440]) {
   test(`Users search auto-applies and clears at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 840 });
     const reads = await mockDirectory(page);
-    await page.goto('/users?lang=en&view=page&page=3&team_id=3&sort=name_desc');
+    await page.goto(`/users?lang=en&view=page&page=3&team_id=${fixtureId(3)}&sort=name_desc`);
     const area = page.getByRole('search', { name: 'User Directory' });
     const input = area.getByRole('textbox', { name: 'Search by name or email' });
     await expect(page.getByRole('rowheader', { name: /Synthetic Member/ })).toBeVisible();
@@ -44,7 +45,7 @@ for (const width of [320, 390, 1440]) {
     const query = new URL(page.url()).searchParams;
     expect(query.has('page')).toBe(false);
     expect(query.get('view')).toBe('page');
-    expect(query.get('team_id')).toBe('3');
+    expect(query.get('team_id')).toBe(fixtureId(3));
     expect(query.get('sort')).toBe('name_desc');
     await expect.poll(() => reads.at(-1)?.get('page')).toBe('1');
 

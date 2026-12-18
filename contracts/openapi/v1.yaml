@@ -591,7 +591,7 @@ paths:
                   description: Up to ten distinct active eligible teams. Omit or send an empty array to request general Portal access.
                   uniqueItems: true
                   maxItems: 10
-                  items: { type: integer, minimum: 1 }
+                  items: { $ref: '#/components/schemas/PublicEntityId' }
       responses:
         '201':
           description: Request pending; no role or permission has been granted
@@ -641,7 +641,7 @@ paths:
                       additionalProperties: false
                       required: [id, name, has_pending_request]
                       properties:
-                        id: { type: integer }
+                        id: { $ref: '#/components/schemas/PublicEntityId' }
                         name: { type: string }
                         has_pending_request:
                           type: boolean
@@ -712,7 +712,7 @@ paths:
               required: [socket_id, channel_name]
               properties:
                 socket_id: { type: string, pattern: '^[0-9]{1,20}[.][0-9]{1,20}$' }
-                channel_name: { type: string, pattern: '^private-portal[.]inbox[.][1-9][0-9]{0,19}$' }
+                channel_name: { type: string, pattern: '^private-portal[.]inbox[.][0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$' }
       responses:
         '200':
           description: Pusher-compatible signature for the requested socket and channel only
@@ -1211,7 +1211,7 @@ paths:
                     required: [id, name, email]
                     properties:
                       id:
-                        type: integer
+                        $ref: '#/components/schemas/PublicEntityId'
                       name:
                         type: string
                       email:
@@ -1228,7 +1228,7 @@ paths:
                         type: string
                         description: Display name of the active Portal team, present only in team-scoped installations.
                       active_team_id:
-                        type: [integer, 'null']
+                        $ref: '#/components/schemas/NullablePublicEntityId'
                         description: Server-validated selected team when scoped workspaces are enabled; never a grant.
                       teams:
                         type: array
@@ -1284,7 +1284,7 @@ paths:
               schema:
                 type: object
                 properties:
-                  account_id: { type: integer, minimum: 1 }
+                  account_id: { $ref: '#/components/schemas/PublicEntityId' }
                   message: { type: string }
   /api/v1/auth/presence:
     post:
@@ -1363,7 +1363,7 @@ paths:
               type: object
               required: [team_id]
               properties:
-                team_id: { type: [integer, 'null'], minimum: 1 }
+                team_id: { $ref: '#/components/schemas/NullablePublicEntityId' }
       responses:
         '200':
           description: Verified team preference; explicit team routes still enforce membership or an approved read-only action per request
@@ -1379,7 +1379,7 @@ paths:
                     properties:
                       navigation:
                         $ref: '#/components/schemas/WorkspaceNavigation'
-                      active_team_id: { type: [integer, 'null'] }
+                      active_team_id: { $ref: '#/components/schemas/NullablePublicEntityId' }
                       active_team_name: { type: string }
                       active_team_read_only: { type: boolean, const: true }
         '401':
@@ -2067,7 +2067,7 @@ paths:
           in: header
           required: true
           description: Must match the displayed authenticated account ID
-          schema: {type: string}
+          schema: { $ref: '#/components/schemas/PublicEntityId' }
       requestBody:
         required: true
         content:
@@ -2099,7 +2099,7 @@ paths:
           in: header
           required: true
           description: Must match the displayed authenticated account ID
-          schema: {type: string}
+          schema: { $ref: '#/components/schemas/PublicEntityId' }
       requestBody:
         required: true
         content:
@@ -2127,7 +2127,7 @@ paths:
           in: header
           required: true
           description: Must match the displayed authenticated account ID
-          schema: {type: string}
+          schema: { $ref: '#/components/schemas/PublicEntityId' }
       requestBody:
         required: true
         content:
@@ -2159,8 +2159,7 @@ paths:
           in: header
           required: false
           description: Set by the Portal to the displayed account ID. Never selects or authorizes the write target.
-          schema:
-            type: string
+          schema: { $ref: '#/components/schemas/PublicEntityId' }
       requestBody:
         required: true
         content:
@@ -2194,7 +2193,7 @@ paths:
                     additionalProperties: false
                     properties:
                       id:
-                        type: integer
+                        $ref: '#/components/schemas/PublicEntityId'
                       name:
                         type: string
                       email:
@@ -2693,7 +2692,7 @@ paths:
                       additionalProperties: false
                       properties:
                         actor_id:
-                          type: integer
+                          $ref: '#/components/schemas/PublicEntityId'
                         actor_name:
                           type: string
                           description: Current display name for an enabled actor, only returned when the reader also has users.read.
@@ -2809,8 +2808,8 @@ paths:
           required: false
           description: Filter accounts by an active team the caller is authorized to see; does not switch data scope.
           schema:
-            type: integer
-            minimum: 1
+            $ref: '#/components/schemas/PublicEntityId'
+
         - name: sort
           in: query
           required: false
@@ -2985,7 +2984,7 @@ paths:
                 q: { type: string, maxLength: 100 }
                 status: { type: string, enum: [active, disabled] }
                 role: { type: string, enum: [super-admin, app-admin, admin, user] }
-                team_id: { type: integer, minimum: 1 }
+                team_id: { $ref: '#/components/schemas/PublicEntityId' }
                 sort: { type: string, enum: [name_asc, name_desc, status_asc, status_desc, last_login_at_asc, last_login_at_desc, created_at_asc, created_at_desc] }
                 format: { type: string, enum: [csv, xlsx], default: csv }
                 locale: { type: string, enum: [en, id], default: en }
@@ -3190,7 +3189,7 @@ paths:
         - name: user
           in: path
           required: true
-          schema: { type: integer, minimum: 1 }
+          schema: { $ref: '#/components/schemas/PublicEntityId' }
         - name: cursor
           in: query
           schema: { type: string, minLength: 1, maxLength: 1024 }
@@ -3253,8 +3252,8 @@ paths:
           in: query
           required: true
           schema:
-            type: integer
-            minimum: 1
+            $ref: '#/components/schemas/PublicEntityId'
+
         - name: page
           in: query
           required: false
@@ -3330,7 +3329,7 @@ paths:
         - name: user
           in: path
           required: true
-          schema: { type: integer, minimum: 1 }
+          schema: { $ref: '#/components/schemas/PublicEntityId' }
       responses:
         '200':
           description: Authorized directory account profile
@@ -3349,7 +3348,7 @@ paths:
                           role_manageable_team_ids:
                             type: array
                             description: Visible memberships where the viewer can use the existing team role assignment workflow.
-                            items: { type: integer }
+                            items: { $ref: '#/components/schemas/PublicEntityId' }
                           team_roles:
                             type: array
                             description: Detail-only role names, for visible teams whose role catalog the viewer may read.
@@ -3358,7 +3357,7 @@ paths:
                               required: [team_id, roles]
                               additionalProperties: false
                               properties:
-                                team_id: { type: integer }
+                                team_id: { $ref: '#/components/schemas/PublicEntityId' }
                                 roles:
                                   type: array
                                   items: { type: string }
@@ -3375,7 +3374,7 @@ paths:
         - name: user
           in: path
           required: true
-          schema: { type: integer, minimum: 1 }
+          schema: { $ref: '#/components/schemas/PublicEntityId' }
         - $ref: '#/components/parameters/SessionXsrfToken'
         - $ref: '#/components/parameters/RequiredExpectedAccount'
       requestBody:
@@ -3426,7 +3425,7 @@ paths:
       - name: user
         in: path
         required: true
-        schema: { type: integer, minimum: 1 }
+        schema: { $ref: '#/components/schemas/PublicEntityId' }
     get:
       operationId: readUserSecurityRecovery
       tags: [Users]
@@ -3461,7 +3460,7 @@ paths:
       - name: user
         in: path
         required: true
-        schema: { type: integer, minimum: 1 }
+        schema: { $ref: '#/components/schemas/PublicEntityId' }
     post:
       operationId: resendUserEmailVerification
       tags: [Users]
@@ -3511,7 +3510,7 @@ paths:
         - name: user
           in: path
           required: true
-          schema: { type: integer, minimum: 1 }
+          schema: { $ref: '#/components/schemas/PublicEntityId' }
         - $ref: '#/components/parameters/SessionXsrfToken'
         - $ref: '#/components/parameters/RequiredExpectedAccount'
       requestBody:
@@ -3554,7 +3553,7 @@ paths:
         - name: user
           in: path
           required: true
-          schema: { type: integer, minimum: 1 }
+          schema: { $ref: '#/components/schemas/PublicEntityId' }
         - name: approval
           in: path
           required: true
@@ -3595,7 +3594,7 @@ paths:
         - name: user
           in: path
           required: true
-          schema: { type: integer, minimum: 1 }
+          schema: { $ref: '#/components/schemas/PublicEntityId' }
         - $ref: '#/components/parameters/SessionXsrfToken'
         - $ref: '#/components/parameters/RequiredExpectedAccount'
       requestBody:
@@ -3628,7 +3627,7 @@ paths:
         - name: user
           in: path
           required: true
-          schema: { type: integer, minimum: 1 }
+          schema: { $ref: '#/components/schemas/PublicEntityId' }
         - $ref: '#/components/parameters/SessionXsrfToken'
         - $ref: '#/components/parameters/RequiredExpectedAccount'
       requestBody:
@@ -3663,9 +3662,7 @@ paths:
         - name: user
           in: path
           required: true
-          schema:
-            type: integer
-            minimum: 1
+          schema: { $ref: '#/components/schemas/PublicEntityId' }
       requestBody:
         required: true
         content:
@@ -3703,7 +3700,7 @@ paths:
                     additionalProperties: false
                     properties:
                       id:
-                        type: integer
+                        $ref: '#/components/schemas/PublicEntityId'
                       name:
                         type: string
                       email:
@@ -3829,7 +3826,7 @@ paths:
               required: [socket_id, channel_name]
               properties:
                 socket_id: { type: string, pattern: '^[0-9]{1,20}[.][0-9]{1,20}$' }
-                channel_name: { type: string, pattern: '^private-portal[.]inbox[.][1-9][0-9]{0,19}[.]team[.][1-9][0-9]{0,19}$' }
+                channel_name: { type: string, pattern: '^private-portal[.]inbox[.][0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}[.]team[.][0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$' }
       responses:
         '200':
           description: Pusher-compatible signature for the requested socket and channel only
@@ -3969,7 +3966,7 @@ paths:
                       additionalProperties: false
                       properties:
                         actor_id:
-                          type: integer
+                          $ref: '#/components/schemas/PublicEntityId'
                         actor_name:
                           type: string
                           description: Reserved optional field; the team-scoped feed currently omits actor names.
@@ -4092,7 +4089,7 @@ paths:
                       type: object
                       required: [id, name, email]
                       properties:
-                        id: { type: integer }
+                        id: { $ref: '#/components/schemas/PublicEntityId' }
                         name: { type: string }
                         email: { type: string, format: email }
                   meta:
@@ -4441,7 +4438,7 @@ components:
       in: path
       name: user
       required: true
-      schema: { type: integer, minimum: 1 }
+      schema: { $ref: '#/components/schemas/PublicEntityId' }
     TeamRolePage:
       in: query
       name: page
@@ -4454,12 +4451,12 @@ components:
       in: path
       name: team
       required: true
-      schema: { type: integer, minimum: 1 }
+      schema: { $ref: '#/components/schemas/PublicEntityId' }
     PortalRoleAssignmentUser:
       name: user
       in: path
       required: true
-      schema: {type: integer, minimum: 1}
+      schema: { $ref: '#/components/schemas/PublicEntityId' }
     RoleDefinitionIfMatch:
       name: If-Match
       in: header
@@ -4473,13 +4470,13 @@ components:
       in: header
       required: false
       description: Account ID known to the current UI to guard against session changes.
-      schema: { type: string }
+      schema: { $ref: '#/components/schemas/PublicEntityId' }
     RequiredExpectedAccount:
       name: X-Expected-Account
       in: header
       required: true
       description: Account ID known to the current UI to guard against session changes; never determines authorization.
-      schema: { type: string }
+      schema: { $ref: '#/components/schemas/PublicEntityId' }
     SessionXsrfToken:
       name: X-XSRF-TOKEN
       in: header
@@ -4532,6 +4529,15 @@ components:
           schema:
             $ref: '#/components/schemas/WritePortalRoleDefinition'
   schemas:
+    PublicEntityId:
+      type: string
+      format: uuid
+      pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
+      description: Stable public UUIDv7 for a user or team. No numeric alias is accepted.
+    NullablePublicEntityId:
+      oneOf:
+        - $ref: '#/components/schemas/PublicEntityId'
+        - type: 'null'
     ApiError:
       description: Standard Laravel error; message is for display, not branching.
       type: object
@@ -4555,7 +4561,7 @@ components:
       additionalProperties: false
       properties:
         id:
-          type: integer
+          $ref: '#/components/schemas/PublicEntityId'
         name:
           type: string
         email:
@@ -4630,7 +4636,7 @@ components:
       required: [id, name]
       additionalProperties: false
       properties:
-        id: { type: integer }
+        id: { $ref: '#/components/schemas/PublicEntityId' }
         name: { type: string }
     WorkspaceNavigation:
       type: object
@@ -4683,7 +4689,7 @@ components:
       required: [event, actor_id, role_id, name_changed, permissions_changed, field, before, after, occurred_at]
       properties:
         event: { type: string, enum: [team_role_created, team_role_updated] }
-        actor_id: { type: integer }
+        actor_id: { $ref: '#/components/schemas/PublicEntityId' }
         role_id: { type: integer }
         name_changed: { type: boolean }
         permissions_changed: { type: boolean }
@@ -4697,8 +4703,8 @@ components:
       required: [event, actor_id, subject_user_id, role_id, assigned, occurred_at]
       properties:
         event: { type: string, const: team_role_assignment_changed }
-        actor_id: { type: integer }
-        subject_user_id: { type: integer }
+        actor_id: { $ref: '#/components/schemas/PublicEntityId' }
+        subject_user_id: { $ref: '#/components/schemas/PublicEntityId' }
         role_id: { type: integer }
         assigned: { type: boolean }
         occurred_at: { type: string, format: date-time }
@@ -4708,8 +4714,8 @@ components:
       required: [event, actor_id, subject_user_id, field, before, after, occurred_at]
       properties:
         event: { type: string, const: team_member_removed }
-        actor_id: { type: integer }
-        subject_user_id: { type: integer }
+        actor_id: { $ref: '#/components/schemas/PublicEntityId' }
+        subject_user_id: { $ref: '#/components/schemas/PublicEntityId' }
         field: { type: string, const: member }
         before: { type: boolean, const: true }
         after: { type: boolean, const: false }
@@ -4721,7 +4727,7 @@ components:
       properties:
         event: { type: string, const: team_invitation_issued }
         occurred_at: { type: string, format: date-time }
-        actor_id: { type: integer }
+        actor_id: { $ref: '#/components/schemas/PublicEntityId' }
         subject_user_id: { type: 'null' }
         issuer_scope: { type: string, enum: [instance, team] }
     TeamAuditDirectoryObserved:
@@ -4731,7 +4737,7 @@ components:
       properties:
         event: { type: string, const: team_directory_observed }
         occurred_at: { type: string, format: date-time }
-        actor_id: { type: integer, minimum: 1 }
+        actor_id: { $ref: '#/components/schemas/PublicEntityId' }
         subject_user_id: { type: 'null' }
     TeamAuditInvitationDeclined:
       type: object
@@ -4749,8 +4755,8 @@ components:
       properties:
         event: { type: string, enum: [team_invitation_accepted, team_member_added] }
         occurred_at: { type: string, format: date-time }
-        actor_id: { type: integer }
-        subject_user_id: { type: integer }
+        actor_id: { $ref: '#/components/schemas/PublicEntityId' }
+        subject_user_id: { $ref: '#/components/schemas/PublicEntityId' }
     PortalAuditTrailEntry:
       oneOf:
         - $ref: '#/components/schemas/PortalAuditWebPushChanged'
@@ -4798,8 +4804,8 @@ components:
       properties:
         event: {type: string, enum: [web_push_preference_changed]}
         occurred_at: {type: string, format: date-time}
-        actor_id: {type: integer, minimum: 1}
-        subject_user_id: {type: integer, minimum: 1}
+        actor_id: {type: string, format: uuid, pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'}
+        subject_user_id: {type: string, format: uuid, pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'}
         field: {type: string, enum: [web_push_enabled]}
         before: {type: boolean}
         after: {type: boolean}
@@ -4810,7 +4816,7 @@ components:
       properties:
         event: {type: string, enum: [portal_setting_changed]}
         occurred_at: {type: string, format: date-time}
-        actor_id: {type: integer, minimum: 1}
+        actor_id: {type: string, format: uuid, pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'}
         subject_user_id: {type: 'null'}
         field: {type: string, enum: [role_definitions, role_assignments, team_direct_add, team_invitations]}
         before: {type: boolean}
@@ -4823,8 +4829,8 @@ components:
       properties:
         event: {type: string, enum: [console_user_created]}
         occurred_at: {type: string, format: date-time}
-        actor_id: {type: [integer, 'null'], minimum: 1}
-        subject_user_id: {type: integer, minimum: 1}
+        actor_id: {type: [string, 'null'], format: uuid, pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'}
+        subject_user_id: {type: string, format: uuid, pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'}
         first_admin: {type: boolean}
     PortalAuditConsoleUserTwoFactorReset:
       type: object
@@ -4833,8 +4839,8 @@ components:
       properties:
         event: {type: string, enum: [console_user_two_factor_reset]}
         occurred_at: {type: string, format: date-time}
-        actor_id: {type: integer, minimum: 1}
-        subject_user_id: {type: integer, minimum: 1}
+        actor_id: {type: string, format: uuid, pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'}
+        subject_user_id: {type: string, format: uuid, pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'}
     UserFactorRecoveryApproval:
       type: object
       additionalProperties: false
@@ -4861,8 +4867,8 @@ components:
       properties:
         event: { type: string, const: user_sign_in_factor_disabled }
         occurred_at: { type: string, format: date-time }
-        actor_id: { type: integer, minimum: 1 }
-        subject_user_id: { type: integer, minimum: 1 }
+        actor_id: { $ref: '#/components/schemas/PublicEntityId' }
+        subject_user_id: { $ref: '#/components/schemas/PublicEntityId' }
         factor: { type: string, enum: [passkeys, totp] }
         sessions_revoked: { type: integer, minimum: 0 }
         reason: { type: string, enum: [account_recovery, security, other] }
@@ -4874,8 +4880,8 @@ components:
       properties:
         event: { type: string, const: user_sessions_ended }
         occurred_at: { type: string, format: date-time }
-        actor_id: { type: integer, minimum: 1 }
-        subject_user_id: { type: integer, minimum: 1 }
+        actor_id: { $ref: '#/components/schemas/PublicEntityId' }
+        subject_user_id: { $ref: '#/components/schemas/PublicEntityId' }
         sessions_ended: { type: integer, minimum: 0 }
         reason: { type: string, maxLength: 500, description: Optional audit note included only for authorized session controllers. }
     PortalAuditUserEmailVerificationRequested:
@@ -4885,8 +4891,8 @@ components:
       properties:
         event: { type: string, const: user_email_verification_requested }
         occurred_at: { type: string, format: date-time }
-        actor_id: { type: integer, minimum: 1 }
-        subject_user_id: { type: integer, minimum: 1 }
+        actor_id: { $ref: '#/components/schemas/PublicEntityId' }
+        subject_user_id: { $ref: '#/components/schemas/PublicEntityId' }
     PortalAuditAccountTwoFactorDisabled:
       type: object
       additionalProperties: false
@@ -4894,8 +4900,8 @@ components:
       properties:
         event: {type: string, enum: [account_two_factor_disabled]}
         occurred_at: {type: string, format: date-time}
-        actor_id: {type: integer, minimum: 1}
-        subject_user_id: {type: integer, minimum: 1}
+        actor_id: {type: string, format: uuid, pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'}
+        subject_user_id: {type: string, format: uuid, pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'}
     PortalAuditAdminRoleGranted:
       type: object
       additionalProperties: false
@@ -4903,8 +4909,8 @@ components:
       properties:
         event: {type: string, enum: [admin_role_granted]}
         occurred_at: {type: string, format: date-time}
-        actor_id: {type: integer, minimum: 1}
-        subject_user_id: {type: integer, minimum: 1}
+        actor_id: {type: string, format: uuid, pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'}
+        subject_user_id: {type: string, format: uuid, pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'}
         field: {type: string, enum: [is_admin]}
         before: {type: boolean}
         after: {type: boolean}
@@ -4915,8 +4921,8 @@ components:
       properties:
         event: {type: string, enum: [portal_role_assignment_changed]}
         occurred_at: {type: string, format: date-time}
-        actor_id: {type: integer, minimum: 1}
-        subject_user_id: {type: integer, minimum: 1}
+        actor_id: {type: string, format: uuid, pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'}
+        subject_user_id: {type: string, format: uuid, pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'}
         role_id: {type: integer, minimum: 1}
         assigned: {type: boolean}
     PortalAuditRoleDefinitionCreated:
@@ -4926,7 +4932,7 @@ components:
       properties:
         event: {type: string, enum: [portal_role_definition_created]}
         occurred_at: {type: string, format: date-time}
-        actor_id: {type: integer, minimum: 1}
+        actor_id: {type: string, format: uuid, pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'}
         role_id: {type: integer, minimum: 1}
         name_changed: {type: boolean}
         permissions_changed: {type: boolean}
@@ -4940,7 +4946,7 @@ components:
       properties:
         event: {type: string, enum: [portal_role_definition_updated]}
         occurred_at: {type: string, format: date-time}
-        actor_id: {type: integer, minimum: 1}
+        actor_id: {type: string, format: uuid, pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'}
         role_id: {type: integer, minimum: 1}
         name_changed: {type: boolean}
         permissions_changed: {type: boolean}
@@ -4955,8 +4961,8 @@ components:
       properties:
         event: {type: string, enum: [user_status_changed]}
         occurred_at: {type: string, format: date-time}
-        actor_id: {type: integer, minimum: 1}
-        subject_user_id: {type: integer, minimum: 1}
+        actor_id: {type: string, format: uuid, pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'}
+        subject_user_id: {type: string, format: uuid, pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'}
         field: {type: string, enum: [is_disabled]}
         before: {type: boolean}
         after: {type: boolean}
@@ -4974,8 +4980,8 @@ components:
       properties:
         event: {type: string, enum: [member_invitation.issued, member_invitation.failed]}
         occurred_at: {type: string, format: date-time}
-        actor_id: {type: [integer, 'null'], minimum: 1}
-        subject_user_id: {type: integer, minimum: 1}
+        actor_id: {type: [string, 'null'], format: uuid, pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'}
+        subject_user_id: {type: string, format: uuid, pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'}
         channel: {type: string, enum: [email, link]}
     PortalAuditInvitationAccepted:
       description: An invitation acceptance has no acting operator.
@@ -4986,7 +4992,7 @@ components:
         event: {type: string, enum: [member_invitation.accepted]}
         occurred_at: {type: string, format: date-time}
         actor_id: {type: 'null'}
-        subject_user_id: {type: integer, minimum: 1}
+        subject_user_id: {type: string, format: uuid, pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'}
         channel: {type: string, enum: [email, link]}
     PortalAuditAccessRequestSubmitted:
       description: The submitting actor is the same user as the subject.
@@ -4996,8 +5002,8 @@ components:
       properties:
         event: {type: string, enum: [portal_access_request.submitted]}
         occurred_at: {type: string, format: date-time}
-        actor_id: {type: integer, minimum: 1}
-        subject_user_id: {type: integer, minimum: 1}
+        actor_id: {type: string, format: uuid, pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'}
+        subject_user_id: {type: string, format: uuid, pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'}
         access_request_id: {type: integer, minimum: 1}
     PortalAuditAccessRequestResolved:
       description: If the actor was removed from a legacy record, actor_id is null.
@@ -5007,8 +5013,8 @@ components:
       properties:
         event: {type: string, enum: [portal_access_request.resolved]}
         occurred_at: {type: string, format: date-time}
-        actor_id: {type: [integer, 'null'], minimum: 1}
-        subject_user_id: {type: integer, minimum: 1}
+        actor_id: {type: [string, 'null'], format: uuid, pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'}
+        subject_user_id: {type: string, format: uuid, pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'}
         access_request_id: {type: integer, minimum: 1}
     PortalActivityModule:
       type: string
@@ -5068,7 +5074,7 @@ components:
       additionalProperties: false
       required: [id, name]
       properties:
-        id: { type: integer, minimum: 1 }
+        id: { $ref: '#/components/schemas/PublicEntityId' }
         name: { type: string }
         read_only: { type: boolean, const: true }
     OwnAccessRequests:
@@ -5098,7 +5104,7 @@ components:
       additionalProperties: false
       properties:
         id: { type: integer }
-        team_id: { type: integer, minimum: 1 }
+        team_id: { $ref: '#/components/schemas/NullablePublicEntityId' }
         team_name: { type: string }
         status: { type: string, enum: [pending, resolved] }
         reason: { type: string, maxLength: 500 }
@@ -5109,7 +5115,7 @@ components:
       required: [id, name, email, email_verified]
       additionalProperties: false
       properties:
-        id: { type: integer }
+        id: { $ref: '#/components/schemas/PublicEntityId' }
         name: { type: string }
         email: { type: string, format: email }
         email_verified:
@@ -5133,7 +5139,7 @@ components:
       additionalProperties: false
       properties:
         id: { type: integer }
-        team_id: { type: integer, minimum: 1 }
+        team_id: { $ref: '#/components/schemas/NullablePublicEntityId' }
         team_name: { type: string }
         status: { type: string, enum: [pending, resolved] }
         reason: { type: string, maxLength: 500 }

@@ -1,3 +1,4 @@
+import { fixtureId } from '../support/fixture-id';
 import { expect, test } from '../cross-app-test';
 
 test.use({ locale: 'id-ID', timezoneId: 'Asia/Jakarta' });
@@ -84,7 +85,7 @@ test('keeps the clock clear of first names at desktop and mobile widths', async 
   let currentName: string = names[0]!.full;
   await page.route('**/api/v1/auth/session', (route) => route.fulfill({
     json: {
-      data: { id: 9876, email: 'dashboard-fixture@example.test', name: currentName },
+      data: { id: fixtureId(9876), email: 'dashboard-fixture@example.test', name: currentName },
       meta: { account_preferences: { locale: 'id', theme: 'system', timezone: 'Asia/Jakarta' } },
     },
   }));

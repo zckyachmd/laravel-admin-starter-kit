@@ -1,3 +1,4 @@
+import { fixtureId } from '../support/fixture-id';
 import { expect, test } from '../cross-app-test';
 
 for (const width of [1440, 390, 320]) {
@@ -8,18 +9,18 @@ for (const width of [1440, 390, 320]) {
     try {
       const page = await context.newPage();
       await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
-        data: { id: 200, name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true, roles: true } },
+        data: { id: fixtureId(200), name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true, roles: true } },
         meta: { account_preferences: { locale: 'en', theme: 'light' } },
       } }));
       const email = 'a.very.long.unbroken.fixture.email.address@example.test';
       const teamName = 'OperationsAndEditorialForTheInternationalDistrictWithLongName';
       const member = {
-        id: 42, name: 'Nara Lestari', email, is_disabled: false, is_admin: false,
-        teams: [{ id: 3, name: teamName }, { id: 4, name: 'Editorial' }],
+        id: fixtureId(42), name: 'Nara Lestari', email, is_disabled: false, is_admin: false,
+        teams: [{ id: fixtureId(3), name: teamName }, { id: fixtureId(4), name: 'Editorial' }],
         security: { email_verified: true, passkey_configured: false, totp_configured: true },
       };
       await page.route(/\/api\/v1\/users(?:\?.*)?$/, (route) => route.fulfill({ json: {
-        data: [member, { ...member, id: 43, name: 'Rafi Putra' }],
+        data: [member, { ...member, id: fixtureId(43), name: 'Rafi Putra' }],
         meta: { current_page: 1, last_page: 1, per_page: 25, total: 2 },
       } }));
       await page.goto('/users?lang=en');

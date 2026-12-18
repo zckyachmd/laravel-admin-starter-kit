@@ -29,7 +29,7 @@ const copy = {
 } as const;
 
 function EndUserSessions({ id, name, email, accountId, locale, control, expireSession, close, restoreFocus, onEnded }: {
-  id: number; name: string; email?: string; accountId: number; locale: Locale; control: SessionControl;
+  id: string; name: string; email?: string; accountId: string; locale: Locale; control: SessionControl;
   expireSession: () => void; close: () => void; restoreFocus: () => void; onEnded: () => void;
 }) {
   const t = copy[locale];
@@ -101,7 +101,7 @@ function EndUserSessions({ id, name, email, accountId, locale, control, expireSe
 }
 
 export function UserSessionsRow({ id, name, email, accountId, locale, control, expireSession, onConfirmingChange, onEnded }: {
-  id: number; name: string; email?: string; accountId: number; locale: Locale; control: SessionControl;
+  id: string; name: string; email?: string; accountId: string; locale: Locale; control: SessionControl;
   expireSession: () => void; onConfirmingChange: (confirming: boolean) => void; onEnded: () => void;
 }) {
   const t = copy[locale];

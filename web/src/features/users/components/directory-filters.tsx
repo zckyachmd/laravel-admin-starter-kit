@@ -74,7 +74,7 @@ export function DirectoryFilters({ id, open, locale, query, teams, apply, close,
             options={[{ value: 'all', label: ui.allTeams }, ...teams.map((team) => ({ value: String(team.id), label: team.name }))]}
             renderValue={filterValue(ui.teams)}
             search={{ label: locale === 'id' ? 'Cari tim' : 'Search teams', empty: locale === 'id' ? 'Tidak ada tim.' : 'No teams found.' }}
-            onValueChange={(team) => select({ ...draft, team_id: team === 'all' ? undefined : Number(team) })} />
+            onValueChange={(team) => select({ ...draft, team_id: team === 'all' ? undefined : team })} />
         </Field>}
         <Field>
           <FieldLabel className="users-filter-field-label" htmlFor={id + '-status'}>{copy.status}</FieldLabel>

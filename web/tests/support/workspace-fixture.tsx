@@ -1,3 +1,4 @@
+import { fixtureId } from './fixture-id';
 import type { ComponentProps } from 'react';
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider } from '@tanstack/react-router';
 import { vi } from 'vitest';
@@ -9,7 +10,7 @@ import { parsePortalSearch, stringifyPortalSearch } from '@/lib/portal-routing';
 export async function workspaceFixture(url: string, overrides: Partial<ComponentProps<typeof Workspace>> = {}) {
   const workspace = createRootRoute({
     component: () => <Workspace locale="en" busy={false}
-      identity={{ id: 1, name: 'Test Admin', email: 'admin@example.test',
+      identity={{ id: fixtureId(1), name: 'Test Admin', email: 'admin@example.test',
         navigation: { users: true, roles: true, activity: true, audit_trail: false, settings: true, diagnostics: true } }}
       signOut={vi.fn()} updateIdentity={vi.fn()} expireSession={vi.fn()} passwordChanged={vi.fn()} {...overrides} />,
   });

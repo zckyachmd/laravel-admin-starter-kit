@@ -27,11 +27,11 @@ const copy = {
   en: { title: 'User details', summary: 'Overview', security: 'Security', history: 'History', role: 'Application role', signIn: 'Sign-in access', enabled: 'The account can sign in.', blocked: 'The account cannot sign in until reactivated.', setup: 'Account setup is not complete.', openTeams: 'View teams', roleScope: 'Applies across the application.', noAppRole: 'No role assigned', accountStatus: 'Account status', teams: 'Team memberships', noTeams: 'Not a member of any team.', manage: 'Manage roles', noTeamRoles: 'No roles assigned', unavailable: 'Unavailable', failed: 'Could not load user details.', retry: 'Try again', loading: 'Loading user details', securityTitle: signInMethodsLabel.en, historyTitle: 'Account activity' },
 };
 
-export function UserDetail({ id, accountId, locale, expireSession, canManageRoles, canOpenTeams }: { id: number; accountId: number; locale: Locale; expireSession: () => void; canManageRoles: boolean; canOpenTeams: boolean }) {
+export function UserDetail({ id, accountId, locale, expireSession, canManageRoles, canOpenTeams }: { id: string; accountId: string; locale: Locale; expireSession: () => void; canManageRoles: boolean; canOpenTeams: boolean }) {
   return <UserDetailContent key={accountId + ':' + id} {...{ id, accountId, locale, expireSession, canManageRoles, canOpenTeams }} />;
 }
 
-function UserDetailContent({ id, accountId, locale, expireSession, canManageRoles, canOpenTeams }: { id: number; accountId: number; locale: Locale; expireSession: () => void; canManageRoles: boolean; canOpenTeams: boolean }) {
+function UserDetailContent({ id, accountId, locale, expireSession, canManageRoles, canOpenTeams }: { id: string; accountId: string; locale: Locale; expireSession: () => void; canManageRoles: boolean; canOpenTeams: boolean }) {
   const t = copy[locale];
   const presence = useContext(UserDirectoryPresenceContext);
   const [query] = usePortalSearchParams();

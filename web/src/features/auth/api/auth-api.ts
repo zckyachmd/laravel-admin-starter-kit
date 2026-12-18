@@ -1,3 +1,4 @@
+import { isPublicEntityId } from '@/lib/public-entity-id';
 import { csrfHeaders } from '@/lib/api/csrf';
 import { ApiHttpError, InvalidApiResponse } from '@/lib/api/errors';
 import { api } from '../../../lib/api/client';
@@ -8,7 +9,7 @@ export type IdentityPatch = Partial<Omit<Identity, 'id'>>;
 type Credentials = operations['signIn']['requestBody']['content']['application/json'];
 
 export class PortalAccessDenied extends ApiHttpError {
-  constructor(public readonly accountId?: number) { super(403); }
+  constructor(public readonly accountId?: string) { super(403); }
 }
 
 export async function readSession(signal?: AbortSignal): Promise<Identity | null> {
@@ -40,10 +41,10 @@ export async function readAuthSessionState(signal?: AbortSignal, includePreferen
   }
   if (response.status === 403) {
     const id = error && 'account_id' in error ? error.account_id : undefined;
-    throw new PortalAccessDenied(typeof id === 'number' && Number.isSafeInteger(id) && id > 0 ? id : undefined);
+    throw new PortalAccessDenied(isPublicEntityId(id) ? id : undefined);
   }
   if (response.status === 200) {
-    if (!data) throw new InvalidApiResponse();
+    if (!data || !isPublicEntityId(data.data?.id)) throw new InvalidApiResponse();
     return data;
   }
   throw new ApiHttpError(response.status, response.headers.get('Retry-After'));
@@ -87,7 +88,7 @@ export async function redeemRecoveryCode(recoveryCode: string) {
   return readSession();
 }
 
-export async function signOut(accountId: number) {
+export async function signOut(accountId: string) {
   let headers: Awaited<ReturnType<typeof csrfHeaders>>;
   try {
     headers = await csrfHeaders();

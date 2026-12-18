@@ -1,3 +1,4 @@
+import { fixtureId } from '../support/fixture-id';
 import { describe, expect, it } from 'vitest';
 import { parsePortalSearch, portalHistoryState, stringifyPortalSearch } from '@/lib/portal-url';
 
@@ -13,8 +14,8 @@ describe('portal navigation URL contract', () => {
   it('keeps notices and row focus across browser Back entries created before the migration', () => {
     expect(portalHistoryState({ idx: 5, key: 'old', usr: { notice: 'expired' } }))
       .toMatchObject({ __TSR_index: 5, key: 'old', portal: { notice: 'expired' } });
-    expect(portalHistoryState({ __TSR_index: 8, __TSR_key: 'new', portal: { focusDirectoryUser: 42 } }))
-      .toMatchObject({ __TSR_index: 8, __TSR_key: 'new', portal: { focusDirectoryUser: 42 } });
+    expect(portalHistoryState({ __TSR_index: 8, __TSR_key: 'new', portal: { focusDirectoryUser: fixtureId(42) } }))
+      .toMatchObject({ __TSR_index: 8, __TSR_key: 'new', portal: { focusDirectoryUser: fixtureId(42) } });
     expect(portalHistoryState(null)).toEqual({ __TSR_index: 0, portal: null });
   });
 });

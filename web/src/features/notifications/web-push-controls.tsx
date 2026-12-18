@@ -69,7 +69,7 @@ async function waitForActiveWorker(registration: ServiceWorkerRegistration, sign
 export type WebPushConfiguration = Awaited<ReturnType<typeof readConfiguration>>;
 
 export function WebPushControls({ accountId, locale, configuration, setConfiguration }: {
-  accountId: number;
+  accountId: string;
   locale: Locale;
   configuration?: WebPushConfiguration;
   setConfiguration: (value: WebPushConfiguration | undefined) => void;

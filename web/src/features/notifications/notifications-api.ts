@@ -5,7 +5,7 @@ import { notificationInstallation } from './notification-installation';
 
 export type NotificationFilter = 'all' | 'unread';
 
-export async function readNotifications(signal: AbortSignal, teamId?: number, filter?: NotificationFilter, cursor?: string) {
+export async function readNotifications(signal: AbortSignal, teamId?: string, filter?: NotificationFilter, cursor?: string) {
   const query = filter || cursor ? { filter, cursor } : undefined;
   const { response, data } = teamId === undefined
     ? await api.GET('/api/v1/notifications', { signal, params: { query } })
@@ -15,7 +15,7 @@ export async function readNotifications(signal: AbortSignal, teamId?: number, fi
   return data;
 }
 
-export async function markNotificationRead(id: string, signal: AbortSignal, teamId?: number) {
+export async function markNotificationRead(id: string, signal: AbortSignal, teamId?: string) {
   const header = await csrfHeaders(signal);
   const { response, data } = teamId === undefined
     ? await api.PATCH('/api/v1/notifications/{notification}/read', { params: { path: { notification: id }, header }, signal })
@@ -27,7 +27,7 @@ export async function markNotificationRead(id: string, signal: AbortSignal, team
   return data;
 }
 
-export async function presentNotifications(notificationIds: string[], signal: AbortSignal, teamId: number | undefined, canPresent: () => boolean) {
+export async function presentNotifications(notificationIds: string[], signal: AbortSignal, teamId: string | undefined, canPresent: () => boolean) {
   const installation = await notificationInstallation();
   signal.throwIfAborted();
   if (!canPresent()) return;

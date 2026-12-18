@@ -12,7 +12,7 @@ export type ActivityVisit = { module: ActivityModule; scope: 'instance' }
 const recent = new Map<string, number>();
 const interval = 5 * 60 * 1000;
 
-export function trackModuleVisit(actor: number, visit: ActivityVisit, ready: boolean, teamId?: number) {
+export function trackModuleVisit(actor: string, visit: ActivityVisit, ready: boolean, teamId?: string) {
   if (!ready || !navigator.onLine) return;
 
   const { module } = visit;
@@ -45,7 +45,7 @@ export function trackModuleVisit(actor: number, visit: ActivityVisit, ready: boo
   });
 }
 
-export function ModuleVisit({ actor, visit, ready, teamId }: { actor: number; visit: ActivityVisit; ready: boolean; teamId?: number }) {
+export function ModuleVisit({ actor, visit, ready, teamId }: { actor: string; visit: ActivityVisit; ready: boolean; teamId?: string }) {
   useEffect(() => trackModuleVisit(actor, visit, ready, teamId), [actor, visit, ready, teamId]);
   return null;
 }

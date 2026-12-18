@@ -77,7 +77,7 @@ export function useDirectoryPresenceChannel(transport: RealtimeTransport, suppli
 export function useDirectoryPresenceRows(rows: readonly DirectoryUser[] | undefined, enabled: boolean) {
   const [tick, setTick] = useState(0);
   const now = Date.now();
-  const result = new Map<number, DisplayPresence>();
+  const result = new Map<string, DisplayPresence>();
   let earliest = Infinity;
   if (enabled) for (const row of rows ?? []) {
     const state = row.presence?.state;

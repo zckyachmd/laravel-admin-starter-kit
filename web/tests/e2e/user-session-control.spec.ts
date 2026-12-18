@@ -1,32 +1,33 @@
+import { fixtureId } from '../support/fixture-id';
 import { expect, test, type Page } from '../cross-app-test';
 
 const user = {
-  id: 42, name: 'Fixture Member', email: 'member@example.test', is_admin: false, is_disabled: false,
+  id: fixtureId(42), name: 'Fixture Member', email: 'member@example.test', is_admin: false, is_disabled: false,
   security: { email_verified: true, passkey_configured: true, passkey_count: 2, totp_configured: true },
 };
 
 async function fixtures(page: Page) {
   await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
-    data: { id: 7, name: 'Fixture Reviewer', email: 'reviewer@example.test', navigation: { users: true } },
+    data: { id: fixtureId(7), name: 'Fixture Reviewer', email: 'reviewer@example.test', navigation: { users: true } },
     meta: { account_preferences: { locale: 'en', theme: 'system' } },
   } }));
   await page.route(/\/api\/v1\/users(?:\?.*)?$/, (route) => route.fulfill({ json: {
     data: [user], meta: { current_page: 1, last_page: 1, total: 1, per_page: 25, can_change_status: false,
       stats: { total: 1, active: 1, disabled: 0, requires_setup: 0 } },
   } }));
-  await page.route('**/api/v1/users/42/security-recovery', (route) => route.fulfill({ status: 403 }));
+  await page.route(`**/api/v1/users/${fixtureId(42)}/security-recovery`, (route) => route.fulfill({ status: 403 }));
 }
 
 test('detail Security shows passkey count and requires explicit actor proof before ending sessions', async ({ page }) => {
   await fixtures(page);
   let writes = 0;
-  await page.route('**/api/v1/users/42', (route) => route.fulfill({ json: { data: { ...user,
+  await page.route(`**/api/v1/users/${fixtureId(42)}`, (route) => route.fulfill({ json: { data: { ...user,
     session_control: { can_end_all: true, requires_totp: true, active_sessions: writes ? 0 : 2 } } } }));
 
-  await page.route('**/api/v1/users/42/sessions/end-all', (route) => {
+  await page.route(`**/api/v1/users/${fixtureId(42)}/sessions/end-all`, (route) => {
     writes++;
     const request = route.request();
-    expect(request.headers()['x-expected-account']).toBe('7');
+    expect(request.headers()['x-expected-account']).toBe(fixtureId(7));
     expect(request.headers()['x-xsrf-token']).toBeTruthy();
     expect(request.headers()['content-type']).toContain('application/json');
     expect(Object.keys(request.postDataJSON()).sort()).toEqual(['password', 'reason', 'totp_code']);
@@ -34,7 +35,7 @@ test('detail Security shows passkey count and requires explicit actor proof befo
     return route.fulfill({ json: { data: { sessions_ended: 2 } } });
   });
 
-  await page.goto('/users/42?lang=en&tab=security');
+  await page.goto(`/users/${fixtureId(42)}?lang=en&tab=security`);
   await expect(page.getByText('2 registered', { exact: true })).toBeVisible();
   const sessions = page.getByRole('listitem', { name: 'Sessions', exact: true });
   await expect(sessions.getByText('2 active sessions', { exact: true })).toBeVisible();
@@ -55,10 +56,10 @@ test('detail Security shows passkey count and requires explicit actor proof befo
 
 test('Security tab confirmation does not replay a 409', async ({ page }) => {
   await fixtures(page);
-  await page.route('**/api/v1/users/42', (route) => route.fulfill({ json: { data: { ...user,
+  await page.route(`**/api/v1/users/${fixtureId(42)}`, (route) => route.fulfill({ json: { data: { ...user,
     session_control: { can_end_all: true, requires_totp: false, active_sessions: 1 } } } }));
   let writes = 0;
-  await page.route('**/api/v1/users/42/sessions/end-all', (route) => {
+  await page.route(`**/api/v1/users/${fixtureId(42)}/sessions/end-all`, (route) => {
     writes++;
     expect(Object.keys(route.request().postDataJSON())).toEqual(['password']);
     return route.fulfill({ status: 409 });
@@ -86,23 +87,23 @@ test('Security tab confirmation does not replay a 409', async ({ page }) => {
 
 test('Security drawer exposes only available recovery actions and never starts recovery on opening the dialog', async ({ page }) => {
   await fixtures(page);
-  await page.route('**/api/v1/users/42', (route) => route.fulfill({ json: { data: user } }));
-  await page.route('**/api/v1/users/42/security-recovery', (route) => route.fulfill({ json: { data: {
+  await page.route(`**/api/v1/users/${fixtureId(42)}`, (route) => route.fulfill({ json: { data: user } }));
+  await page.route(`**/api/v1/users/${fixtureId(42)}/security-recovery`, (route) => route.fulfill({ json: { data: {
     can_resend_verification: false, can_disable_passkeys: true, can_disable_totp: false,
   } } }));
   let starts = 0;
-  await page.route('**/api/v1/users/42/security-recovery/requests', (route) => {
+  await page.route(`**/api/v1/users/${fixtureId(42)}/security-recovery/requests`, (route) => {
     starts++;
     expect(route.request().postDataJSON()).toEqual({ factor: 'passkeys', reason: 'Support case.' });
     return route.fulfill({ status: 202, json: { data: {
       id: '12345678-1234-4234-8234-123456789abc', factor: 'passkeys', approved: false, expires_at: '2099-01-01T12:00:00Z',
     } } });
   });
-  await page.route('**/api/v1/users/42/security-recovery/requests/12345678-1234-4234-8234-123456789abc/passkeys', (route) => {
+  await page.route(`**/api/v1/users/${fixtureId(42)}/security-recovery/requests/12345678-1234-4234-8234-123456789abc/passkeys`, (route) => {
     expect(route.request().method()).toBe('GET');
     return route.fulfill({ status: 409 });
   });
-  await page.goto('/users/42?lang=en&tab=security');
+  await page.goto(`/users/${fixtureId(42)}?lang=en&tab=security`);
   await expect(page.getByRole('heading', { name: 'Sign-in methods' })).toBeVisible();
   await expect(page.getByRole('listitem', { name: 'Sessions', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Recover passkey sign-in' }).click();
@@ -127,9 +128,9 @@ test('Security drawer exposes only available recovery actions and never starts r
 test('authorized session section distinguishes unavailable count from zero without suggesting an unavailable write', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
   await fixtures(page);
-  await page.route('**/api/v1/users/42', (route) => route.fulfill({ json: { data: { ...user,
+  await page.route(`**/api/v1/users/${fixtureId(42)}`, (route) => route.fulfill({ json: { data: { ...user,
     session_control: { can_end_all: true, requires_totp: false, active_sessions: null } } } }));
-  await page.goto('/users/42?lang=en&tab=security');
+  await page.goto(`/users/${fixtureId(42)}?lang=en&tab=security`);
   const sessions = page.getByRole('listitem', { name: 'Sessions', exact: true });
   await expect(sessions.getByText('Active session count unavailable')).toBeVisible();
   await expect(sessions.getByText('No active sessions')).toHaveCount(0);
@@ -141,26 +142,26 @@ test('320px Security uses the localized authenticator confirmation without remov
   await page.setViewportSize({ width: 320, height: 700 });
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
   await fixtures(page);
-  await page.route('**/api/v1/users/42', (route) => route.fulfill({ json: { data: { ...user,
+  await page.route(`**/api/v1/users/${fixtureId(42)}`, (route) => route.fulfill({ json: { data: { ...user,
     session_control: { can_end_all: false, requires_totp: false, active_sessions: null } } } }));
-  await page.route('**/api/v1/users/42/security-recovery', (route) => route.fulfill({ json: { data: {
+  await page.route(`**/api/v1/users/${fixtureId(42)}/security-recovery`, (route) => route.fulfill({ json: { data: {
     can_resend_verification: true, can_disable_passkeys: false, can_disable_totp: true,
   } } }));
   let starts = 0;
   let removals = 0;
-  await page.route('**/api/v1/users/42/security-recovery/requests', (route) => {
+  await page.route(`**/api/v1/users/${fixtureId(42)}/security-recovery/requests`, (route) => {
     starts++;
     expect(route.request().postDataJSON()).toEqual({ factor: 'totp' });
     return route.fulfill({ status: 202, json: { data: {
       id: '12345678-1234-4234-8234-123456789abc', factor: 'totp', approved: false, expires_at: '2099-01-01T12:00:00Z',
     } } });
   });
-  await page.route('**/api/v1/users/42/security-recovery/disable-totp', async (route) => {
+  await page.route(`**/api/v1/users/${fixtureId(42)}/security-recovery/disable-totp`, async (route) => {
     removals++;
     await route.abort();
   });
 
-  await page.goto('/users/42?lang=id&tab=security');
+  await page.goto(`/users/${fixtureId(42)}?lang=id&tab=security`);
   const action = page.getByRole('button', { name: 'Pulihkan 2FA' });
   await expect(action).toBeVisible();
   await expect(page.getByRole('button', { name: 'Kirim verifikasi' })).toHaveCount(0);
@@ -185,12 +186,12 @@ test('320px Security uses the localized authenticator confirmation without remov
 
 test('Security explains unavailable factor recovery and zero sessions without showing unsafe actions', async ({ page }) => {
   await fixtures(page);
-  await page.route('**/api/v1/users/42', (route) => route.fulfill({ json: { data: { ...user,
+  await page.route(`**/api/v1/users/${fixtureId(42)}`, (route) => route.fulfill({ json: { data: { ...user,
     session_control: { can_end_all: true, requires_totp: false, active_sessions: 0 } } } }));
-  await page.route('**/api/v1/users/42/security-recovery', (route) => route.fulfill({ json: {
+  await page.route(`**/api/v1/users/${fixtureId(42)}/security-recovery`, (route) => route.fulfill({ json: {
     data: { can_resend_verification: false, can_disable_passkeys: false, can_disable_totp: false },
   } }));
-  await page.goto('/users/42?lang=en&tab=security');
+  await page.goto(`/users/${fixtureId(42)}?lang=en&tab=security`);
   const drawer = page.getByRole('dialog', { name: 'User details' });
   await expect(drawer.getByText('Sign-in recovery is unavailable for this account.')).toHaveCount(1);
   await expect(drawer.getByText('No active sessions', { exact: true })).toBeVisible();
@@ -205,22 +206,22 @@ for (const width of [320, 390, 1440]) {
 
     const base = { email_verified: false, passkey_configured: false, passkey_count: 0, totp_configured: false };
     const states = [
-      { id: 43, label: 'unverified', name: 'Maya Santoso', email: 'maya@example.test', security: base, active_sessions: 0 },
-      { id: 44, label: 'disabled', name: 'Dea Prameswari', email: 'dea@example.test', security: { ...base, email_verified: true }, active_sessions: null },
-      { id: 45, label: 'assisted', name: 'Ari Wijaya', email: 'ari@example.test', security: { ...user.security, passkey_count: 1 }, active_sessions: 2 },
+      { id: fixtureId(43), label: 'unverified', name: 'Maya Santoso', email: 'maya@example.test', security: base, active_sessions: 0 },
+      { id: fixtureId(44), label: 'disabled', name: 'Dea Prameswari', email: 'dea@example.test', security: { ...base, email_verified: true }, active_sessions: null },
+      { id: fixtureId(45), label: 'assisted', name: 'Ari Wijaya', email: 'ari@example.test', security: { ...user.security, passkey_count: 1 }, active_sessions: 2 },
     ];
-    await page.route(/\/api\/v1\/users\/(43|44|45)$/, (route) => {
+    await page.route(/\/api\/v1\/users\/[0-9a-f-]+$/, (route) => {
       const state = states.find(({ id }) => route.request().url().endsWith('/' + id))!;
       return route.fulfill({ json: { data: {
-        ...user, id: state.id, name: state.name, email: state.email, is_disabled: state.id === 44, security: state.security,
-        session_control: { can_end_all: state.id !== 44, requires_totp: state.id === 45, active_sessions: state.active_sessions },
+        ...user, id: state.id, name: state.name, email: state.email, is_disabled: state.id === fixtureId(44), security: state.security,
+        session_control: { can_end_all: state.id !== fixtureId(44), requires_totp: state.id === fixtureId(45), active_sessions: state.active_sessions },
       } } });
     });
-    await page.route(/\/api\/v1\/users\/(43|44|45)\/security-recovery$/, (route) => {
+    await page.route(/\/api\/v1\/users\/[0-9a-f-]+\/security-recovery$/, (route) => {
       const path = new URL(route.request().url()).pathname;
       return route.fulfill({ json: { data: {
-        can_resend_verification: path.includes('/43/'),
-        can_disable_passkeys: path.includes('/45/'), can_disable_totp: path.includes('/45/'),
+        can_resend_verification: path.includes(`/${fixtureId(43)}/`),
+        can_disable_passkeys: path.includes(`/${fixtureId(45)}/`), can_disable_totp: path.includes(`/${fixtureId(45)}/`),
       } } });
     });
     let writes = 0;
@@ -233,10 +234,10 @@ for (const width of [320, 390, 1440]) {
       const drawer = page.getByRole('dialog', { name: 'User details' });
       await expect(drawer.getByRole('heading', { name: 'Sign-in methods' })).toBeVisible();
       const hint = drawer.getByText(/Account owner approval is required/);
-      await expect(hint).toHaveCount(state.id === 45 ? 1 : 0);
-      await expect(drawer.getByText(state.id === 43 ? 'No active sessions' : state.id === 44
+      await expect(hint).toHaveCount(state.id === fixtureId(45) ? 1 : 0);
+      await expect(drawer.getByText(state.id === fixtureId(43) ? 'No active sessions' : state.id === fixtureId(44)
         ? 'Active session count unavailable' : '2 active sessions', { exact: true })).toBeVisible();
-      const actions: [string, string][] = state.id === 43 ? [['Send verification', 'Send verification email?']] : state.id === 45 ? [
+      const actions: [string, string][] = state.id === fixtureId(43) ? [['Send verification', 'Send verification email?']] : state.id === fixtureId(45) ? [
         ['Recover passkey sign-in', 'Request passkey recovery?'],
         ['Recover 2FA', 'Request authenticator recovery?'],
         ['Force logout', 'End all sessions?'],
@@ -302,13 +303,13 @@ for (const width of [320, 390, 768, 1440]) {
       data: [{ ...user, is_disabled: true }], meta: { current_page: 1, last_page: 1, total: 1, per_page: 25,
         can_change_status: true, stats: { total: 1, active: 0, disabled: 1, requires_setup: 0 } },
     } }));
-    await page.route('**/api/v1/users/42', (route) => route.fulfill({ json: { data: {
+    await page.route(`**/api/v1/users/${fixtureId(42)}`, (route) => route.fulfill({ json: { data: {
       ...user, status_revision: 1, is_disabled: true, platform_role: null,
-      teams: [{ id: 5, name: 'Directory Support' }, { id: 6, name: 'Operations' }],
-      team_roles: [{ team_id: 5, roles: [longRole] }, { team_id: 6, roles: [] }],
+      teams: [{ id: fixtureId(5), name: 'Directory Support' }, { id: fixtureId(6), name: 'Operations' }],
+      team_roles: [{ team_id: fixtureId(5), roles: [longRole] }, { team_id: fixtureId(6), roles: [] }],
       session_control: { can_end_all: false, requires_totp: false, active_sessions: null },
     } } }));
-    await page.goto('/users/42?lang=en');
+    await page.goto(`/users/${fixtureId(42)}?lang=en`);
     const drawer = page.getByRole('dialog', { name: 'User details' });
     const section = (name: string) => drawer.getByRole('region', { name });
     await expect(section('Sign-in access').getByText('Disabled', { exact: true })).toBeVisible();

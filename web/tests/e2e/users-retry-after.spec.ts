@@ -1,14 +1,15 @@
+import { fixtureId } from '../support/fixture-id';
 import { expect, test } from '../cross-app-test';
 
 test('directory 429 gates only the matching query and does not retry automatically', async ({ page }) => {
   await page.clock.install();
   await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
-    data: { id: 200, name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true } },
+    data: { id: fixtureId(200), name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true } },
     meta: { account_preferences: { locale: 'en', theme: 'light' } },
   } }));
   let baseReads = 0;
   let filteredReads = 0;
-  const member = { id: 42, name: 'Nara Lestari', email: 'nara@example.test', is_admin: false, is_disabled: false };
+  const member = { id: fixtureId(42), name: 'Nara Lestari', email: 'nara@example.test', is_admin: false, is_disabled: false };
   await page.route(/\/api\/v1\/users(?:\?.*)?$/, (route) => {
     const { searchParams } = new URL(route.request().url());
     if (searchParams.get('q') === 'Nara') filteredReads++;
@@ -40,11 +41,11 @@ test('directory 429 gates only the matching query and does not retry automatical
 test('a cursor 429 preserves existing users and re-enables only manual retry', async ({ page }) => {
   await page.clock.install();
   await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
-    data: { id: 200, name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true } },
+    data: { id: fixtureId(200), name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true } },
     meta: { account_preferences: { locale: 'en', theme: 'light' } },
   } }));
   const rows = Array.from({ length: 25 }, (_, i) => ({
-    id: i + 1, name: 'Synthetic person ' + (i + 1), email: 'fixture@example.test', is_admin: false, is_disabled: false,
+    id: fixtureId(i + 1), name: 'Synthetic person ' + (i + 1), email: 'fixture@example.test', is_admin: false, is_disabled: false,
   }));
   let tailReads = 0;
   await page.route(/\/api\/v1\/users(?:\?.*)?$/, (route) => {
@@ -53,7 +54,7 @@ test('a cursor 429 preserves existing users and re-enables only manual retry', a
       status: 429, headers: { 'Retry-After': '8' }, json: { message: 'Rate limit reached.' },
     });
     return route.fulfill({ json: {
-      data: next ? [{ ...rows[0], id: 88, name: 'Next result' }] : rows,
+      data: next ? [{ ...rows[0], id: fixtureId(88), name: 'Next result' }] : rows,
       meta: { current_page: 1, last_page: 2, per_page: 25, total: 26, can_export: false, next_cursor: next ? null : 'synthetic-cursor',
         stats: { total: 26, active: 26, disabled: 0 }, teams: [] },
     } });

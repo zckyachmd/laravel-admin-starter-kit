@@ -71,7 +71,7 @@ export function UsersQueryRoute() {
   const visibility = workspaceVisibility(identity);
   if (!visibility.users) return null;
   const membership = identity.teams?.map(({ id, read_only }) => [id, read_only === true] as const)
-    .sort(([left], [right]) => left - right);
+    .sort(([left], [right]) => left.localeCompare(right));
   const scope = JSON.stringify([identity.id, visibility.roles, membership]);
   const backgroundSearch = detailMatch ? directoryReturnSearch(search.get('from') ?? '', search.get('lang')) : undefined;
   // The list is the persistent backdrop. Only the drawer outlet changes on detail navigation.
@@ -82,7 +82,7 @@ export function UsersQueryRoute() {
   </UsersQueryScope>;
 }
 
-export function UserDetailRoute({ id }: { id: number }) {
+export function UserDetailRoute({ id }: { id: string }) {
   const { identity, locale, expireSession } = useWorkspaceOutlet();
   const visibility = workspaceVisibility(identity);
   return <UserDetail id={id} accountId={identity.id} locale={locale} expireSession={expireSession} canManageRoles={visibility.roles} canOpenTeams={visibility.teams} />;

@@ -6,7 +6,7 @@ $method = $_SERVER['REQUEST_METHOD'];
 $public = $_SERVER['DOCUMENT_ROOT'];
 $segment = (string) getenv('PORTAL_PREFIX');
 $prefix = $segment === '' ? '' : '/'.$segment;
-$documents = 'login|register|forgot-password|reset-password|accept-team-invitation|dashboard|users(?:/[1-9][0-9]*)?|roles|teams|access-requests|activity|audit-trail|settings|diagnostics|help|account';
+$documents = 'login|register|forgot-password|reset-password|accept-team-invitation|dashboard|users(?:/[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})?|roles|teams|access-requests|activity|audit-trail|settings|diagnostics|help|account';
 
 if ($path === '/api' || (is_string($path) && str_starts_with($path, '/api/')) || $path === '/up' || $path === '/robots.txt' || $path === $prefix.'/manifest.webmanifest') {
     $api = dirname(__DIR__).'/api';
@@ -77,13 +77,8 @@ if (is_string($path) && preg_match('~\A/portal-assets/assets/[a-zA-Z0-9._-]+\.(?
     return false;
 }
 
-// Keep document eligibility consistent with the frontend's positive safe integer IDs.
-$numericUserDetail = is_string($path) && preg_match(
-    '~\A'.preg_quote($prefix, '~').'/users/([1-9][0-9]*)/?\z~D', $path, $detail,
-);
-$userIdOutsideRange = $numericUserDetail
-    && (strlen($detail[1]) > 16 || (strlen($detail[1]) === 16 && strcmp($detail[1], '9007199254740991') > 0));
-if (!is_string($path) || $userIdOutsideRange
+// Keep document eligibility consistent with the frontend’s public UUIDv7 route.
+if (!is_string($path)
     || !preg_match('~\A'.preg_quote($prefix, '~').'/(?:'.$documents.')/?\z~D', $path)) {
     http_response_code(404);
 

@@ -1,3 +1,4 @@
+import { fixtureId } from '../support/fixture-id';
 import { expect, test } from '../cross-app-test';
 
 for (const { width, locale, theme } of [
@@ -11,11 +12,11 @@ for (const { width, locale, theme } of [
   test(`user metrics and page description at ${width}px (${locale})`, async ({ page }, info) => {
     await page.setViewportSize({ width, height: 840 });
     await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
-      data: { id: 7, name: 'Fixture Reviewer', email: 'reviewer@example.test', navigation: { users: true, roles: true } },
+      data: { id: fixtureId(7), name: 'Fixture Reviewer', email: 'reviewer@example.test', navigation: { users: true, roles: true } },
       meta: { account_preferences: { locale, theme } },
     } }));
     await page.route(/\/api\/v1\/users(?:\?.*)?$/, (route) => route.fulfill({ json: {
-      data: [{ id: 42, name: 'Synthetic User', email: 'row@example.test', is_admin: false, is_disabled: false, teams: [] }],
+      data: [{ id: fixtureId(42), name: 'Synthetic User', email: 'row@example.test', is_admin: false, is_disabled: false, teams: [] }],
       meta: { current_page: 1, last_page: 1, per_page: 25, total: 1, next_cursor: null, prev_cursor: null,
         stats: { total: 12_843, active: 12_798, disabled: 42, requires_setup: 3 } },
     } }));

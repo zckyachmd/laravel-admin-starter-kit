@@ -1,7 +1,8 @@
+import { fixtureId } from '../support/fixture-id';
 import { expect, test } from '../cross-app-test';
 
-const team = { id: 3, name: 'Operations and Eastern Regional Editorial' };
-const member = { id: 42, name: 'Nara Lestari', email: 'nara.koordinasioperasional@example.test', teams: [team],
+const team = { id: fixtureId(3), name: 'Operations and Eastern Regional Editorial' };
+const member = { id: fixtureId(42), name: 'Nara Lestari', email: 'nara.koordinasioperasional@example.test', teams: [team],
   is_admin: false, is_disabled: false, requires_setup: false, status_revision: 0, last_login_at: '2026-08-15T13:00:00Z', created_at: null,
   security: { email_verified: true, passkey_configured: false, totp_configured: true } };
 
@@ -10,7 +11,7 @@ for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 840 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
-      data: { id: 7, name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true } },
+      data: { id: fixtureId(7), name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true } },
       meta: { account_preferences: { locale: 'en', theme: width === 390 ? 'dark' : 'light' } },
     } }));
     await page.route(/\/api\/v1\/users(?:\?.*)?$/, (route) => route.fulfill({ json: {
@@ -22,7 +23,7 @@ for (const width of [320, 390, 768, 1440]) {
       requests.push(route.request().postDataJSON());
       return route.fulfill({ status: 202, json: { data: { id: 'fixture-export-' + requests.length, status: 'queued' } } });
     });
-    await page.goto('/users?lang=en&team_id=3');
+    await page.goto(`/users?lang=en&team_id=${fixtureId(3)}`);
     const toolbar = page.locator('.users-toolbar');
     const panel = page.locator('.users-panel');
     const columnButton = toolbar.getByRole('button', { name: 'Table columns' });
@@ -85,8 +86,8 @@ for (const width of [320, 390, 768, 1440]) {
     await exportMenu.getByRole('menuitem', { name: 'Export XLSX' }).click();
     await expect.poll(() => requests.length).toBe(2);
     expect(requests).toEqual([
-      { team_id: 3, format: 'csv', locale: 'en', columns: ['name', 'application_role'] },
-      { team_id: 3, format: 'xlsx', locale: 'en', columns: ['name', 'application_role'] },
+      { team_id: fixtureId(3), format: 'csv', locale: 'en', columns: ['name', 'application_role'] },
+      { team_id: fixtureId(3), format: 'xlsx', locale: 'en', columns: ['name', 'application_role'] },
     ]);
 
     const name = table.getByRole('button', { name: 'Name', exact: true });
@@ -111,7 +112,7 @@ for (const width of [390, 1440]) {
   test('application role and optional dates are retained for export at ' + width, async ({ page }) => {
     await page.setViewportSize({ width, height: 840 });
     await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
-      data: { id: 7, name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true } },
+      data: { id: fixtureId(7), name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true } },
       meta: { account_preferences: { locale: 'en', timezone: 'UTC' } },
     } }));
     const seen: string[] = [];

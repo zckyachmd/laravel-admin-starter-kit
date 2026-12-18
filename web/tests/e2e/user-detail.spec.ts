@@ -1,3 +1,4 @@
+import { fixtureId } from '../support/fixture-id';
 import { expect, test } from '../cross-app-test';
 
 const prefix = process.env.CROSS_APP_PORTAL_PREFIX ? '/' + process.env.CROSS_APP_PORTAL_PREFIX : '';
@@ -13,20 +14,20 @@ for (const width of [320, 390, 768, 1440]) {
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
     await expect(page).toHaveURL((url) => url.pathname === prefix + '/dashboard');
     await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
-      data: { id: 7, name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true, roles: width !== 390 } },
+      data: { id: fixtureId(7), name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true, roles: width !== 390 } },
       meta: { account_preferences: { locale: 'id', theme: 'system' } },
     } }));
-    await page.route('**/api/v1/users/42', (route) => route.fulfill({ json: {
-      data: { id: 42, name: 'Nara Lestari', email: 'nara@example.test', username: 'nara', is_disabled: false, is_admin: false, requires_setup: false,
-        platform_role: 'app-admin', teams: width === 768 ? [] : [{ id: 3, name: 'Operasional' }, { id: 4, name: 'Pusat Bantuan' }],
-        team_roles: [{ team_id: 3, roles: ['Koordinator', 'Reviewer'] }, { team_id: 4, roles: ['Anggota'] }], security: { email_verified: true, passkey_configured: false, totp_configured: true } },
+    await page.route(`**/api/v1/users/${fixtureId(42)}`, (route) => route.fulfill({ json: {
+      data: { id: fixtureId(42), name: 'Nara Lestari', email: 'nara@example.test', username: 'nara', is_disabled: false, is_admin: false, requires_setup: false,
+        platform_role: 'app-admin', teams: width === 768 ? [] : [{ id: fixtureId(3), name: 'Operasional' }, { id: fixtureId(4), name: 'Pusat Bantuan' }],
+        team_roles: [{ team_id: fixtureId(3), roles: ['Koordinator', 'Reviewer'] }, { team_id: fixtureId(4), roles: ['Anggota'] }], security: { email_verified: true, passkey_configured: false, totp_configured: true } },
     } }));
-    await page.route('**/api/v1/users/42/security-recovery', (route) => route.fulfill({ json: { data: { can_resend_verification: false } } }));
+    await page.route(`**/api/v1/users/${fixtureId(42)}/security-recovery`, (route) => route.fulfill({ json: { data: { can_resend_verification: false } } }));
     if (width === 1440) await page.route(/\/api\/v1\/users(?:\?.*)?$/, (route) => route.fulfill({ json: {
-      data: [{ id: 42, name: 'Nara Lestari', email: 'nara@example.test', is_disabled: false, is_admin: false, requires_setup: false }],
+      data: [{ id: fixtureId(42), name: 'Nara Lestari', email: 'nara@example.test', is_disabled: false, is_admin: false, requires_setup: false }],
       meta: { current_page: 1, last_page: 1, per_page: 25, total: 1, has_more: false },
     } }));
-    await page.goto(prefix + '/users/42?lang=id&from=q%3DNara' + (width === 320 ? '&tab=access' : ''));
+    await page.goto(prefix + `/users/${fixtureId(42)}?lang=id&from=q%3DNara` + (width === 320 ? '&tab=access' : ''));
     const detail = page.getByRole('dialog', { name: 'Detail pengguna' });
     await expect(detail.getByRole('heading', { name: 'Nara Lestari' })).toBeVisible();
     await expect(detail).toHaveAttribute('data-vaul-drawer-direction', 'right');
@@ -53,13 +54,13 @@ for (const width of [320, 390, 768, 1440]) {
     const manage = detail.getByRole('link', { name: 'Kelola peran' });
     if (width === 390) await expect(manage).toHaveCount(0);
     else {
-      await expect(manage).toHaveAttribute('href', prefix + '/roles?user=42&lang=id');
+      await expect(manage).toHaveAttribute('href', prefix + `/roles?user=${fixtureId(42)}&lang=id`);
       if (width === 320) expect((await manage.boundingBox())?.height).toBeGreaterThanOrEqual(44);
     }
     if (capture) await page.screenshot({ path: capture + '/users-access-' + width + '.png', animations: 'disabled' });
     await expect(detail.getByRole('link', { name: 'Kelola tim' })).toHaveCount(0);
     await detail.getByRole('link', { name: 'Keamanan', exact: true }).click();
-    await expect(page).toHaveURL((url) => url.pathname === prefix + '/users/42' && url.searchParams.get('tab') === 'security');
+    await expect(page).toHaveURL((url) => url.pathname === prefix + `/users/${fixtureId(42)}` && url.searchParams.get('tab') === 'security');
     if (width === 1440) {
       await page.goBack();
       await expect(detail.getByRole('heading', { name: 'Peran aplikasi' })).toBeVisible();
@@ -89,36 +90,36 @@ for (const width of [320, 390, 1440]) {
 test('verification is only actionable in the Security tab at ' + width, async ({ page }, info) => {
   await page.setViewportSize({ width, height: 840 });
   await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
-    data: { id: 7, name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true, roles: true } },
+    data: { id: fixtureId(7), name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true, roles: true } },
     meta: { account_preferences: { locale: 'en', theme: 'system' } },
   } }));
-  const member = { id: 42, name: 'Nara Lestari', email: 'nara@example.test', is_admin: false, is_disabled: false,
+  const member = { id: fixtureId(42), name: 'Nara Lestari', email: 'nara@example.test', is_admin: false, is_disabled: false,
     security: { email_verified: false, passkey_configured: true, totp_configured: true } };
   await page.route(/\/api\/v1\/users(?:\?.*)?$/, (route) => route.fulfill({ json: {
     data: [member], meta: { current_page: 1, last_page: 1, per_page: 25, total: 1,
       stats: { total: 1, active: 1, disabled: 0, requires_setup: 0 }, can_change_status: false },
   } }));
   let detailReads = 0;
-  await page.route('**/api/v1/users/42', (route) => {
+  await page.route(`**/api/v1/users/${fixtureId(42)}`, (route) => {
     detailReads++;
     return route.fulfill({ json: { data: member } });
   });
   let capabilityReads = 0;
   let allow = false;
-  await page.route('**/api/v1/users/42/security-recovery', (route) => {
+  await page.route(`**/api/v1/users/${fixtureId(42)}/security-recovery`, (route) => {
     capabilityReads++;
     return route.fulfill({ json: { data: {
       can_resend_verification: allow, can_disable_passkeys: false, can_disable_totp: false,
     } } });
   });
   let posts = 0;
-  await page.route('**/api/v1/users/42/security-recovery/resend-verification', async (route) => {
+  await page.route(`**/api/v1/users/${fixtureId(42)}/security-recovery/resend-verification`, async (route) => {
     posts++;
     expect(route.request().method()).toBe('POST');
     expect(route.request().postDataJSON()).toEqual({ reason: 'Member requested help.' });
     const headers = await route.request().allHeaders();
     expect(headers['content-type']).toContain('application/json');
-    expect(headers['x-expected-account']).toBe('7');
+    expect(headers['x-expected-account']).toBe(fixtureId(7));
     expect(headers['x-xsrf-token']).toBeTruthy();
     expect(headers.origin).toBe(new URL(page.url()).origin);
     return route.fulfill({ status: 204 });
@@ -144,7 +145,7 @@ test('verification is only actionable in the Security tab at ' + width, async ({
   expect(detailReads).toBe(0);
   await page.keyboard.press('Escape');
 
-  const denied = page.waitForResponse((res) => new URL(res.url()).pathname.endsWith('/42/security-recovery'));
+  const denied = page.waitForResponse((res) => new URL(res.url()).pathname.endsWith(`/${fixtureId(42)}/security-recovery`));
   await openSecurity();
   await denied;
   await expect(emailAction).toHaveCount(0);

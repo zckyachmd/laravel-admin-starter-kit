@@ -1,14 +1,15 @@
+import { fixtureId } from '../support/fixture-id';
 import { expect, test } from '../cross-app-test';
 
 for (const width of [320, 390, 1440]) {
   test('row action surfaces share authorized shortcuts and status remains in the row menu at ' + width, async ({ page }, info) => {
     await page.setViewportSize({ width, height: 840 });
-    const reviewer = { id: 7, name: 'Reviewer', email: 'reviewer@example.test', teams: [], navigation: { users: true, roles: true } };
-    const member = { id: 42, name: 'Nara Lestari', email: 'nara@example.test', is_admin: false, is_disabled: false,
-      requires_setup: false, status_revision: 0, teams: [{ id: 3, name: 'Operasional' }] };
-    const self = { ...member, id: 7, name: 'Reviewer' };
-    const protectedUser = { ...member, id: 43, name: 'Protected Admin', is_admin: true };
-    const readOnlyMember = { ...member, id: 44, name: 'Read-only Detail', status_revision: undefined };
+    const reviewer = { id: fixtureId(7), name: 'Reviewer', email: 'reviewer@example.test', teams: [], navigation: { users: true, roles: true } };
+    const member = { id: fixtureId(42), name: 'Nara Lestari', email: 'nara@example.test', is_admin: false, is_disabled: false,
+      requires_setup: false, status_revision: 0, teams: [{ id: fixtureId(3), name: 'Operasional' }] };
+    const self = { ...member, id: fixtureId(7), name: 'Reviewer' };
+    const protectedUser = { ...member, id: fixtureId(43), name: 'Protected Admin', is_admin: true };
+    const readOnlyMember = { ...member, id: fixtureId(44), name: 'Read-only Detail', status_revision: undefined };
     const data = [member, self, protectedUser, readOnlyMember];
     let writes = 0;
     page.on('request', (request) => {
@@ -20,7 +21,7 @@ for (const width of [320, 390, 1440]) {
     await page.route(/\/api\/v1\/users(?:\?.*)?$/, (route) => route.fulfill({ json: { data, meta: {
       current_page: 1, last_page: 1, per_page: 25, total: data.length, next_cursor: null, can_change_status: true,
     } } }));
-    await page.route(/\/api\/v1\/users\/\d+$/, (route) => route.fulfill({ json: {
+    await page.route(/\/api\/v1\/users\/[0-9a-f-]+$/, (route) => route.fulfill({ json: {
       data: data.find((item) => route.request().url().endsWith('/' + item.id)),
     } }));
     await page.goto('/users?lang=en');
@@ -79,30 +80,30 @@ for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 840 });
     const name = 'Ari Wijaya';
     const email = 'ari@example.test';
-    const member = { id: 42, name, email, is_admin: false, is_disabled: false,
-      requires_setup: false, status_revision: 0, teams: [{ id: 3, name: 'Operations' }],
+    const member = { id: fixtureId(42), name, email, is_admin: false, is_disabled: false,
+      requires_setup: false, status_revision: 0, teams: [{ id: fixtureId(3), name: 'Operations' }],
       security: { email_verified: false, passkey_configured: true, totp_configured: true } };
-    const restricted = { ...member, id: 43, name: 'Dea Prameswari', email: 'dea@example.test', security: undefined, is_disabled: true };
+    const restricted = { ...member, id: fixtureId(43), name: 'Dea Prameswari', email: 'dea@example.test', security: undefined, is_disabled: true };
     await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
-      data: { id: 7, name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true, roles: true },
-        teams: [{ id: 3, name: 'Operations' }] },
+      data: { id: fixtureId(7), name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true, roles: true },
+        teams: [{ id: fixtureId(3), name: 'Operations' }] },
       meta: { account_preferences: { locale: 'en', theme: width === 390 ? 'dark' : 'light' } },
     } }));
     await page.route(/\/api\/v1\/users(?:\?.*)?$/, (route) => route.fulfill({ json: {
       data: [member, restricted], meta: { current_page: 1, last_page: 1, per_page: 25, total: 2,
         can_change_status: true, can_export: true, stats: { total: 2, active: 1, disabled: 1, requires_setup: 0 } },
     } }));
-    await page.route('**/api/v1/users/42', (route) => route.fulfill({ json: { data: {
+    await page.route(`**/api/v1/users/${fixtureId(42)}`, (route) => route.fulfill({ json: { data: {
       ...member, session_control: { can_end_all: true, requires_totp: false, active_sessions: 1 },
     } } }));
-    await page.route('**/api/v1/users/42/security-recovery', (route) => route.fulfill({ json: { data: {
+    await page.route(`**/api/v1/users/${fixtureId(42)}/security-recovery`, (route) => route.fulfill({ json: { data: {
       can_resend_verification: true, can_disable_passkeys: true, can_disable_totp: true,
     } } }));
     let writes = 0;
     let detailReads = 0;
     page.on('request', (request) => {
       const path = new URL(request.url()).pathname;
-      if (/\/api\/v1\/users\/\d+\//.test(path) && request.method() !== 'GET') writes++;
+      if (/\/api\/v1\/users\/[0-9a-f-]+\//.test(path) && request.method() !== 'GET') writes++;
       if (/\/api\/v1\/users\/42(?:\/security-recovery)?$/.test(path)) detailReads++;
     });
 

@@ -6,13 +6,13 @@ type Report = operations['reportPortalClientError']['requestBody']['content']['a
 type Page = NonNullable<Report['page']>;
 type ReportDetails = Omit<Report, 'event_id'>;
 const endpoint = '/api/v1/client-errors';
-type Workspace = { page: Page; actor: number };
+type Workspace = { page: Page; actor: string };
 let activeWorkspace: Workspace | undefined;
 const requestWorkspace = new WeakMap<Request, Workspace>();
 let nextSend = 0;
 const seen = new WeakSet<object>();
 
-export function listenForClientErrors(module: Page, actor: number) {
+export function listenForClientErrors(module: Page, actor: string) {
   const workspace = { page: module, actor };
   activeWorkspace = workspace;
   const runtime = (event: ErrorEvent) => {

@@ -1,3 +1,4 @@
+import { fixtureId } from '../support/fixture-id';
 import { expect, test, type Page } from '../cross-app-test';
 
 function row(name: string, id = 42) {
@@ -13,7 +14,7 @@ function directory(name: string, page = 1) {
 
 async function seedIdentity(page: Page) {
   await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
-    data: { id: 7, name: 'Fixture Reviewer', email: 'reviewer@example.test', navigation: { users: true, roles: true } },
+    data: { id: fixtureId(7), name: 'Fixture Reviewer', email: 'reviewer@example.test', navigation: { users: true, roles: true } },
     meta: { account_preferences: { locale: 'en', theme: 'light' } },
   } }));
 }

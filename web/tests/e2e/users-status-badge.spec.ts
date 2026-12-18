@@ -1,9 +1,10 @@
+import { fixtureId } from '../support/fixture-id';
 import { expect, test } from '../cross-app-test';
 
 const states = [
-  { id: 1, name: 'Ari Wijaya', status: 'active', variant: 'outline', en: 'Active', idLabel: 'Aktif' },
-  { id: 2, name: 'Dea Prameswari', status: 'disabled', variant: 'destructive', en: 'Disabled', idLabel: 'Nonaktif' },
-  { id: 3, name: 'Nara Lestari', status: 'setup', variant: 'secondary', en: 'Setup required', idLabel: 'Perlu penyiapan akun' },
+  { id: fixtureId(1), name: 'Ari Wijaya', status: 'active', variant: 'outline', en: 'Active', idLabel: 'Aktif' },
+  { id: fixtureId(2), name: 'Dea Prameswari', status: 'disabled', variant: 'destructive', en: 'Disabled', idLabel: 'Nonaktif' },
+  { id: fixtureId(3), name: 'Nara Lestari', status: 'setup', variant: 'secondary', en: 'Setup required', idLabel: 'Perlu penyiapan akun' },
 ] as const;
 
 for (const [width, locale, theme] of [[320, 'en', 'light'], [320, 'id', 'dark'], [1440, 'id', 'light'], [1440, 'en', 'dark']] as const) {
@@ -11,7 +12,7 @@ for (const [width, locale, theme] of [[320, 'en', 'light'], [320, 'id', 'dark'],
     await page.setViewportSize({ width, height: 840 });
     await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: theme });
     await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
-      data: { id: 7, name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true } },
+      data: { id: fixtureId(7), name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true } },
       meta: { account_preferences: { locale, theme } },
     } }));
     await page.route(/\/api\/v1\/users(?:\?.*)?$/, (route) => route.fulfill({ json: {

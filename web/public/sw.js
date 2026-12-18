@@ -85,8 +85,7 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== scope.origin || !url.pathname.startsWith(scope.pathname)) return;
   const relative = url.pathname.slice(scope.pathname.length);
   const page = relative.replace(/\/$/, '');
-  const detail = /^users\/([1-9][0-9]*)$/.exec(page);
-  const isUserDetail = detail !== null && Number.isSafeInteger(Number(detail[1]));
+  const isUserDetail = /^users\/[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(page);
   if (relative !== '' && !knownPages.has(page) && !isUserDetail) return;
 
   event.respondWith((async () => {

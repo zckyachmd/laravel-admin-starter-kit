@@ -1,6 +1,6 @@
 export type PortalState = {
   notice?: 'expired' | 'passwordChanged' | 'authenticatorEnabled';
-  focusDirectoryUser?: number;
+  focusDirectoryUser?: string;
 };
 
 // Keep the public query-string contract rather than coercing values into JSON.

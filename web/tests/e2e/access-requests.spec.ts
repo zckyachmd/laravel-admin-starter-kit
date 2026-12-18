@@ -1,3 +1,4 @@
+import { fixtureId } from '../support/fixture-id';
 import { expect, test } from '../cross-app-test';
 
 const pending = { id: 7, reason: 'I need to review invitations.', status: 'pending', requested_at: '2026-12-15T03:00:00Z', resolved_at: null };
@@ -71,7 +72,7 @@ test('guest, unavailable session, and ineligible account cannot see the form', a
 test('an admin can close a request without granting any access', async ({ page }) => {
   const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
   if (!password) throw new Error('Start with npm --prefix web run test:e2e.');
-  const user = { id: 9, name: 'Fixture requester', email: 'requester@example.test', email_verified: false };
+  const user = { id: fixtureId(9), name: 'Fixture requester', email: 'requester@example.test', email_verified: false };
   let closed = false;
   await page.route('**/api/v1/access-requests?*', (route) => {
     const status = new URL(route.request().url()).searchParams.get('status');
@@ -104,9 +105,9 @@ test('an admin can close a request without granting any access', async ({ page }
 });
 
 test('a requester can submit to two teams and track each review independently', async ({ page }) => {
-  const design = { ...pending, id: 31, team_id: 11, team_name: 'Design' };
-  const support = { ...pending, id: 32, team_id: 12, team_name: 'Support' };
-  const previous = { ...pending, id: 33, team_id: 13, team_name: 'Operations' };
+  const design = { ...pending, id: fixtureId(31), team_id: fixtureId(11), team_name: 'Design' };
+  const support = { ...pending, id: fixtureId(32), team_id: fixtureId(12), team_name: 'Support' };
+  const previous = { ...pending, id: fixtureId(33), team_id: fixtureId(13), team_name: 'Operations' };
   let records: (Omit<typeof previous, 'resolved_at'> & { resolved_at: string | null })[] = [previous];
   let submitted = 0;
   await page.route('**/api/v1/auth/session', (route) => route.fulfill({ status: 403, json: { message: 'Forbidden' } }));
@@ -119,7 +120,7 @@ test('a requester can submit to two teams and track each review independently', 
   }));
   await page.route('**/api/v1/auth/access-request', async (route) => {
     if (route.request().method() === 'POST') {
-      expect(route.request().postDataJSON()).toEqual({ reason: pending.reason, team_ids: [11, 12] });
+      expect(route.request().postDataJSON()).toEqual({ reason: pending.reason, team_ids: [fixtureId(11), fixtureId(12)] });
       submitted++;
       records = [...records, design, support];
       await route.fulfill({ status: 201, json: { data: null, team_requests: [design, support] } });
@@ -151,7 +152,7 @@ test('a conflicting team request refreshes the chosen target without replaying a
   await page.route('**/api/v1/auth/access-request/teams?*', (route) => {
     teamReads++;
     return route.fulfill({ json: {
-      data: [{ id: 11, name: 'Design', has_pending_request: posts > 0 }],
+      data: [{ id: fixtureId(11), name: 'Design', has_pending_request: posts > 0 }],
       meta: { current_page: 1, last_page: 1, per_page: 25, total: 1 },
     } });
   });

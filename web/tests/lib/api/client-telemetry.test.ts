@@ -1,3 +1,4 @@
+import { fixtureId } from '../../support/fixture-id';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { Middleware } from 'openapi-fetch';
 import { ApiHttpError } from '@/lib/api/errors';
@@ -18,7 +19,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   fakeTime += 60_000;
   vi.setSystemTime(fakeTime);
-  stop = listenForClientErrors('dashboard', 1);
+  stop = listenForClientErrors('dashboard', fixtureId(1));
 });
 
 afterEach(() => {
@@ -86,7 +87,7 @@ test('a failing delivery does not recurse or throw', async () => {
 
 test('keeps the page independent of API modules and names Activity runtime errors directly', () => {
   stop();
-  stop = listenForClientErrors('activity', 1);
+  stop = listenForClientErrors('activity', fixtureId(1));
   apiResponse(503, '/api/v1/access-requests');
   expect(JSON.parse(String(fetchReport.mock.calls[0]?.[1]?.body))).toMatchObject({
     page: 'activity', module: 'access', kind: 'api_server_error',
@@ -106,13 +107,13 @@ test('keeps the page independent of API modules and names Activity runtime error
 test('attributes a slow response to its originating page, and never to a switched account', () => {
   const request = beginApiRequest();
   stop();
-  stop = listenForClientErrors('activity', 1);
+  stop = listenForClientErrors('activity', fixtureId(1));
   apiResponse(503, '/api/v1/notifications', '0123456789abcdef0123456789abcdef', request);
   expect(JSON.parse(String(fetchReport.mock.calls[0]?.[1]?.body))).toMatchObject({ page: 'dashboard', module: 'notifications' });
   vi.advanceTimersByTime(6_000);
   const oldAccount = beginApiRequest();
   stop();
-  stop = listenForClientErrors('activity', 2);
+  stop = listenForClientErrors('activity', fixtureId(2));
   apiResponse(503, '/api/v1/notifications', '0123456789abcdef0123456789abcdef', oldAccount);
   expect(fetchReport).toHaveBeenCalledOnce();
 });
@@ -161,7 +162,7 @@ test('ignores a raw response from another actor even if it resolves after switch
   fetchReport.mockImplementationOnce(() => new Promise((done) => { resolve = done; }));
   const pending = fetchWithApiTelemetry('/api/v1/account/avatar');
   stop();
-  stop = listenForClientErrors('account', 2);
+  stop = listenForClientErrors('account', fixtureId(2));
   resolve(new Response(null, { status: 500 }));
   await pending;
   expect(fetchReport).toHaveBeenCalledOnce();

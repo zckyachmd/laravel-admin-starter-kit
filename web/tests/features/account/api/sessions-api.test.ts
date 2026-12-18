@@ -1,3 +1,4 @@
+import { fixtureId } from '../../../support/fixture-id';
 import { afterEach, expect, test, vi } from 'vitest';
 import { api } from '@/lib/api/client';
 import { listAccountSessions, revokeAccountSession, type AccountSession } from '@/features/account/api/sessions-api';
@@ -49,7 +50,7 @@ test.each([204, 401, 403, 404, 409, 422, 429, 503])('sends one revoke POST for H
 test.each([200, 401])('checks identity after a CSRF failure (session HTTP %i) without replay', async (status) => {
   const get = mockCsrf().mockResolvedValueOnce({
     response: new Response(null, { status }),
-    data: status === 200 ? { data: { id: 1, name: 'Example Admin', email: 'admin@example.test' } } : undefined,
+    data: status === 200 ? { data: { id: fixtureId(1), name: 'Example Admin', email: 'admin@example.test' } } : undefined,
   });
   const post = vi.spyOn(api, 'POST').mockResolvedValue({ response: new Response(null, { status: 419 }) });
 

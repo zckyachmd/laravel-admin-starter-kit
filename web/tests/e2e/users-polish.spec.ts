@@ -1,15 +1,16 @@
+import { fixtureId } from '../support/fixture-id';
 import { expect, test } from '../cross-app-test';
 
 for (const width of [1440, 390, 320]) {
   test('user directory scroll, search filter and drawer at ' + width, async ({ page }, info) => {
     await page.setViewportSize({ width, height: 840 });
     const account = (id: number) => ({
-      id, name: id === 1 ? 'Nara Lestari' : 'Fixture User ' + id, email: 'user' + id + '@example.test',
-      is_admin: false, is_disabled: false, teams: [{ id: 3, name: 'Operasional' }],
+      id: fixtureId(id), name: id === 1 ? 'Nara Lestari' : 'Fixture User ' + id, email: 'user' + id + '@example.test',
+      is_admin: false, is_disabled: false, teams: [{ id: fixtureId(3), name: 'Operasional' }],
       security: { email_verified: true, passkey_configured: true, totp_configured: false },
     });
     await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
-      data: { id: 200, name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true, roles: true } },
+      data: { id: fixtureId(200), name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true, roles: true } },
       meta: { account_preferences: { locale: 'en', theme: 'light' } },
     } }));
     const filterRequests: string[] = [];
@@ -18,9 +19,9 @@ for (const width of [1440, 390, 320]) {
       if (query.has('team_id') || query.has('status')) filterRequests.push(query.toString());
       const data = Array.from({ length: query.has('team_id') ? 1 : 22 }, (_, i) => account(i + 1));
       return route.fulfill({ json: { data, meta: { current_page: 1, last_page: 1, per_page: 25, total: data.length,
-        next_cursor: null, prev_cursor: null, teams: [{ id: 3, name: 'Operasional' }, { id: 4, name: 'Editorial' }] } } });
+        next_cursor: null, prev_cursor: null, teams: [{ id: fixtureId(3), name: 'Operasional' }, { id: fixtureId(4), name: 'Editorial' }] } } });
     });
-    await page.route('**/api/v1/users/1', (route) => route.fulfill({ json: { data: account(1) } }));
+    await page.route(`**/api/v1/users/${fixtureId(1)}`, (route) => route.fulfill({ json: { data: account(1) } }));
     await page.goto('/users?lang=en');
     const region = page.getByRole('region', { name: 'User Directory' });
     await expect(region.getByRole('rowheader')).toHaveCount(22);
@@ -62,7 +63,7 @@ for (const width of [1440, 390, 320]) {
     await search.press('ArrowDown');
     await search.press('Enter');
     await expect(filter.getByRole('button', { name: 'Apply filters' })).toHaveCount(0);
-    await expect(page).toHaveURL(/team_id=3/);
+    await expect(page).toHaveURL(new RegExp(`team_id=${fixtureId(3)}`));
     await expect(region.getByRole('rowheader')).toHaveCount(1);
     await expect(selectedFilters.getByRole('button', { name: 'Remove filter: Operasional' })).toHaveAttribute('data-slot', 'badge');
     await expect(clearFilters).toHaveText('Clear filters');
@@ -90,7 +91,7 @@ for (const width of [1440, 390, 320]) {
     await page.screenshot({ path: info.outputPath('drawer.png'), animations: 'disabled' });
     await page.keyboard.press('Escape');
     await expect(drawer).toHaveCount(0);
-    await expect(page).toHaveURL(/\/users\?.*team_id=3/);
+    await expect(page).toHaveURL(new RegExp(`\/users\?.*team_id=${fixtureId(3)}`));
     if (width < 720) await expect(filterToggle).toHaveAttribute('aria-expanded', 'true');
     await expect(filter).toBeVisible();
     const status = filter.getByRole('button', { name: 'Status', exact: true });

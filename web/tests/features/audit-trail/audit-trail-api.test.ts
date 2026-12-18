@@ -1,3 +1,4 @@
+import { fixtureId } from '../../support/fixture-id';
 import { afterEach, expect, test, vi } from 'vitest';
 import { auditContinuation, listAuditTrail } from '@/features/audit-trail/audit-trail-api';
 import { api } from '@/lib/api/client';
@@ -8,10 +9,10 @@ test('sends cursors only to the selected instance or team endpoint', async () =>
   const get = vi.spyOn(api, 'GET').mockRejectedValue(new Error('offline'));
   const signal = new AbortController().signal;
   await expect(listAuditTrail(signal, undefined, 'instance-token')).rejects.toThrow('offline');
-  await expect(listAuditTrail(signal, 9, 'team-token')).rejects.toThrow('offline');
+  await expect(listAuditTrail(signal, fixtureId(9), 'team-token')).rejects.toThrow('offline');
   expect(get).toHaveBeenNthCalledWith(1, '/api/v1/audit-trail', { signal, params: { query: { cursor: 'instance-token' } } });
   expect(get).toHaveBeenNthCalledWith(2, '/api/v1/teams/{team}/audit-trail', {
-    signal, params: { path: { team: 9 }, query: { cursor: 'team-token' } },
+    signal, params: { path: { team: fixtureId(9) }, query: { cursor: 'team-token' } },
   });
 });
 

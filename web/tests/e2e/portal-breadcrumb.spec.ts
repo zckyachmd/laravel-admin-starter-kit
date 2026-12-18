@@ -1,3 +1,4 @@
+import { fixtureId } from '../support/fixture-id';
 import { expect, test } from '../cross-app-test';
 
 const segment = process.env.CROSS_APP_PORTAL_PREFIX ?? '';
@@ -8,7 +9,7 @@ test(`topbar breadcrumb navigates account and Dashboard with prefix ${prefix || 
     data: { portal_prefix: prefix.slice(1), password_recovery: 'off', passkey_sign_in: false },
   } }));
   await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
-    data: { id: 9876, name: 'Nadia', email: 'nav@example.test', navigation: { users: true, roles: true, activity: false, audit_trail: false, settings: false, diagnostics: false } },
+    data: { id: fixtureId(9876), name: 'Nadia', email: 'nav@example.test', navigation: { users: true, roles: true, activity: false, audit_trail: false, settings: false, diagnostics: false } },
     meta: { account_preferences: { locale: 'id', theme: 'system', timezone: 'Asia/Jakarta' } },
   } }));
   await page.route('**/api/v1/account/sessions', (route) => route.fulfill({ json: { data: [] } }));
@@ -52,7 +53,7 @@ test(`topbar breadcrumb navigates account and Dashboard with prefix ${prefix || 
 test('with denied module flags, direct routes and Help do not expose restricted modules', async ({ page }) => {
   test.skip(prefix !== '', 'The prefix fixture has separate navigation coverage.');
   await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
-    data: { id: 9876, name: 'Nadia', email: 'nav@example.test',
+    data: { id: fixtureId(9876), name: 'Nadia', email: 'nav@example.test',
       navigation: { users: false, roles: false, activity: false, audit_trail: false, settings: false, diagnostics: false } },
     meta: { account_preferences: { locale: 'en', theme: 'system' } },
   } }));
@@ -74,7 +75,7 @@ test('with denied module flags, direct routes and Help do not expose restricted 
 
 test('read-only navigation and direct routes make the same Activity and Audit decisions', async ({ page }) => {
   await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
-    data: { id: 9876, name: 'Nadia', email: 'nav@example.test', active_team_id: 3, active_team_read_only: true,
+    data: { id: fixtureId(9876), name: 'Nadia', email: 'nav@example.test', active_team_id: fixtureId(3), active_team_read_only: true,
       navigation: { users: true, roles: true, activity: true, audit_trail: true, settings: false, diagnostics: false } },
     meta: { account_preferences: { locale: 'en', theme: 'system' } },
   } }));

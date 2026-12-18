@@ -1,3 +1,4 @@
+import { fixtureId } from '../../../support/fixture-id';
 import { afterEach, expect, test, vi } from 'vitest';
 import type { Client } from 'openapi-fetch';
 import type { paths } from '@/lib/api/generated/v1';
@@ -7,7 +8,7 @@ import { readPreferences, savePreferences, type Preferences } from '@/features/a
 const accountWrite = api as Client<Pick<paths, '/api/v1/account/preferences'>>;
 
 const preferences: Preferences = { locale: 'id', theme: 'dark' };
-const accountId = 82;
+const accountId = fixtureId(82);
 const expected = { 'X-Expected-Account': String(accountId) };
 const endpoint = '/api/v1/account/preferences';
 
@@ -101,7 +102,7 @@ test.each([200, 401])('checks for expiry after a CSRF rejection (session %i)', a
   const signal = new AbortController().signal;
   const get = mockCsrf().mockResolvedValueOnce({
     response: new Response(null, { status }),
-    data: status === 200 ? { data: { id: 1, name: 'Test Admin', email: 'admin@example.test' } } : undefined,
+    data: status === 200 ? { data: { id: fixtureId(1), name: 'Test Admin', email: 'admin@example.test' } } : undefined,
   });
   const write = vi.spyOn(accountWrite, 'PUT').mockResolvedValueOnce({ error: undefined, response: new Response(null, { status: 419 }) });
   await expect(savePreferences(preferences, accountId, signal)).rejects.toMatchObject({ status: status === 401 ? 401 : 419 });

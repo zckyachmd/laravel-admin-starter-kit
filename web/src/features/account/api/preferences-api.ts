@@ -9,7 +9,7 @@ export type PreferenceChanges = components['schemas']['UpdateAccountPreferences'
 
 const endpoint = '/api/v1/account/preferences';
 
-export async function readPreferences(expectedAccount: number, signal: AbortSignal) {
+export async function readPreferences(expectedAccount: string, signal: AbortSignal) {
   const { response, data } = await api.GET(endpoint, { signal, params: { header: { 'X-Expected-Account': String(expectedAccount) } } });
   if (response.status === 200) {
     if (!data) throw new InvalidApiResponse();
@@ -20,7 +20,7 @@ export async function readPreferences(expectedAccount: number, signal: AbortSign
 
 export async function savePreferences(
   changes: PreferenceChanges,
-  expectedAccount: number,
+  expectedAccount: string,
   signal: AbortSignal,
 ) {
   try {

@@ -1,3 +1,4 @@
+import { fixtureId } from '../support/fixture-id';
 import { expect, test } from '../cross-app-test';
 
 for (const width of [1440, 390, 320]) {
@@ -5,13 +6,13 @@ for (const width of [1440, 390, 320]) {
     await page.setViewportSize({ width, height: 840 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
-      data: { id: 200, name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true, roles: true } },
+      data: { id: fixtureId(200), name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true, roles: true } },
       meta: { account_preferences: { locale: 'en', theme: 'light' } },
     } }));
     await page.route(/\/api\/v1\/users(?:\?.*)?$/, (route) => route.fulfill({ json: {
       data: ['Nara Lestari', 'Rafi Putra'].map((name, index) => ({
-        id: index + 41, name, email: 'fixture' + index + '@example.test',
-        is_disabled: false, is_admin: false, teams: [{ id: 3, name: 'Operations' }],
+        id: fixtureId(index + 41), name, email: 'fixture' + index + '@example.test',
+        is_disabled: false, is_admin: false, teams: [{ id: fixtureId(3), name: 'Operations' }],
       })),
       meta: { current_page: 1, last_page: 1, per_page: 25, total: 2, stats: { total: 2, active: 2, disabled: 0 } },
     } }));

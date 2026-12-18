@@ -1,3 +1,4 @@
+import { fixtureId } from '../support/fixture-id';
 import { expect, test } from '../cross-app-test';
 
 for (const width of [1440, 390, 320]) {
@@ -5,15 +6,15 @@ for (const width of [1440, 390, 320]) {
     await page.setViewportSize({ width, height: 840 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
-      data: { id: 200, name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true, roles: true } },
+      data: { id: fixtureId(200), name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true, roles: true } },
       meta: { account_preferences: { locale: 'en', theme: 'light' } },
     } }));
     let canExport = true;
     await page.route(/\/api\/v1\/users(?:\?.*)?$/, (route) => route.fulfill({ json: {
-      data: [{ id: 42, name: 'Nara Lestari', email: 'nara@example.test', is_admin: false, is_disabled: false,
-        teams: [{ id: 3, name: 'Operations' }] }],
+      data: [{ id: fixtureId(42), name: 'Nara Lestari', email: 'nara@example.test', is_admin: false, is_disabled: false,
+        teams: [{ id: fixtureId(3), name: 'Operations' }] }],
       meta: { current_page: 1, last_page: 1, per_page: 25, total: 1, can_export: canExport, stats: { total: 1, active: 1, disabled: 0 },
-        teams: [{ id: 3, name: 'Operations' }, { id: 4, name: 'Editorial' }] },
+        teams: [{ id: fixtureId(3), name: 'Operations' }, { id: fixtureId(4), name: 'Editorial' }] },
     } }));
     await page.goto('/users?lang=en');
     await page.getByRole('button', { name: 'Filter', exact: true }).click();
@@ -34,7 +35,7 @@ for (const width of [1440, 390, 320]) {
     expect(await option.evaluate((element) => getComputedStyle(element).borderRadius)).toBe('8px');
     await page.screenshot({ path: info.outputPath('search-select.png'), animations: 'disabled' });
     await input.press('Enter');
-    await expect(page).toHaveURL(/team_id=3/);
+    await expect(page).toHaveURL(new RegExp(`team_id=${fixtureId(3)}`));
     await expect(team).toBeFocused();
     const exportButton = page.getByRole('button', { name: 'Export', exact: true });
     await exportButton.press('Enter');

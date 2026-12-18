@@ -1,8 +1,9 @@
+import { fixtureId } from '../support/fixture-id';
 import { expect, test, type Page } from '../cross-app-test';
 
 const prefix = process.env.CROSS_APP_PORTAL_PREFIX ? '/' + process.env.CROSS_APP_PORTAL_PREFIX : '';
 const audit = (url: URL) => url.pathname === '/api/v1/audit-trail';
-const instanceEvent = { event: 'user_sessions_ended', occurred_at: '2026-12-17T01:00:00Z', actor_id: 1, subject_user_id: 2, sessions_ended: 2 };
+const instanceEvent = { event: 'user_sessions_ended', occurred_at: '2026-12-17T01:00:00Z', actor_id: fixtureId(1), subject_user_id: fixtureId(2), sessions_ended: 2 };
 
 async function openAudit(page: Page) {
   const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
@@ -94,9 +95,9 @@ test('Audit 429 keeps the cursor manual and a tail 404 discards all visible data
 });
 
 test('switching audit scope drops an unfinished instance page and never renders its privileged reasons in a team', async ({ page }) => {
-  const teams = [{ id: 12, name: 'Support' }];
+  const teams = [{ id: fixtureId(12), name: 'Support' }];
   const navigation = { audit_trail: true };
-  let teamId: number | null = null;
+  let teamId: string | null = null;
   const requested: [string, string | null][] = [];
 
   await page.route('**/api/v1/auth/session', async (route) => {
@@ -108,9 +109,9 @@ test('switching audit scope drops an unfinished instance page and never renders 
     } } });
   });
   await page.route('**/api/v1/auth/team', (route) => {
-    expect(route.request().postDataJSON()).toEqual({ team_id: 12 });
-    teamId = 12;
-    return route.fulfill({ json: { data: { active_team_id: 12, active_team_name: 'Support', navigation } } });
+    expect(route.request().postDataJSON()).toEqual({ team_id: fixtureId(12) });
+    teamId = fixtureId(12);
+    return route.fulfill({ json: { data: { active_team_id: fixtureId(12), active_team_name: 'Support', navigation } } });
   });
 
   let release = () => {};
@@ -122,7 +123,7 @@ test('switching audit scope drops an unfinished instance page and never renders 
   const instanceReason = 'Synthetic instance-only reason';
   const lateReason = 'Synthetic late private reason';
   const teamReason = 'Synthetic team redaction marker';
-  await page.route((url) => audit(url) || url.pathname === '/api/v1/teams/12/audit-trail', async (route) => {
+  await page.route((url) => audit(url) || url.pathname === `/api/v1/teams/${fixtureId(12)}/audit-trail`, async (route) => {
     const { pathname, searchParams } = new URL(route.request().url());
     const cursor = searchParams.get('cursor');
     requested.push([pathname, cursor]);
@@ -139,7 +140,7 @@ test('switching audit scope drops an unfinished instance page and never renders 
       return;
     }
     return route.fulfill({ json: pathname.includes('/teams/')
-      ? { data: [{ ...instanceEvent, subject_user_id: 42, reason: teamReason }], has_more: false }
+      ? { data: [{ ...instanceEvent, subject_user_id: fixtureId(42), reason: teamReason }], has_more: false }
       : { data: [{ ...instanceEvent, reason: instanceReason }], has_more: true, next_cursor: 'instance-tail' } });
   });
 
@@ -160,7 +161,7 @@ test('switching audit scope drops an unfinished instance page and never renders 
     await expect(page.locator('details').getByText('42', { exact: true })).toBeVisible();
     await expect(page.getByText(teamReason, { exact: true })).toHaveCount(0);
     expect(requested).toEqual([
-      ['/api/v1/audit-trail', null], ['/api/v1/audit-trail', 'instance-tail'], ['/api/v1/teams/12/audit-trail', null],
+      ['/api/v1/audit-trail', null], ['/api/v1/audit-trail', 'instance-tail'], [`/api/v1/teams/${fixtureId(12)}/audit-trail`, null],
     ]);
   } finally {
     release();

@@ -1,3 +1,4 @@
+import { fixtureId } from '../support/fixture-id';
 import { expect, test } from '../cross-app-test';
 
 const metrics = { total: 1284, active: 1195, disabled: 89, requires_setup: 0 };
@@ -6,13 +7,13 @@ const longEmail = 'nara.lestari.prameswari.adiningrum.kusumawardhani@example.tes
 const longTeam = 'Pengembangan Produk dan Layanan Regional Operasional Indonesia Timur';
 const shortName = 'Nara Lestari';
 const buildUser = (id: number) => ({
-  id,
+  id: fixtureId(id),
   name: id === 1 ? longName : 'Pengguna Demo ' + id,
   email: id === 1 ? longEmail : 'user' + id + '@example.test',
   is_admin: false,
   is_disabled: id % 7 === 0, status_revision: 1,
   platform_role: id === 1 ? 'app-admin' : null,
-  teams: [{ id: 3, name: id === 1 ? longTeam : 'Operasional' }, { id: 4, name: 'Pengembangan Produk dan Layanan' }],
+  teams: [{ id: fixtureId(3), name: id === 1 ? longTeam : 'Operasional' }, { id: fixtureId(4), name: 'Pengembangan Produk dan Layanan' }],
   security: { email_verified: id % 3 !== 0, passkey_configured: true, totp_configured: id % 2 === 0 },
 });
 
@@ -22,18 +23,18 @@ for (const width of [1440, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 840 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
-      data: { id: 200, name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true, roles: true } },
+      data: { id: fixtureId(200), name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true, roles: true } },
       meta: { account_preferences: { locale, theme: 'light' } },
     } }));
     await page.route(/\/api\/v1\/users(?:\?.*)?$/, (route) => {
       const q = new URL(route.request().url()).searchParams.get('q');
       const data = Array.from({ length: q === 'kosong' ? 0 : q === shortName ? 1 : 22 }, (_, i) => buildUser(i + 1));
       return route.fulfill({ json: { data, meta: { current_page: 1, last_page: 1, per_page: 25, total: data.length, can_export: true, stats: metrics,
-        next_cursor: null, prev_cursor: null, teams: [{ id: 3, name: 'Operasional' }, { id: 4, name: 'Pengembangan Produk dan Layanan' }] } } });
+        next_cursor: null, prev_cursor: null, teams: [{ id: fixtureId(3), name: 'Operasional' }, { id: fixtureId(4), name: 'Pengembangan Produk dan Layanan' }] } } });
     });
-    await page.route('**/api/v1/users/1', (route) => route.fulfill({ json: { data: buildUser(1) } }));
-    await page.route('**/api/v1/users/2', (route) => route.fulfill({ json: { data: buildUser(2) } }));
-    await page.route('**/api/v1/users/1/security-recovery', (route) => route.fulfill({ json: { data: { can_resend_verification: false } } }));
+    await page.route(`**/api/v1/users/${fixtureId(1)}`, (route) => route.fulfill({ json: { data: buildUser(1) } }));
+    await page.route(`**/api/v1/users/${fixtureId(2)}`, (route) => route.fulfill({ json: { data: buildUser(2) } }));
+    await page.route(`**/api/v1/users/${fixtureId(1)}/security-recovery`, (route) => route.fulfill({ json: { data: { can_resend_verification: false } } }));
 
     async function capture(state: string) {
       await page.screenshot({ path: info.outputPath(state + '.png'), animations: 'disabled' });
@@ -108,7 +109,7 @@ for (const width of [1440, 768, 390, 320]) {
     expect(reset?.height).toBe(44);
     await capture('directory-empty');
 
-    await page.goto('/users/1?lang=' + locale + '&tab=security');
+    await page.goto(`/users/${fixtureId(1)}?lang=` + locale + '&tab=security');
     const detail = page.getByRole('dialog', { name: locale === 'id' ? 'Detail pengguna' : 'User details' });
     await expect(detail.getByRole('heading', { name: longName })).toBeVisible();
     const tabs = detail.locator('.user-detail-tabs');
@@ -167,15 +168,15 @@ test.describe('rightward drawer motion', () => {
         });
       });
       await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
-        data: { id: 200, name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true } },
+        data: { id: fixtureId(200), name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true } },
         meta: { account_preferences: { locale: 'en', theme: 'light' } },
       } }));
-      await page.route('**/api/v1/users/1', (route) => route.fulfill({ json: { data: buildUser(1) } }));
+      await page.route(`**/api/v1/users/${fixtureId(1)}`, (route) => route.fulfill({ json: { data: buildUser(1) } }));
       await page.route(/\/api\/v1\/users(?:\?.*)?$/, (route) => route.fulfill({ json: {
         data: [buildUser(1)], meta: { current_page: 1, last_page: 1, per_page: 25, total: 1,
           next_cursor: null, prev_cursor: null, stats: metrics },
       } }));
-      await page.goto('/users/1?lang=en&from=q%3DNara');
+      await page.goto(`/users/${fixtureId(1)}?lang=en&from=q%3DNara`);
       const drawer = page.getByRole('dialog', { name: 'User details' });
       const html = page.locator('html');
       await expect(html).toHaveAttribute('data-drawer-animation', 'ui-drawer-enter');
@@ -190,7 +191,7 @@ test.describe('rightward drawer motion', () => {
       else await drawer.getByRole('button', { name: 'Close user details' }).click();
       await expect(html).toHaveAttribute('data-drawer-animation', 'ui-drawer-exit');
       await expect(html).toHaveAttribute('data-drawer-keyframes', '0px,100%');
-      await expect(html).toHaveAttribute('data-drawer-animation-route', '/users/1');
+      await expect(html).toHaveAttribute('data-drawer-animation-route', `/users/${fixtureId(1)}`);
       await expect(page).toHaveURL(/\/users\?q=Nara&lang=en$/);
       await expect(drawer).toHaveCount(0);
       await expect(page.locator('.users-toolbar :is(button, input):focus')).toHaveCount(0);
@@ -202,18 +203,18 @@ test('native Back during drawer exit preserves its history entry', async ({ page
   await page.setViewportSize({ width: 390, height: 840 });
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
-    data: { id: 200, name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true } },
+    data: { id: fixtureId(200), name: 'Reviewer', email: 'reviewer@example.test', navigation: { users: true } },
     meta: { account_preferences: { locale: 'en', theme: 'light' } },
   } }));
-  await page.route('**/api/v1/users/1', (route) => route.fulfill({ json: { data: buildUser(1) } }));
-  await page.route('**/api/v1/users/1/security-recovery', (route) => route.fulfill({ json: {
+  await page.route(`**/api/v1/users/${fixtureId(1)}`, (route) => route.fulfill({ json: { data: buildUser(1) } }));
+  await page.route(`**/api/v1/users/${fixtureId(1)}/security-recovery`, (route) => route.fulfill({ json: {
     data: { can_resend_verification: false },
   } }));
   await page.route(/\/api\/v1\/users(?:\?.*)?$/, (route) => route.fulfill({ json: {
     data: [buildUser(1)], meta: { current_page: 1, last_page: 1, per_page: 25, total: 1,
       next_cursor: null, prev_cursor: null, stats: metrics },
   } }));
-  await page.goto('/users/1?lang=en');
+  await page.goto(`/users/${fixtureId(1)}?lang=en`);
   const drawer = page.getByRole('dialog', { name: 'User details' });
   await drawer.getByRole('link', { name: 'Security', exact: true }).click();
   await expect(page).toHaveURL(/tab=security/);
