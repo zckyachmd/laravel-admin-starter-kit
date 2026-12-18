@@ -12,7 +12,7 @@ async function openDirectory(page: Page) {
 }
 
 const user = (i: number) => ({
-  id: i, name: 'Fixture Person ' + i, email: 'u' + i + '@example.test', is_admin: false, platform_role: null,
+  id: fixtureId(i), name: 'Fixture Person ' + i, email: 'u' + i + '@example.test', is_admin: false, platform_role: null,
   is_disabled: false, status_revision: 0, teams: [], security: { email_verified: true, passkey_configured: false },
 });
 

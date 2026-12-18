@@ -105,9 +105,9 @@ test('an admin can close a request without granting any access', async ({ page }
 });
 
 test('a requester can submit to two teams and track each review independently', async ({ page }) => {
-  const design = { ...pending, id: fixtureId(31), team_id: fixtureId(11), team_name: 'Design' };
-  const support = { ...pending, id: fixtureId(32), team_id: fixtureId(12), team_name: 'Support' };
-  const previous = { ...pending, id: fixtureId(33), team_id: fixtureId(13), team_name: 'Operations' };
+  const design = { ...pending, id: 31, team_id: fixtureId(11), team_name: 'Design' };
+  const support = { ...pending, id: 32, team_id: fixtureId(12), team_name: 'Support' };
+  const previous = { ...pending, id: 33, team_id: fixtureId(13), team_name: 'Operations' };
   let records: (Omit<typeof previous, 'resolved_at'> & { resolved_at: string | null })[] = [previous];
   let submitted = 0;
   await page.route('**/api/v1/auth/session', (route) => route.fulfill({ status: 403, json: { message: 'Forbidden' } }));
@@ -159,7 +159,7 @@ test('a conflicting team request refreshes the chosen target without replaying a
   await page.route('**/api/v1/auth/access-request', (route) => {
     if (route.request().method() === 'POST') {
       posts++;
-      expect(route.request().postDataJSON().team_ids).toEqual([11]);
+      expect(route.request().postDataJSON().team_ids).toEqual([fixtureId(11)]);
       return route.fulfill({ status: 409, json: { message: 'Already pending' } });
     }
     return route.fulfill({ json: { data: null, team_requests: [], can_request_instance: false, can_request_team: true } });

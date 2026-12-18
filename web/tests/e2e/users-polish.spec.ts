@@ -91,7 +91,7 @@ for (const width of [1440, 390, 320]) {
     await page.screenshot({ path: info.outputPath('drawer.png'), animations: 'disabled' });
     await page.keyboard.press('Escape');
     await expect(drawer).toHaveCount(0);
-    await expect(page).toHaveURL(new RegExp(`\/users\?.*team_id=${fixtureId(3)}`));
+    await expect(page).toHaveURL((url) => url.pathname.endsWith('/users') && url.searchParams.get('team_id') === fixtureId(3));
     if (width < 720) await expect(filterToggle).toHaveAttribute('aria-expanded', 'true');
     await expect(filter).toBeVisible();
     const status = filter.getByRole('button', { name: 'Status', exact: true });

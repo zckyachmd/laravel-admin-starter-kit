@@ -2,7 +2,7 @@ import { fixtureId } from '../support/fixture-id';
 import { expect, test, type Page } from '../cross-app-test';
 
 function row(name: string, id = 42) {
-  return { id, name, email: 'row@example.test', is_admin: false, is_disabled: false, teams: [] };
+  return { id: fixtureId(id), name, email: 'row@example.test', is_admin: false, is_disabled: false, teams: [] };
 }
 
 function directory(name: string, page = 1) {
@@ -90,7 +90,7 @@ test('the Users cache is discarded after an account switch and never shows old r
   let release = () => {};
   const held = new Promise<void>((resolve) => { release = resolve; });
   await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
-    data: { id: account, name: 'Fixture Reviewer', email: 'reviewer@example.test', navigation: { users: true, roles: true } },
+    data: { id: fixtureId(account), name: 'Fixture Reviewer', email: 'reviewer@example.test', navigation: { users: true, roles: true } },
     meta: { account_preferences: { locale: 'en', theme: 'light' } },
   } }));
   await page.route(/\/api\/v1\/users(?:\?.*)?$/, async (route) => {

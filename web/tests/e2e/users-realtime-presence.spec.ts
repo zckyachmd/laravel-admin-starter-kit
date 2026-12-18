@@ -1,7 +1,7 @@
 import { fixtureId } from '../support/fixture-id';
 import { expect, test, type Page, type WebSocketRoute } from '../cross-app-test';
 
-const viewer = 73;
+const viewer = fixtureId(73);
 const realtimeKey = 'fixture_presence_01';
 const directoryChannel = 'private-directory.presence';
 const time = new Date('2026-12-17T06:00:00Z');
