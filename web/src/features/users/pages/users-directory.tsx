@@ -131,6 +131,12 @@ export function UsersDirectory({ accountId, locale, expireSession, presenceTrans
     navigate({ q: undefined, team_id: undefined, status: undefined, page: 1 });
   }
 
+  function clearFilters() {
+    filterControls.current?.cancelDraft();
+    navigate({ status: undefined, team_id: undefined, page: 1 });
+    if (!filterControls.current?.focusStatus()) filterTrigger.current?.focus({ preventScroll: true });
+  }
+
   function reload() {
     directory.reload();
   }
@@ -184,6 +190,7 @@ export function UsersDirectory({ accountId, locale, expireSession, presenceTrans
       </div>
       <div className={filterCount || q ? 'users-toolbar-summary' : 'sr-only'}>
         <span aria-live="polite" data-slot="directory-result-count">{meta ? ui.results(number.format(meta.total), meta.total) : ''}</span>
+        {(statusLabel || teamLabel) && <Button type="button" variant="ghost" className="users-clear-filters users-clear-filters-compact" onClick={clearFilters}>{ui.clearFilters}</Button>}
         {(statusLabel || teamLabel) && <div className="users-filter-chips" role="group" aria-label={ui.activeFilters}>
           {statusLabel && <Badge asChild variant="outline">
             <button type="button" aria-label={ui.removeFilter(statusLabel)} onClick={() => removeFilter('status')}>
@@ -195,11 +202,7 @@ export function UsersDirectory({ accountId, locale, expireSession, presenceTrans
               <span>{teamLabel}</span><XIcon aria-hidden="true" />
             </button>
           </Badge>}
-          <Button type="button" variant="ghost" className="users-clear-filters" onClick={() => {
-            filterControls.current?.cancelDraft();
-            navigate({ status: undefined, team_id: undefined, page: 1 });
-            if (!filterControls.current?.focusStatus()) filterTrigger.current?.focus({ preventScroll: true });
-          }}>{ui.clearFilters}</Button>
+          <Button type="button" variant="ghost" className="users-clear-filters users-clear-filters-wide" onClick={clearFilters}>{ui.clearFilters}</Button>
         </div>}
       </div>
     </div>

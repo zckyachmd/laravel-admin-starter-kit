@@ -150,9 +150,22 @@
 .users-filter-chips { display: flex; min-width: 0; flex-wrap: wrap; justify-content: start; gap: .3rem; }
 .users-count { display: inline-flex; align-items: center; padding: .08rem .38rem; border-radius: 7px; background: color-mix(in srgb, var(--line) 65%, var(--panel)); font-size: .72rem; line-height: 1.55; font-weight: 730; }
 .users-filter-chips button { max-inline-size: 100%; min-block-size: 1.75rem; white-space: normal; text-align: start; background: var(--panel); }
-.users-filter-chips .users-clear-filters { padding-inline: .4rem; border-radius: var(--users-radius-item); background: transparent; font-size: .72rem; }
+.users-toolbar-summary .users-clear-filters { padding-inline: .4rem; border-radius: var(--users-radius-item); background: transparent; font-size: .72rem; }
 .users-filter-chips button span { min-inline-size: 0; overflow-wrap: anywhere; }
 .users-filter-chips button svg { flex: none; }
+/* Separate placements preserve visual and keyboard order at both widths. */
+.users-toolbar-summary .users-clear-filters-compact { display: none; }
+@container users-directory (max-width: 27rem) {
+  .users-toolbar-summary:has(.users-filter-chips) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: .3rem .65rem;
+  }
+  .users-toolbar-summary .users-clear-filters-compact { display: inline-flex; min-block-size: 44px; }
+  .users-toolbar-summary .users-clear-filters-wide { display: none; }
+  .users-toolbar-summary .users-filter-chips { grid-column: 1 / -1; }
+}
+
 @media (hover: hover) {
   .users-filter-chips button:hover { background: var(--canvas); }
 }
