@@ -59,7 +59,11 @@ leave download streams unwrapped, and retain the minimal authenticated
 access-denied session response used for safe sign-out.
 
 Use the shared `ApiRequestId` header on documented responses for Laravel API
-paths; an error generated before the request reaches Laravel may not carry it.
+paths; an error generated before the request reaches Laravel may not carry it. The
+`api:check` command detects generated TypeScript drift; it does not validate
+runtime response bodies. Cross-app contract tests exercise selected HTTP
+responses from a running Laravel fixture; use endpoint feature tests for
+additional status, authorization, and payload cases.
 
 Portal pages live at `/login`, `/dashboard`, `/users`, `/activity`
 and `/diagnostics` by default. The root URL temporarily redirects to
