@@ -2692,7 +2692,7 @@ paths:
                       additionalProperties: false
                       properties:
                         actor_id:
-                          $ref: '#/components/schemas/PublicEntityId'
+                          $ref: '#/components/schemas/NullablePublicEntityId'
                         actor_name:
                           type: string
                           description: Current display name for an enabled actor, only returned when the reader also has users.read.
@@ -3966,7 +3966,7 @@ paths:
                       additionalProperties: false
                       properties:
                         actor_id:
-                          $ref: '#/components/schemas/PublicEntityId'
+                          $ref: '#/components/schemas/NullablePublicEntityId'
                         actor_name:
                           type: string
                           description: Reserved optional field; the team-scoped feed currently omits actor names.
@@ -4689,7 +4689,7 @@ components:
       required: [event, actor_id, role_id, name_changed, permissions_changed, field, before, after, occurred_at]
       properties:
         event: { type: string, enum: [team_role_created, team_role_updated] }
-        actor_id: { $ref: '#/components/schemas/PublicEntityId' }
+        actor_id: { $ref: '#/components/schemas/NullablePublicEntityId' }
         role_id: { type: integer }
         name_changed: { type: boolean }
         permissions_changed: { type: boolean }
@@ -4703,8 +4703,8 @@ components:
       required: [event, actor_id, subject_user_id, role_id, assigned, occurred_at]
       properties:
         event: { type: string, const: team_role_assignment_changed }
-        actor_id: { $ref: '#/components/schemas/PublicEntityId' }
-        subject_user_id: { $ref: '#/components/schemas/PublicEntityId' }
+        actor_id: { $ref: '#/components/schemas/NullablePublicEntityId' }
+        subject_user_id: { $ref: '#/components/schemas/NullablePublicEntityId' }
         role_id: { type: integer }
         assigned: { type: boolean }
         occurred_at: { type: string, format: date-time }
@@ -4714,8 +4714,8 @@ components:
       required: [event, actor_id, subject_user_id, field, before, after, occurred_at]
       properties:
         event: { type: string, const: team_member_removed }
-        actor_id: { $ref: '#/components/schemas/PublicEntityId' }
-        subject_user_id: { $ref: '#/components/schemas/PublicEntityId' }
+        actor_id: { $ref: '#/components/schemas/NullablePublicEntityId' }
+        subject_user_id: { $ref: '#/components/schemas/NullablePublicEntityId' }
         field: { type: string, const: member }
         before: { type: boolean, const: true }
         after: { type: boolean, const: false }
@@ -4727,7 +4727,7 @@ components:
       properties:
         event: { type: string, const: team_invitation_issued }
         occurred_at: { type: string, format: date-time }
-        actor_id: { $ref: '#/components/schemas/PublicEntityId' }
+        actor_id: { $ref: '#/components/schemas/NullablePublicEntityId' }
         subject_user_id: { type: 'null' }
         issuer_scope: { type: string, enum: [instance, team] }
     TeamAuditDirectoryObserved:
@@ -4737,7 +4737,7 @@ components:
       properties:
         event: { type: string, const: team_directory_observed }
         occurred_at: { type: string, format: date-time }
-        actor_id: { $ref: '#/components/schemas/PublicEntityId' }
+        actor_id: { $ref: '#/components/schemas/NullablePublicEntityId' }
         subject_user_id: { type: 'null' }
     TeamAuditInvitationDeclined:
       type: object
@@ -4755,8 +4755,8 @@ components:
       properties:
         event: { type: string, enum: [team_invitation_accepted, team_member_added] }
         occurred_at: { type: string, format: date-time }
-        actor_id: { $ref: '#/components/schemas/PublicEntityId' }
-        subject_user_id: { $ref: '#/components/schemas/PublicEntityId' }
+        actor_id: { $ref: '#/components/schemas/NullablePublicEntityId' }
+        subject_user_id: { $ref: '#/components/schemas/NullablePublicEntityId' }
     PortalAuditTrailEntry:
       oneOf:
         - $ref: '#/components/schemas/PortalAuditWebPushChanged'
@@ -4804,8 +4804,8 @@ components:
       properties:
         event: {type: string, enum: [web_push_preference_changed]}
         occurred_at: {type: string, format: date-time}
-        actor_id: {type: string, format: uuid, pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'}
-        subject_user_id: {type: string, format: uuid, pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'}
+        actor_id: { $ref: '#/components/schemas/NullablePublicEntityId' }
+        subject_user_id: { $ref: '#/components/schemas/NullablePublicEntityId' }
         field: {type: string, enum: [web_push_enabled]}
         before: {type: boolean}
         after: {type: boolean}
@@ -4816,7 +4816,7 @@ components:
       properties:
         event: {type: string, enum: [portal_setting_changed]}
         occurred_at: {type: string, format: date-time}
-        actor_id: {type: string, format: uuid, pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'}
+        actor_id: { $ref: '#/components/schemas/NullablePublicEntityId' }
         subject_user_id: {type: 'null'}
         field: {type: string, enum: [role_definitions, role_assignments, team_direct_add, team_invitations]}
         before: {type: boolean}
@@ -4829,8 +4829,8 @@ components:
       properties:
         event: {type: string, enum: [console_user_created]}
         occurred_at: {type: string, format: date-time}
-        actor_id: {type: [string, 'null'], format: uuid, pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'}
-        subject_user_id: {type: string, format: uuid, pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'}
+        actor_id: { $ref: '#/components/schemas/NullablePublicEntityId' }
+        subject_user_id: { $ref: '#/components/schemas/NullablePublicEntityId' }
         first_admin: {type: boolean}
     PortalAuditConsoleUserTwoFactorReset:
       type: object
@@ -4839,8 +4839,8 @@ components:
       properties:
         event: {type: string, enum: [console_user_two_factor_reset]}
         occurred_at: {type: string, format: date-time}
-        actor_id: {type: string, format: uuid, pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'}
-        subject_user_id: {type: string, format: uuid, pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'}
+        actor_id: { $ref: '#/components/schemas/NullablePublicEntityId' }
+        subject_user_id: { $ref: '#/components/schemas/NullablePublicEntityId' }
     UserFactorRecoveryApproval:
       type: object
       additionalProperties: false
@@ -4867,8 +4867,8 @@ components:
       properties:
         event: { type: string, const: user_sign_in_factor_disabled }
         occurred_at: { type: string, format: date-time }
-        actor_id: { $ref: '#/components/schemas/PublicEntityId' }
-        subject_user_id: { $ref: '#/components/schemas/PublicEntityId' }
+        actor_id: { $ref: '#/components/schemas/NullablePublicEntityId' }
+        subject_user_id: { $ref: '#/components/schemas/NullablePublicEntityId' }
         factor: { type: string, enum: [passkeys, totp] }
         sessions_revoked: { type: integer, minimum: 0 }
         reason: { type: string, enum: [account_recovery, security, other] }
@@ -4880,8 +4880,8 @@ components:
       properties:
         event: { type: string, const: user_sessions_ended }
         occurred_at: { type: string, format: date-time }
-        actor_id: { $ref: '#/components/schemas/PublicEntityId' }
-        subject_user_id: { $ref: '#/components/schemas/PublicEntityId' }
+        actor_id: { $ref: '#/components/schemas/NullablePublicEntityId' }
+        subject_user_id: { $ref: '#/components/schemas/NullablePublicEntityId' }
         sessions_ended: { type: integer, minimum: 0 }
         reason: { type: string, maxLength: 500, description: Optional audit note included only for authorized session controllers. }
     PortalAuditUserEmailVerificationRequested:
@@ -4891,8 +4891,8 @@ components:
       properties:
         event: { type: string, const: user_email_verification_requested }
         occurred_at: { type: string, format: date-time }
-        actor_id: { $ref: '#/components/schemas/PublicEntityId' }
-        subject_user_id: { $ref: '#/components/schemas/PublicEntityId' }
+        actor_id: { $ref: '#/components/schemas/NullablePublicEntityId' }
+        subject_user_id: { $ref: '#/components/schemas/NullablePublicEntityId' }
     PortalAuditAccountTwoFactorDisabled:
       type: object
       additionalProperties: false
@@ -4900,8 +4900,8 @@ components:
       properties:
         event: {type: string, enum: [account_two_factor_disabled]}
         occurred_at: {type: string, format: date-time}
-        actor_id: {type: string, format: uuid, pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'}
-        subject_user_id: {type: string, format: uuid, pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'}
+        actor_id: { $ref: '#/components/schemas/NullablePublicEntityId' }
+        subject_user_id: { $ref: '#/components/schemas/NullablePublicEntityId' }
     PortalAuditAdminRoleGranted:
       type: object
       additionalProperties: false
@@ -4909,8 +4909,8 @@ components:
       properties:
         event: {type: string, enum: [admin_role_granted]}
         occurred_at: {type: string, format: date-time}
-        actor_id: {type: string, format: uuid, pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'}
-        subject_user_id: {type: string, format: uuid, pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'}
+        actor_id: { $ref: '#/components/schemas/NullablePublicEntityId' }
+        subject_user_id: { $ref: '#/components/schemas/NullablePublicEntityId' }
         field: {type: string, enum: [is_admin]}
         before: {type: boolean}
         after: {type: boolean}
@@ -4921,8 +4921,8 @@ components:
       properties:
         event: {type: string, enum: [portal_role_assignment_changed]}
         occurred_at: {type: string, format: date-time}
-        actor_id: {type: string, format: uuid, pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'}
-        subject_user_id: {type: string, format: uuid, pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'}
+        actor_id: { $ref: '#/components/schemas/NullablePublicEntityId' }
+        subject_user_id: { $ref: '#/components/schemas/NullablePublicEntityId' }
         role_id: {type: integer, minimum: 1}
         assigned: {type: boolean}
     PortalAuditRoleDefinitionCreated:
@@ -4932,7 +4932,7 @@ components:
       properties:
         event: {type: string, enum: [portal_role_definition_created]}
         occurred_at: {type: string, format: date-time}
-        actor_id: {type: string, format: uuid, pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'}
+        actor_id: { $ref: '#/components/schemas/NullablePublicEntityId' }
         role_id: {type: integer, minimum: 1}
         name_changed: {type: boolean}
         permissions_changed: {type: boolean}
@@ -4946,7 +4946,7 @@ components:
       properties:
         event: {type: string, enum: [portal_role_definition_updated]}
         occurred_at: {type: string, format: date-time}
-        actor_id: {type: string, format: uuid, pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'}
+        actor_id: { $ref: '#/components/schemas/NullablePublicEntityId' }
         role_id: {type: integer, minimum: 1}
         name_changed: {type: boolean}
         permissions_changed: {type: boolean}
@@ -4961,8 +4961,8 @@ components:
       properties:
         event: {type: string, enum: [user_status_changed]}
         occurred_at: {type: string, format: date-time}
-        actor_id: {type: string, format: uuid, pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'}
-        subject_user_id: {type: string, format: uuid, pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'}
+        actor_id: { $ref: '#/components/schemas/NullablePublicEntityId' }
+        subject_user_id: { $ref: '#/components/schemas/NullablePublicEntityId' }
         field: {type: string, enum: [is_disabled]}
         before: {type: boolean}
         after: {type: boolean}
@@ -4980,8 +4980,8 @@ components:
       properties:
         event: {type: string, enum: [member_invitation.issued, member_invitation.failed]}
         occurred_at: {type: string, format: date-time}
-        actor_id: {type: [string, 'null'], format: uuid, pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'}
-        subject_user_id: {type: string, format: uuid, pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'}
+        actor_id: { $ref: '#/components/schemas/NullablePublicEntityId' }
+        subject_user_id: { $ref: '#/components/schemas/NullablePublicEntityId' }
         channel: {type: string, enum: [email, link]}
     PortalAuditInvitationAccepted:
       description: An invitation acceptance has no acting operator.
@@ -4992,7 +4992,7 @@ components:
         event: {type: string, enum: [member_invitation.accepted]}
         occurred_at: {type: string, format: date-time}
         actor_id: {type: 'null'}
-        subject_user_id: {type: string, format: uuid, pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'}
+        subject_user_id: { $ref: '#/components/schemas/NullablePublicEntityId' }
         channel: {type: string, enum: [email, link]}
     PortalAuditAccessRequestSubmitted:
       description: The submitting actor is the same user as the subject.
@@ -5002,8 +5002,8 @@ components:
       properties:
         event: {type: string, enum: [portal_access_request.submitted]}
         occurred_at: {type: string, format: date-time}
-        actor_id: {type: string, format: uuid, pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'}
-        subject_user_id: {type: string, format: uuid, pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'}
+        actor_id: { $ref: '#/components/schemas/NullablePublicEntityId' }
+        subject_user_id: { $ref: '#/components/schemas/NullablePublicEntityId' }
         access_request_id: {type: integer, minimum: 1}
     PortalAuditAccessRequestResolved:
       description: If the actor was removed from a legacy record, actor_id is null.
@@ -5013,8 +5013,8 @@ components:
       properties:
         event: {type: string, enum: [portal_access_request.resolved]}
         occurred_at: {type: string, format: date-time}
-        actor_id: {type: [string, 'null'], format: uuid, pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'}
-        subject_user_id: {type: string, format: uuid, pattern: '^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'}
+        actor_id: { $ref: '#/components/schemas/NullablePublicEntityId' }
+        subject_user_id: { $ref: '#/components/schemas/NullablePublicEntityId' }
         access_request_id: {type: integer, minimum: 1}
     PortalActivityModule:
       type: string

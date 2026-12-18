@@ -91,7 +91,7 @@ function ScopedActivity({ accountId, locale, expireSession, teamId }: ActivityPa
               </thead>
               <tbody role="rowgroup" className="max-sm:block">{result.data.map((item, index) => {
                 const module = activityModule(item);
-                const actor = item.actor_name?.trim() || `${t.account} #${item.actor_id}`;
+                const actor = item.actor_name?.trim() || (item.actor_id === null ? t.unavailableAccount : `${t.account} #${item.actor_id}`);
                 return <tr key={index} role="row" className="border-t border-[var(--line)] align-top max-sm:grid max-sm:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] max-sm:gap-x-3 max-sm:gap-y-1 max-sm:py-3">
                   <th role="rowheader" scope="row" className="font-medium sm:px-2 sm:py-3">{t[item.event]}</th>
                   <td role="cell" className="max-sm:text-right sm:px-2 sm:py-3">{module ? t.modules[module] : t.noModule}</td>

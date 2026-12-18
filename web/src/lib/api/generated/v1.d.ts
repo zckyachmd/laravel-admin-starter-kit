@@ -2039,7 +2039,7 @@ export interface components {
         TeamAuditRoleDefinition: {
             /** @enum {string} */
             event: "team_role_created" | "team_role_updated";
-            actor_id: components["schemas"]["PublicEntityId"];
+            actor_id: components["schemas"]["NullablePublicEntityId"];
             role_id: number;
             name_changed: boolean;
             permissions_changed: boolean;
@@ -2053,8 +2053,8 @@ export interface components {
         TeamAuditRoleAssignment: {
             /** @constant */
             event: "team_role_assignment_changed";
-            actor_id: components["schemas"]["PublicEntityId"];
-            subject_user_id: components["schemas"]["PublicEntityId"];
+            actor_id: components["schemas"]["NullablePublicEntityId"];
+            subject_user_id: components["schemas"]["NullablePublicEntityId"];
             role_id: number;
             assigned: boolean;
             /** Format: date-time */
@@ -2063,8 +2063,8 @@ export interface components {
         TeamAuditMemberRemoved: {
             /** @constant */
             event: "team_member_removed";
-            actor_id: components["schemas"]["PublicEntityId"];
-            subject_user_id: components["schemas"]["PublicEntityId"];
+            actor_id: components["schemas"]["NullablePublicEntityId"];
+            subject_user_id: components["schemas"]["NullablePublicEntityId"];
             /** @constant */
             field: "member";
             /** @constant */
@@ -2079,7 +2079,7 @@ export interface components {
             event: "team_invitation_issued";
             /** Format: date-time */
             occurred_at: string;
-            actor_id: components["schemas"]["PublicEntityId"];
+            actor_id: components["schemas"]["NullablePublicEntityId"];
             subject_user_id: null;
             /** @enum {string} */
             issuer_scope: "instance" | "team";
@@ -2089,7 +2089,7 @@ export interface components {
             event: "team_directory_observed";
             /** Format: date-time */
             occurred_at: string;
-            actor_id: components["schemas"]["PublicEntityId"];
+            actor_id: components["schemas"]["NullablePublicEntityId"];
             subject_user_id: null;
         };
         TeamAuditInvitationDeclined: {
@@ -2105,8 +2105,8 @@ export interface components {
             event: "team_invitation_accepted" | "team_member_added";
             /** Format: date-time */
             occurred_at: string;
-            actor_id: components["schemas"]["PublicEntityId"];
-            subject_user_id: components["schemas"]["PublicEntityId"];
+            actor_id: components["schemas"]["NullablePublicEntityId"];
+            subject_user_id: components["schemas"]["NullablePublicEntityId"];
         };
         PortalAuditTrailEntry: components["schemas"]["PortalAuditWebPushChanged"] | components["schemas"]["PortalAuditPortalSettingChanged"] | components["schemas"]["PortalAuditConsoleUserCreated"] | components["schemas"]["PortalAuditConsoleUserTwoFactorReset"] | components["schemas"]["PortalAuditAccountTwoFactorDisabled"] | components["schemas"]["PortalAuditAdminRoleGranted"] | components["schemas"]["PortalAuditRoleAssignmentChanged"] | components["schemas"]["PortalAuditRoleDefinitionCreated"] | components["schemas"]["PortalAuditRoleDefinitionUpdated"] | components["schemas"]["PortalAuditUserEmailVerificationRequested"] | components["schemas"]["PortalAuditUserSignInFactorDisabled"] | components["schemas"]["PortalAuditUserSessionsEnded"] | components["schemas"]["PortalAuditUserStatusChanged"] | components["schemas"]["PortalAuditInvitationIssuedOrFailed"] | components["schemas"]["PortalAuditInvitationAccepted"] | components["schemas"]["PortalAuditAccessRequestSubmitted"] | components["schemas"]["PortalAuditAccessRequestResolved"];
         PortalAuditWebPushChanged: {
@@ -2117,10 +2117,8 @@ export interface components {
             event: "web_push_preference_changed";
             /** Format: date-time */
             occurred_at: string;
-            /** Format: uuid */
-            actor_id: string;
-            /** Format: uuid */
-            subject_user_id: string;
+            actor_id: components["schemas"]["NullablePublicEntityId"];
+            subject_user_id: components["schemas"]["NullablePublicEntityId"];
             /** @enum {string} */
             field: "web_push_enabled";
             before: boolean;
@@ -2134,8 +2132,7 @@ export interface components {
             event: "portal_setting_changed";
             /** Format: date-time */
             occurred_at: string;
-            /** Format: uuid */
-            actor_id: string;
+            actor_id: components["schemas"]["NullablePublicEntityId"];
             subject_user_id: null;
             /** @enum {string} */
             field: "role_definitions" | "role_assignments" | "team_direct_add" | "team_invitations";
@@ -2151,10 +2148,8 @@ export interface components {
             event: "console_user_created";
             /** Format: date-time */
             occurred_at: string;
-            /** Format: uuid */
-            actor_id: string | null;
-            /** Format: uuid */
-            subject_user_id: string;
+            actor_id: components["schemas"]["NullablePublicEntityId"];
+            subject_user_id: components["schemas"]["NullablePublicEntityId"];
             first_admin: boolean;
         };
         PortalAuditConsoleUserTwoFactorReset: {
@@ -2165,10 +2160,8 @@ export interface components {
             event: "console_user_two_factor_reset";
             /** Format: date-time */
             occurred_at: string;
-            /** Format: uuid */
-            actor_id: string;
-            /** Format: uuid */
-            subject_user_id: string;
+            actor_id: components["schemas"]["NullablePublicEntityId"];
+            subject_user_id: components["schemas"]["NullablePublicEntityId"];
         };
         UserFactorRecoveryApproval: {
             /** Format: uuid */
@@ -2197,8 +2190,8 @@ export interface components {
             event: "user_sign_in_factor_disabled";
             /** Format: date-time */
             occurred_at: string;
-            actor_id: components["schemas"]["PublicEntityId"];
-            subject_user_id: components["schemas"]["PublicEntityId"];
+            actor_id: components["schemas"]["NullablePublicEntityId"];
+            subject_user_id: components["schemas"]["NullablePublicEntityId"];
             /** @enum {string} */
             factor: "passkeys" | "totp";
             sessions_revoked: number;
@@ -2214,8 +2207,8 @@ export interface components {
             event: "user_sessions_ended";
             /** Format: date-time */
             occurred_at: string;
-            actor_id: components["schemas"]["PublicEntityId"];
-            subject_user_id: components["schemas"]["PublicEntityId"];
+            actor_id: components["schemas"]["NullablePublicEntityId"];
+            subject_user_id: components["schemas"]["NullablePublicEntityId"];
             sessions_ended: number;
             /** @description Optional audit note included only for authorized session controllers. */
             reason?: string;
@@ -2228,8 +2221,8 @@ export interface components {
             event: "user_email_verification_requested";
             /** Format: date-time */
             occurred_at: string;
-            actor_id: components["schemas"]["PublicEntityId"];
-            subject_user_id: components["schemas"]["PublicEntityId"];
+            actor_id: components["schemas"]["NullablePublicEntityId"];
+            subject_user_id: components["schemas"]["NullablePublicEntityId"];
         };
         PortalAuditAccountTwoFactorDisabled: {
             /**
@@ -2239,10 +2232,8 @@ export interface components {
             event: "account_two_factor_disabled";
             /** Format: date-time */
             occurred_at: string;
-            /** Format: uuid */
-            actor_id: string;
-            /** Format: uuid */
-            subject_user_id: string;
+            actor_id: components["schemas"]["NullablePublicEntityId"];
+            subject_user_id: components["schemas"]["NullablePublicEntityId"];
         };
         PortalAuditAdminRoleGranted: {
             /**
@@ -2252,10 +2243,8 @@ export interface components {
             event: "admin_role_granted";
             /** Format: date-time */
             occurred_at: string;
-            /** Format: uuid */
-            actor_id: string;
-            /** Format: uuid */
-            subject_user_id: string;
+            actor_id: components["schemas"]["NullablePublicEntityId"];
+            subject_user_id: components["schemas"]["NullablePublicEntityId"];
             /** @enum {string} */
             field: "is_admin";
             before: boolean;
@@ -2269,10 +2258,8 @@ export interface components {
             event: "portal_role_assignment_changed";
             /** Format: date-time */
             occurred_at: string;
-            /** Format: uuid */
-            actor_id: string;
-            /** Format: uuid */
-            subject_user_id: string;
+            actor_id: components["schemas"]["NullablePublicEntityId"];
+            subject_user_id: components["schemas"]["NullablePublicEntityId"];
             role_id: number;
             assigned: boolean;
         };
@@ -2284,8 +2271,7 @@ export interface components {
             event: "portal_role_definition_created";
             /** Format: date-time */
             occurred_at: string;
-            /** Format: uuid */
-            actor_id: string;
+            actor_id: components["schemas"]["NullablePublicEntityId"];
             role_id: number;
             name_changed: boolean;
             permissions_changed: boolean;
@@ -2302,8 +2288,7 @@ export interface components {
             event: "portal_role_definition_updated";
             /** Format: date-time */
             occurred_at: string;
-            /** Format: uuid */
-            actor_id: string;
+            actor_id: components["schemas"]["NullablePublicEntityId"];
             role_id: number;
             name_changed: boolean;
             permissions_changed: boolean;
@@ -2321,10 +2306,8 @@ export interface components {
             event: "user_status_changed";
             /** Format: date-time */
             occurred_at: string;
-            /** Format: uuid */
-            actor_id: string;
-            /** Format: uuid */
-            subject_user_id: string;
+            actor_id: components["schemas"]["NullablePublicEntityId"];
+            subject_user_id: components["schemas"]["NullablePublicEntityId"];
             /** @enum {string} */
             field: "is_disabled";
             before: boolean;
@@ -2343,10 +2326,8 @@ export interface components {
             event: "member_invitation.issued" | "member_invitation.failed";
             /** Format: date-time */
             occurred_at: string;
-            /** Format: uuid */
-            actor_id: string | null;
-            /** Format: uuid */
-            subject_user_id: string;
+            actor_id: components["schemas"]["NullablePublicEntityId"];
+            subject_user_id: components["schemas"]["NullablePublicEntityId"];
             /** @enum {string} */
             channel?: "email" | "link";
         };
@@ -2360,8 +2341,7 @@ export interface components {
             /** Format: date-time */
             occurred_at: string;
             actor_id: null;
-            /** Format: uuid */
-            subject_user_id: string;
+            subject_user_id: components["schemas"]["NullablePublicEntityId"];
             /** @enum {string} */
             channel?: "email" | "link";
         };
@@ -2374,10 +2354,8 @@ export interface components {
             event: "portal_access_request.submitted";
             /** Format: date-time */
             occurred_at: string;
-            /** Format: uuid */
-            actor_id: string;
-            /** Format: uuid */
-            subject_user_id: string;
+            actor_id: components["schemas"]["NullablePublicEntityId"];
+            subject_user_id: components["schemas"]["NullablePublicEntityId"];
             access_request_id: number;
         };
         /** @description If the actor was removed from a legacy record, actor_id is null. */
@@ -2389,10 +2367,8 @@ export interface components {
             event: "portal_access_request.resolved";
             /** Format: date-time */
             occurred_at: string;
-            /** Format: uuid */
-            actor_id: string | null;
-            /** Format: uuid */
-            subject_user_id: string;
+            actor_id: components["schemas"]["NullablePublicEntityId"];
+            subject_user_id: components["schemas"]["NullablePublicEntityId"];
             access_request_id: number;
         };
         /** @enum {string} */
@@ -7659,7 +7635,7 @@ export interface operations {
                         /** @description Returned only when has_more is true. */
                         next_cursor?: string;
                         data: {
-                            actor_id: components["schemas"]["PublicEntityId"];
+                            actor_id: components["schemas"]["NullablePublicEntityId"];
                             /** @description Current display name for an enabled actor, only returned when the reader also has users.read. */
                             actor_name?: string;
                             /** @enum {string} */
@@ -9474,7 +9450,7 @@ export interface operations {
                         /** @description Returned only when has_more is true. */
                         next_cursor?: string;
                         data: {
-                            actor_id: components["schemas"]["PublicEntityId"];
+                            actor_id: components["schemas"]["NullablePublicEntityId"];
                             /** @description Reserved optional field; the team-scoped feed currently omits actor names. */
                             actor_name?: string;
                             /** @enum {string} */
