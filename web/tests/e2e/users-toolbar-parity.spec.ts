@@ -235,8 +235,11 @@ for (const [width, touch] of [[1440, false], [768, false], [768, true], [390, tr
       await expect(clearSearch).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
       expect((await clearSearch.boundingBox())!).toMatchObject({ width: 44, height: 44 });
       await search.focus();
+      await expect(searchSurface).toHaveCSS('outline-style', 'solid');
       await page.keyboard.press('Tab');
       await expect(clearSearch).toBeFocused();
+      await expect(clearSearch).toHaveCSS('outline-style', 'solid');
+      await expect(searchSurface).toHaveCSS('outline-style', 'none');
       const clearBox = (await clearSearch.boundingBox())!;
       await page.mouse.move(clearBox.x + clearBox.width / 2, clearBox.y + clearBox.height / 2);
       await page.mouse.down();
