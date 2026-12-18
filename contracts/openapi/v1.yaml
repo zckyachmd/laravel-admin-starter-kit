@@ -2,6 +2,11 @@ openapi: 3.1.0
 info:
   title: Laravel Portal Starter Kit
   version: 1.0.0
+  description: |
+    Laravel-generated /api/v1 responses carry a trusted X-Request-ID. This does
+    not apply to errors generated outside the application, for example by an ingress.
+    Standard errors carry a localized message; validation errors also include an
+    errors object keyed by field. Operation-specific response schemas take precedence.
 tags:
   - name: System
     description: Public health, instance diagnostics, and client-error reporting.
@@ -215,6 +220,8 @@ paths:
       responses:
         '200':
           description: Application HTTP process is responding
+          headers:
+            X-Request-ID: { $ref: '#/components/headers/ApiRequestId' }
           content:
             application/json:
               schema:
@@ -1191,6 +1198,8 @@ paths:
       responses:
         '200':
           description: Current enabled admin identity with Cache-Control private, no-store
+          headers:
+            X-Request-ID: { $ref: '#/components/headers/ApiRequestId' }
           content:
             application/json:
               schema:
@@ -1255,6 +1264,8 @@ paths:
                         $ref: '#/components/schemas/StoredAccountPreferences'
         '401':
           description: No authenticated session. A valid pending authenticator challenge in this browser may be reported without account details.
+          headers:
+            X-Request-ID: { $ref: '#/components/headers/ApiRequestId' }
           content:
             application/json:
               schema:
@@ -1266,6 +1277,8 @@ paths:
                   recovery_code_available: { type: boolean }
         '403':
           description: Account disabled, admin access denied, or browser request from another origin. Only an authenticated account denied workspace access receives its own id for account-bound sign-out.
+          headers:
+            X-Request-ID: { $ref: '#/components/headers/ApiRequestId' }
           content:
             application/json:
               schema:
@@ -2838,6 +2851,8 @@ paths:
       responses:
         '200':
           description: Matching accounts, with Cache-Control private, no-store
+          headers:
+            X-Request-ID: { $ref: '#/components/headers/ApiRequestId' }
           content:
             application/json:
               schema:
@@ -2890,12 +2905,32 @@ paths:
                         description: Present for an opted-in full Admin in a reconciled scope.
         '401':
           description: No valid authenticated session
+          headers:
+            X-Request-ID: { $ref: '#/components/headers/ApiRequestId' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
         '403':
           description: Admin access denied or request from another origin
+          headers:
+            X-Request-ID: { $ref: '#/components/headers/ApiRequestId' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
         '404':
           description: Selected team is not available to the caller
+          headers:
+            X-Request-ID: { $ref: '#/components/headers/ApiRequestId' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
         '422':
           description: Invalid filter or page parameters
+          headers:
+            X-Request-ID: { $ref: '#/components/headers/ApiRequestId' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiValidationError' }
   /api/v1/users/presence/broadcast-auth:
     post:
       operationId: authorizeDirectoryPresenceBroadcast
@@ -2968,18 +3003,69 @@ paths:
       responses:
         '202':
           description: Export request accepted
+          headers:
+            X-Request-ID: { $ref: '#/components/headers/ApiRequestId' }
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/UserDirectoryExportResponse'
-        '401': { description: No valid authenticated session }
-        '403': { description: Export permission required }
-        '404': { description: Selected team is unavailable }
-        '409': { description: The authenticated account changed }
-        '419': { description: CSRF token missing or expired }
-        '422': { description: Invalid export filters or columns }
-        '429': { description: Export request limit reached }
-        '503': { description: Private storage or database queue is not configured }
+        '401':
+          description: No valid authenticated session
+          headers:
+            X-Request-ID: { $ref: '#/components/headers/ApiRequestId' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '403':
+          description: Export permission required
+          headers:
+            X-Request-ID: { $ref: '#/components/headers/ApiRequestId' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '404':
+          description: Selected team is unavailable
+          headers:
+            X-Request-ID: { $ref: '#/components/headers/ApiRequestId' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '409':
+          description: The authenticated account changed
+          headers:
+            X-Request-ID: { $ref: '#/components/headers/ApiRequestId' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '419':
+          description: CSRF token missing or expired
+          headers:
+            X-Request-ID: { $ref: '#/components/headers/ApiRequestId' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '422':
+          description: Invalid export filters or columns
+          headers:
+            X-Request-ID: { $ref: '#/components/headers/ApiRequestId' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiValidationError' }
+        '429':
+          description: Export request limit reached
+          headers:
+            X-Request-ID: { $ref: '#/components/headers/ApiRequestId' }
+            Retry-After: { $ref: '#/components/headers/ApiRetryAfter' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '503':
+          description: Private storage or database queue is not configured
+          headers:
+            X-Request-ID: { $ref: '#/components/headers/ApiRequestId' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
   /api/v1/users/exports/{export}:
     parameters:
       - name: export
@@ -2993,14 +3079,40 @@ paths:
       responses:
         '200':
           description: Owned export status
+          headers:
+            X-Request-ID: { $ref: '#/components/headers/ApiRequestId' }
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/UserDirectoryExportResponse'
-        '401': { description: No valid authenticated session }
-        '403': { description: Export permission required }
-        '404': { description: Export or selected team not available to caller }
-        '410': { description: Export expired }
+        '401':
+          description: No valid authenticated session
+          headers:
+            X-Request-ID: { $ref: '#/components/headers/ApiRequestId' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '403':
+          description: Export permission required
+          headers:
+            X-Request-ID: { $ref: '#/components/headers/ApiRequestId' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '404':
+          description: Export or selected team not available to caller
+          headers:
+            X-Request-ID: { $ref: '#/components/headers/ApiRequestId' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '410':
+          description: Export expired
+          headers:
+            X-Request-ID: { $ref: '#/components/headers/ApiRequestId' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
   /api/v1/users/exports/{export}/download:
     parameters:
       - name: export
@@ -3016,6 +3128,7 @@ paths:
         '200':
           description: Private user directory export
           headers:
+            X-Request-ID: { $ref: '#/components/headers/ApiRequestId' }
             Cache-Control:
               schema: { type: string, example: 'private, no-store' }
             Content-Disposition:
@@ -3025,12 +3138,48 @@ paths:
               schema: { type: string, format: binary }
             application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
               schema: { type: string, format: binary }
-        '401': { description: No valid authenticated session }
-        '403': { description: Export permission required }
-        '404': { description: Export or selected team not available to caller }
-        '409': { description: Export is not ready }
-        '410': { description: Export expired or file unavailable }
-        '503': { description: Private storage is not configured }
+        '401':
+          description: No valid authenticated session
+          headers:
+            X-Request-ID: { $ref: '#/components/headers/ApiRequestId' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '403':
+          description: Export permission required
+          headers:
+            X-Request-ID: { $ref: '#/components/headers/ApiRequestId' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '404':
+          description: Export or selected team not available to caller
+          headers:
+            X-Request-ID: { $ref: '#/components/headers/ApiRequestId' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '409':
+          description: Export is not ready
+          headers:
+            X-Request-ID: { $ref: '#/components/headers/ApiRequestId' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '410':
+          description: Export expired or file unavailable
+          headers:
+            X-Request-ID: { $ref: '#/components/headers/ApiRequestId' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
+        '503':
+          description: Private storage is not configured
+          headers:
+            X-Request-ID: { $ref: '#/components/headers/ApiRequestId' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
   /api/v1/users/{user}/history:
     get:
       operationId: listPortalUserHistory
@@ -3539,6 +3688,8 @@ paths:
       responses:
         '200':
           description: Saved account state; an already applied state is a no-op
+          headers:
+            X-Request-ID: { $ref: '#/components/headers/ApiRequestId' }
           content:
             application/json:
               schema:
@@ -3565,20 +3716,61 @@ paths:
                       status_revision: { type: integer, minimum: 0, maximum: 9007199254740991 }
         '401':
           description: No valid authenticated session
+          headers:
+            X-Request-ID: { $ref: '#/components/headers/ApiRequestId' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
         '403':
           description: Admin access denied or request from another origin
+          headers:
+            X-Request-ID: { $ref: '#/components/headers/ApiRequestId' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
         '404':
           description: Account not found
+          headers:
+            X-Request-ID: { $ref: '#/components/headers/ApiRequestId' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
         '409':
           description: Protected account, stale status revision, or missing or mismatched expected account
+          headers:
+            X-Request-ID: { $ref: '#/components/headers/ApiRequestId' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
         '419':
           description: Missing, invalid, or expired CSRF token
+          headers:
+            X-Request-ID: { $ref: '#/components/headers/ApiRequestId' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
         '422':
           description: Invalid requested status
+          headers:
+            X-Request-ID: { $ref: '#/components/headers/ApiRequestId' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiValidationError' }
         '429':
           description: Too many updates
+          headers:
+            X-Request-ID: { $ref: '#/components/headers/ApiRequestId' }
+            Retry-After: { $ref: '#/components/headers/ApiRetryAfter' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
         '503':
           description: Changing status requires database sessions on the application connection
+          headers:
+            X-Request-ID: { $ref: '#/components/headers/ApiRequestId' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiError' }
   /api/v1/teams/{team}/notifications:
     get:
       operationId: listTeamNotifications
@@ -4237,6 +4429,13 @@ paths:
         '422': { description: Invalid request }
 
 components:
+  headers:
+    ApiRetryAfter:
+      description: Seconds until a rate-limited request can be tried again, when a wait time is supplied.
+      schema: { type: integer, minimum: 1 }
+    ApiRequestId:
+      description: Server-issued correlation identifier for support and request logs. Do not supply it as an authorization token.
+      schema: { type: string, pattern: '^[a-f0-9]{32}$' }
   parameters:
     TeamMemberId:
       in: path
@@ -4333,6 +4532,23 @@ components:
           schema:
             $ref: '#/components/schemas/WritePortalRoleDefinition'
   schemas:
+    ApiError:
+      description: Standard Laravel error; message is for display, not branching.
+      type: object
+      required: [message]
+      properties:
+        message: { type: string }
+    ApiValidationError:
+      description: Laravel field validation failure. Keys may use dotted field paths.
+      type: object
+      required: [message, errors]
+      properties:
+        message: { type: string }
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items: { type: string }
     UserDirectoryAccount:
       type: object
       required: [id, name, email, is_admin, is_disabled, platform_role]

@@ -121,7 +121,9 @@ class UserDirectoryTest extends TestCase
         $this->getJson(self::PATH.'?role=user')->assertOk()->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.id', $member->id);
         $this->getJson(self::PATH.'?role=app-admin')->assertOk()->assertJsonCount(0, 'data');
-        $this->getJson(self::PATH.'?role=team-admin')->assertUnprocessable()->assertJsonValidationErrors('role');
+        $invalid = $this->getJson(self::PATH.'?role=team-admin')->assertUnprocessable()
+            ->assertJsonStructure(['message', 'errors' => ['role']])->assertJsonValidationErrors('role');
+        $this->assertMatchesRegularExpression('/^[a-f0-9]{32}$/', (string) $invalid->headers->get('X-Request-ID'));
     }
 
     public function test_column_sorting_uses_status_rank_null_last_and_deterministic_ties(): void

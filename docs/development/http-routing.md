@@ -51,6 +51,16 @@ still require an authenticated, enabled admin; the internal route name group
 `api.v1.portal.*` is not a URL prefix. Old `/api/v1/admin/*` URLs are not aliases.
 Update OpenAPI and rebuild the frontend together when changing the API.
 
+For Laravel JSON errors, document the common `ApiError` (a display message)
+or `ApiValidationError` (message and field-keyed string lists) unless the
+operation returns a specific shape. Clients branch on status and documented
+fields rather than localized messages. Keep response bodies absent for 204,
+leave download streams unwrapped, and retain the minimal authenticated
+access-denied session response used for safe sign-out.
+
+Use the shared `ApiRequestId` header on documented responses for Laravel API
+paths; an error generated before the request reaches Laravel may not carry it.
+
 Portal pages live at `/login`, `/dashboard`, `/users`, `/activity`
 and `/diagnostics` by default. The root URL temporarily redirects to
 sign-in. Unknown document routes do not fall back to the Portal. Future public

@@ -38,10 +38,13 @@ final class AsyncUserExportTest extends TestCase
 
     private function queue(User $actor, array $filter): string
     {
-        return $this->actingAs($actor, 'web')
+        $response = $this->actingAs($actor, 'web')
             ->withSession(['_token' => 'export-fixture-csrf'])
             ->postJson(self::PATH, $filter, $this->headers($actor))
-            ->assertAccepted()->assertJsonPath('data.status', 'queued')->json('data.id');
+            ->assertAccepted()->assertJsonPath('data.status', 'queued');
+        $this->assertMatchesRegularExpression('/^[a-f0-9]{32}$/', (string) $response->headers->get('X-Request-ID'));
+
+        return $response->json('data.id');
     }
 
     public function test_request_is_durable_and_idempotent_before_one_private_ready_notification(): void
