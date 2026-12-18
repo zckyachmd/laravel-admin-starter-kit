@@ -16,7 +16,9 @@ export const teamActivityCopy = {
     teams: 'Teams', roles: 'Roles', accessRequests: 'Access requests', unknown: 'Not recorded',
     target: 'Affected member', page: 'Page', closeDetails: 'Close activity details', close: 'Close',
     changes: 'Changes', before: 'Before', after: 'After', member: 'Membership', assigned: 'Role assignment',
-    is_disabled: 'Account status', active: 'Active', disabled: 'Disabled', yes: 'Yes', no: 'No',
+    is_disabled: 'Account status', active: 'Active', disabled: 'Disabled',
+    inTeam: 'Member', outsideTeam: 'Not a member', roleAssigned: 'Assigned', roleUnassigned: 'Not assigned',
+    previousOwner: 'Previous owner', newOwner: 'New owner',
     events: {
       team_ownership_transferred: 'Accepted ownership',
       team_member_added: 'Added a team member', team_member_removed: 'Removed a team member',
@@ -31,7 +33,9 @@ export const teamActivityCopy = {
     teams: 'Tim', roles: 'Peran', accessRequests: 'Permintaan akses', unknown: 'Tidak tercatat',
     target: 'Anggota terkait', page: 'Halaman', closeDetails: 'Tutup detail aktivitas', close: 'Tutup',
     changes: 'Perubahan', before: 'Sebelum', after: 'Sesudah', member: 'Keanggotaan', assigned: 'Penetapan peran',
-    is_disabled: 'Status akun', active: 'Aktif', disabled: 'Nonaktif', yes: 'Ya', no: 'Tidak',
+    is_disabled: 'Status akun', active: 'Aktif', disabled: 'Nonaktif',
+    inTeam: 'Anggota', outsideTeam: 'Bukan anggota', roleAssigned: 'Ditetapkan', roleUnassigned: 'Tidak ditetapkan',
+    previousOwner: 'Pemilik sebelumnya', newOwner: 'Pemilik baru',
     events: {
       team_ownership_transferred: 'Menerima kepemilikan',
       team_member_added: 'Menambahkan anggota tim', team_member_removed: 'Menghapus anggota tim',
@@ -64,8 +68,13 @@ export function TeamActivityList({ items, locale }: { items: readonly TeamActivi
     const base = router.basepath === '/' ? '' : router.basepath;
     return base + paths[module as keyof typeof paths];
   };
-  const changeValue = (field: NonNullable<TeamActivityRow['changes']>[number]['field'], value: boolean) => field === 'is_disabled'
-    ? value ? t.disabled : t.active : value ? t.yes : t.no;
+  const changeValue = (field: NonNullable<TeamActivityRow['changes']>[number]['field'], value: boolean) => {
+    switch (field) {
+      case 'is_disabled': return value ? t.disabled : t.active;
+      case 'member': return value ? t.inTeam : t.outsideTeam;
+      case 'assigned': return value ? t.roleAssigned : t.roleUnassigned;
+    }
+  };
   return <>
     <ol className="status-history-list mt-3">
       {items.map((item, index) => {
@@ -87,10 +96,10 @@ export function TeamActivityList({ items, locale }: { items: readonly TeamActivi
       title={text(current)} context={moduleLabel(current.module)} closeLabel={t.close} detailsLabel={t.closeDetails}
       facts={[
         { label: common.time, value: <time dateTime={current.occurred_at}>{detailed.format(new Date(current.occurred_at))}</time> },
-        { label: common.actor, value: current.actor_name ?? t.unknown },
+        { label: current.event === 'team_ownership_transferred' ? t.newOwner : common.actor, value: current.actor_name ?? t.unknown },
         { label: common.module, value: moduleLabel(current.module) },
         ...(path(current.module) ? [{ label: t.page, value: <code>{path(current.module)}</code> }] : []),
-        ...(current.subject_name ? [{ label: t.target, value: current.subject_name }] : []),
+        ...(current.subject_name ? [{ label: current.event === 'team_ownership_transferred' ? t.previousOwner : t.target, value: current.subject_name }] : []),
       ]}>
       <HistoryEventChanges label={t.changes} beforeLabel={t.before} afterLabel={t.after}
         changes={(current.changes ?? []).map(({ field, before, after }) => ({
