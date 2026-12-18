@@ -1,0 +1,24 @@
+.users-panel > .users-table-empty {
+  display: grid;
+  gap: .7rem;
+  padding: clamp(1.1rem, 4cqi, 1.8rem) 1rem;
+  min-inline-size: 0;
+}
+
+.users-empty-mark {
+  display: grid;
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  color: var(--muted);
+  background: var(--canvas);
+  border: 1px solid var(--line);
+  border-radius: var(--users-radius-surface);
+}
+
+.users-empty-message { display: grid; gap: .24rem; }
+.users-empty-message h2,
+.users-empty-message p { margin: 0; overflow-wrap: anywhere; }
+.users-empty-message h2 { color: var(--text); font-size: 1rem; font-weight: 700; }
+.users-empty-message p { max-inline-size: 38ch; color: var(--muted); font-size: .875rem; line-height: 1.5; }
+.users-panel > .users-table-empty > button { min-block-size: 44px; max-inline-size: 100%; white-space: normal; }

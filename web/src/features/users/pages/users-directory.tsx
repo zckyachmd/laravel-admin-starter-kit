@@ -124,6 +124,13 @@ export function UsersDirectory({ accountId, locale, expireSession, presenceTrans
     event.preventDefault();
     if (!composing) applySearch(nextQuery);
   }
+  function resetEmptyResults() {
+    filterControls.current?.cancelDraft();
+    setInput({ q: undefined, text: '' });
+    searchInput.current?.focus({ preventScroll: true });
+    navigate({ q: undefined, team_id: undefined, status: undefined, page: 1 });
+  }
+
   function reload() {
     directory.reload();
   }
@@ -197,7 +204,7 @@ export function UsersDirectory({ accountId, locale, expireSession, presenceTrans
             label: t.pages, range: ui.range, pageSize: ui.rowsPerPage, previous: t.previous, next: t.next, first: labels.first, last: labels.last,
             jump: labels.jump, count: (value) => labels.of + ' ' + value,
           } }}
-        setQuery={navigate} changeNameSort={changeNameSort} reload={reload} statusChanged={directory.statusChanged} getPresence={(id) => directory.presence.get(id)} restoreDirectoryFocus={() => panel.current?.focus({ preventScroll: true })} />
+        setQuery={navigate} resetEmptyResults={resetEmptyResults} changeNameSort={changeNameSort} reload={reload} statusChanged={directory.statusChanged} getPresence={(id) => directory.presence.get(id)} restoreDirectoryFocus={() => panel.current?.focus({ preventScroll: true })} />
     </section>
   </div>{drawer && <UserDirectoryPresenceContext value={directory.presence}>{drawer}</UserDirectoryPresenceContext>}</>;
 }

@@ -18,6 +18,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { usePortalSearchParams } from '@/lib/portal-routing';
 import { userDetailLink, userRolesLink, userTeamsLink, type UserDetailTarget } from '../lib/user-detail-links';
 import { DirectoryNameSort } from './directory-table-controls';
+import { DirectoryEmpty } from './directory-empty';
 import { isOptionalDirectoryColumn, type HiddenDirectoryColumns } from '../lib/directory-columns';
 import { ChangeUserStatus, canChangeUserStatus } from './change-user-status';
 import { AccountStatus, UserDetails, UserIdentity, UserSecurity, roleLabel, type DirectoryPresence } from './user-summary';
@@ -26,9 +27,9 @@ type TableControls = { mode: 'cursor' } & Omit<ComponentProps<typeof DataTableVi
   | { mode: 'page'; pageSize: TablePageSize; changePageSize: (size: TablePageSize) => void; copy: TablePagerCopy; loading: string };
 type Result = UsersPage | 'failed' | 'forbidden' | 'missing' | undefined;
 
-export function DirectoryResults({ hiddenColumns, accountId, canManageRoles, canOpenTeams, locale, query, result, coolingDown, expireSession, setQuery, changeNameSort, table, reload, statusChanged, pendingPage, getPresence, restoreDirectoryFocus }: {
+export function DirectoryResults({ hiddenColumns, accountId, canManageRoles, canOpenTeams, locale, query, result, coolingDown, expireSession, setQuery, changeNameSort, table, reload, statusChanged, pendingPage, getPresence, restoreDirectoryFocus, resetEmptyResults }: {
   hiddenColumns: HiddenDirectoryColumns; accountId: number; canManageRoles: boolean; canOpenTeams: boolean; locale: Locale; query: UsersQuery; result: Result; coolingDown: boolean; expireSession: () => void; setQuery: (query: UsersQuery) => void;
-  changeNameSort: (descending: boolean) => void; table: TableControls; reload: () => void; statusChanged: (userId: number) => void; pendingPage: boolean; getPresence?: DirectoryPresence; restoreDirectoryFocus: () => void;
+  changeNameSort: (descending: boolean) => void; table: TableControls; reload: () => void; statusChanged: (userId: number) => void; pendingPage: boolean; getPresence?: DirectoryPresence; restoreDirectoryFocus: () => void; resetEmptyResults: () => void;
 }) {
   const copy = usersDirectoryCopy[locale];
   const ui = directoryUi[locale];
@@ -69,10 +70,16 @@ export function DirectoryResults({ hiddenColumns, accountId, canManageRoles, can
       {result === 'missing' ? ui.clear : coolingDown ? directoryPagingCopy[locale].waitToRetry : copy.retry}
     </Button>}
   </div>;
-  if (!result.data.length) return <div className="users-table-feedback users-table-empty">
-    <p role="status">{copy.empty}</p>
-    {(query.q || query.status || query.team_id) && <Button variant="secondary" onClick={() => setQuery({ q: undefined, team_id: undefined, status: undefined, page: 1 })}>{ui.clear}</Button>}
-  </div>;
+  if (!result.data.length) {
+    if (result.meta.total > 0 && (query.page ?? 1) > 1) {
+      return <DirectoryEmpty locale={locale} state="page" recover={() => {
+        restoreDirectoryFocus();
+        setQuery({ page: 1 });
+      }} />;
+    }
+    const filtered = Boolean(query.q || query.status || query.team_id);
+    return <DirectoryEmpty locale={locale} state={filtered ? 'filtered' : 'directory'} recover={filtered ? resetEmptyResults : undefined} />;
+  }
 
   const number = new Intl.NumberFormat(locale);
   const current = result.meta.current_page;
