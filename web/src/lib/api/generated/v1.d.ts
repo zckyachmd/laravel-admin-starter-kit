@@ -1260,7 +1260,7 @@ export interface paths {
         };
         /**
          * List application accounts for an enabled administrator
-         * @description Application accounts ordered by the selected name direction, then ascending ID. Summary counts precede all filters. Team names are limited to visible teams. Security indicators are boolean and only returned to accounts with the existing status management permission.
+         * @description Application accounts ordered by the selected column direction, then ascending ID. Status ascending is active, disabled, then setup required. Missing timestamps sort last in both directions. Summary counts precede all filters. Team names are limited to visible teams. Security indicators are boolean and only returned to accounts with the existing status management permission.
          */
         get: operations["listPortalUsers"];
         put?: never;
@@ -7765,7 +7765,7 @@ export interface operations {
                 role?: "super-admin" | "app-admin" | "admin" | "user";
                 /** @description Filter accounts by an active team the caller is authorized to see; does not switch data scope. */
                 team_id?: number;
-                sort?: "name_asc" | "name_desc";
+                sort?: "name_asc" | "name_desc" | "status_asc" | "status_desc" | "last_login_at_asc" | "last_login_at_desc" | "created_at_asc" | "created_at_desc";
                 /** @description Cursor mode seeks through the same filtered account directory. Omission keeps numbered pagination. */
                 pagination?: "page" | "cursor";
                 /** @description Opaque continuation for cursor mode only. Reset it when the filters, authorization context, or page size change. */
@@ -7954,7 +7954,7 @@ export interface operations {
                     role?: "super-admin" | "app-admin" | "admin" | "user";
                     team_id?: number;
                     /** @enum {string} */
-                    sort?: "name_asc" | "name_desc";
+                    sort?: "name_asc" | "name_desc" | "status_asc" | "status_desc" | "last_login_at_asc" | "last_login_at_desc" | "created_at_asc" | "created_at_desc";
                     /**
                      * @default csv
                      * @enum {string}
