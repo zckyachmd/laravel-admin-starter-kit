@@ -82,6 +82,13 @@ fi
         $settings = config()->all();
         $settings["auth"]["access"]["role_definitions_allowed"] = true;
         $settings["auth"]["access"]["role_assignments_allowed"] = true;
+        if (getenv("CROSS_APP_DIRECTORY_EXPORT") === "true") {
+            // Creation queues database jobs only; this fixture worker consumes notifications, not exports.
+            $settings["filesystems"]["disks"]["s3"] = [
+                "driver" => "s3", "bucket" => "fixture-not-for-upload", "key" => "fixture-only",
+                "secret" => "fixture-only", "region" => "us-east-1", "endpoint" => "http://127.0.0.1:1",
+            ];
+        }
         exit(file_put_contents($app->getCachedConfigPath(), "<?php return ".var_export($settings, true).";") === false ? 1 : 0);
     '
     chmod 400 "$APP_CONFIG_CACHE"
