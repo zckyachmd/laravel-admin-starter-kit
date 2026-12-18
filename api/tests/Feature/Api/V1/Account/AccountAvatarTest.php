@@ -53,9 +53,9 @@ final class AccountAvatarTest extends TestCase
         $this->assertStringNotContainsString('SOURCE-ONLY-TRAILER', $bytes);
         $this->get('/storage/'.$key.'.png')->assertForbidden();
         $this->get('/storage/account-avatars/'.$key.'.png')->assertForbidden();
-        $this->actingAs($other, 'web')->getJson(self::PATH.'?user_id='.$owner->id)->assertNotFound();
-        $this->post(self::PATH, ['avatar' => $this->image()], ['X-Expected-Account' => (string) $owner->id])->assertConflict();
-        $this->deleteJson(self::PATH, [], ['X-Expected-Account' => (string) $owner->id])->assertConflict();
+        $this->actingAs($other, 'web')->getJson(self::PATH.'?user_id='.$owner->public_id)->assertNotFound();
+        $this->post(self::PATH, ['avatar' => $this->image()], ['X-Expected-Account' => $owner->public_id])->assertConflict();
+        $this->deleteJson(self::PATH, [], ['X-Expected-Account' => $owner->public_id])->assertConflict();
         $disk->assertExists('account-avatars/'.$key.'.png');
     }
 

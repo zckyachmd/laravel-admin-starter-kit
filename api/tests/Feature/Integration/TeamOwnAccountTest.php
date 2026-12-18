@@ -21,7 +21,7 @@ final class TeamOwnAccountTest extends TestCase
     {
         [$actor, $design, $support, $admin] = $this->fixtures();
         $this->actingAs($actor)->withSession(['active_team_id' => $support]);
-        $this->getJson('/api/v1/account/preferences', ['X-Expected-Account' => (string) $actor->id])->assertOk();
+        $this->getJson('/api/v1/account/preferences', ['X-Expected-Account' => $actor->public_id])->assertOk();
         $this->getJson('/api/v1/account/sessions')->assertOk();
         $this->getJson('/api/v1/auth/session', ['Prefer' => 'include-account-preferences'])
             ->assertOk()->assertJsonPath('meta.account_preferences.locale', 'en');
@@ -38,15 +38,15 @@ final class TeamOwnAccountTest extends TestCase
         $this->postJson('/api/v1/push/subscriptions', [
             'endpoint' => $endpoint,
             'expirationTime' => null,
-            'user_id' => $admin->id,
+            'user_id' => $admin->public_id,
             'keys' => ['p256dh' => VAPID::createVapidKeys()['publicKey'], 'auth' => rtrim(strtr(base64_encode(random_bytes(16)), '+/', '-_'), '=')],
-        ], ['X-Expected-Account' => (string) $actor->id])->assertNoContent();
+        ], ['X-Expected-Account' => $actor->public_id])->assertNoContent();
         $this->assertDatabaseHas('web_push_subscriptions', ['user_id' => $actor->id, 'endpoint_hash' => hash('sha256', $endpoint)]);
-        $this->deleteJson('/api/v1/push/subscriptions', ['endpoint' => $endpoint], ['X-Expected-Account' => (string) $actor->id])->assertNoContent();
+        $this->deleteJson('/api/v1/push/subscriptions', ['endpoint' => $endpoint], ['X-Expected-Account' => $actor->public_id])->assertNoContent();
         $this->assertDatabaseEmpty('web_push_subscriptions');
         $this->getJson('/api/v1/users')->assertForbidden();
         $this->getJson('/api/v1/notifications')->assertForbidden();
-        $this->patchJson('/api/v1/account/profile', ['name' => 'Updated Name'], ['X-Expected-Account' => (string) $actor->id])
+        $this->patchJson('/api/v1/account/profile', ['name' => 'Updated Name'], ['X-Expected-Account' => $actor->public_id])
             ->assertOk();
         $this->assertSame('Updated Name', $actor->refresh()->name);
         $this->assertNotSame('Updated Name', $admin->refresh()->name);
@@ -57,7 +57,7 @@ final class TeamOwnAccountTest extends TestCase
         $this->getJson('/api/v1/auth/session', ['Prefer' => 'include-account-preferences'])
             ->assertOk()->assertJsonMissingPath('meta.account_preferences');
 
-        $this->actingAs($admin)->getJson('/api/v1/account/preferences', ['X-Expected-Account' => (string) $admin->id])->assertOk();
+        $this->actingAs($admin)->getJson('/api/v1/account/preferences', ['X-Expected-Account' => $admin->public_id])->assertOk();
         $this->getJson('/api/v1/push/config')->assertOk();
     }
 
@@ -67,12 +67,12 @@ final class TeamOwnAccountTest extends TestCase
         $unassigned = User::factory()->create(['is_admin' => false]);
         $this->actingAs($unassigned);
         $denied = $this->getJson('/api/v1/auth/session', ['Prefer' => 'include-account-preferences'])
-            ->assertForbidden()->assertExactJson(['account_id' => $unassigned->id]);
+            ->assertForbidden()->assertExactJson(['account_id' => $unassigned->public_id]);
         $this->assertStringContainsString('no-store', (string) $denied->headers->get('Cache-Control'));
         $this->assertStringContainsString('private', (string) $denied->headers->get('Cache-Control'));
         $this->getJson('/api/v1/auth/session', ['Sec-Fetch-Site' => 'cross-site'])
             ->assertForbidden()->assertJsonMissingPath('account_id');
-        $this->postJson('/api/v1/auth/logout', [], ['X-Expected-Account' => (string) $unassigned->id])->assertNoContent();
+        $this->postJson('/api/v1/auth/logout', [], ['X-Expected-Account' => $unassigned->public_id])->assertNoContent();
         $this->getJson('/api/v1/auth/session')->assertUnauthorized()->assertJsonMissingPath('account_id');
     }
 
@@ -86,11 +86,11 @@ final class TeamOwnAccountTest extends TestCase
         $this->getJson('/api/v1/push/config')->assertForbidden();
 
         $role->givePermissionTo(PermissionCatalog::ACCESS);
-        $this->getJson('/api/v1/account/preferences', ['X-Expected-Account' => (string) $actor->id])->assertOk();
+        $this->getJson('/api/v1/account/preferences', ['X-Expected-Account' => $actor->public_id])->assertOk();
         config(['auth.access.team_workspace_enabled' => false]);
         $this->getJson('/api/v1/account/preferences')->assertForbidden();
         $this->getJson('/api/v1/push/config')->assertForbidden();
-        $this->actingAs($admin)->getJson('/api/v1/account/preferences', ['X-Expected-Account' => (string) $admin->id])->assertOk();
+        $this->actingAs($admin)->getJson('/api/v1/account/preferences', ['X-Expected-Account' => $admin->public_id])->assertOk();
         $this->getJson('/api/v1/push/config')->assertOk();
         $this->assertNotSame($support, $design);
     }

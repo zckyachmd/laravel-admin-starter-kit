@@ -44,7 +44,7 @@ class AccountPreferencesTest extends TestCase
         $this->actingAsPreferencesAccount($other)->putJson(self::PATH, ['locale' => 'en', 'theme' => 'light'])->assertOk();
 
         $this->actingAsPreferencesAccount($owner)->getJson($session)->assertOk()->assertJsonMissingPath('meta');
-        $this->getJson($session.'?user_id='.$other->id, $include)->assertOk()
+        $this->getJson($session.'?user_id='.$other->public_id, $include)->assertOk()
             ->assertHeader('Cache-Control', 'no-store, private')
             ->assertJsonPath('meta.account_preferences', self::DEFAULTS);
         $this->assertDatabaseCount('user_preferences', 1);
@@ -69,7 +69,7 @@ class AccountPreferencesTest extends TestCase
         $this->actingAsPreferencesAccount($other)->putJson(self::PATH, ['locale' => 'en', 'theme' => 'light'])->assertOk();
 
         $this->actingAsPreferencesAccount($owner)->putJson(self::PATH, self::DEFAULTS)->assertOk();
-        $this->putJson(self::PATH.'?user_id='.$other->id, self::PREFERENCES)->assertOk()
+        $this->putJson(self::PATH.'?user_id='.$other->public_id, self::PREFERENCES)->assertOk()
             ->assertHeader('Cache-Control', 'no-store, private')
             ->assertExactJson(['data' => self::PREFERENCES + ['web_push_enabled' => true, 'timezone' => null]]);
 
@@ -217,16 +217,19 @@ class AccountPreferencesTest extends TestCase
         $this->actingAsPreferencesAccount($second)->putJson(self::PATH, $secondValues)->assertOk();
         $this->withoutHeader('X-Expected-Account')->getJson(self::PATH)->assertConflict()->assertJsonMissingPath('data');
         $this->putJson(self::PATH, $firstValues)->assertConflict()->assertJsonMissingPath('data');
-        $stale = ['X-Expected-Account' => (string) $first->id];
+        $stale = ['X-Expected-Account' => $first->public_id];
         $this->getJson(self::PATH, $stale)->assertConflict()->assertJsonMissingPath('data');
         $this->putJson(self::PATH, $firstValues, $stale)->assertConflict()->assertJsonMissingPath('data');
+        $legacy = ['X-Expected-Account' => (string) $second->id];
+        $this->getJson(self::PATH, $legacy)->assertConflict()->assertJsonMissingPath('data');
+        $this->putJson(self::PATH, $firstValues, $legacy)->assertConflict()->assertJsonMissingPath('data');
         $this->assertDatabaseHas('user_preferences', ['user_id' => $second->id] + $secondValues);
         $this->actingAsPreferencesAccount($second)->getJson(self::PATH)->assertOk()->assertJsonPath('data.theme', 'light');
     }
 
     private function actingAsPreferencesAccount(User $user): self
     {
-        return $this->actingAs($user, 'web')->withHeader('X-Expected-Account', (string) $user->id);
+        return $this->actingAs($user, 'web')->withHeader('X-Expected-Account', $user->public_id);
     }
 
     public function test_writes_are_throttled(): void

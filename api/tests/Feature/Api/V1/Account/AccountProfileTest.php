@@ -26,7 +26,7 @@ class AccountProfileTest extends TestCase
         $this->actingAs($admin, 'web')->patchJson(self::PATH, ['name' => "  $name  "])
             ->assertOk()
             ->assertHeader('Cache-Control', 'no-store, private')
-            ->assertExactJson(['data' => ['id' => $admin->id, 'name' => $name, 'email' => $admin->email]]);
+            ->assertExactJson(['data' => ['id' => $admin->public_id, 'name' => $name, 'email' => $admin->email]]);
 
         $this->assertDatabaseHas('users', [
             'id' => $admin->id, 'name' => $name, 'email' => $admin->email, 'is_admin' => true,
@@ -59,7 +59,7 @@ class AccountProfileTest extends TestCase
         $current = $this->createPortalAdmin();
 
         $this->actingAs($current, 'web')->patchJson(self::PATH, ['name' => 'Unintended change'], [
-            'X-Expected-Account' => (string) $first->getKey(),
+            'X-Expected-Account' => $first->public_id,
         ])->assertConflict();
 
         $this->assertSame($first->name, $first->fresh()->name);

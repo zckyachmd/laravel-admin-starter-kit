@@ -64,12 +64,14 @@ class AuthTest extends TestCase
 
     public function test_setup_rolls_back_the_claim_if_user_creation_fails(): void
     {
+        $dispatcher = User::query()->getModel()->getEventDispatcher();
+        User::setEventDispatcher(clone $dispatcher);
         User::creating(static fn (): bool => false);
 
         try {
             $this->provision(self::PASSWORD)->assertExitCode(1);
         } finally {
-            User::flushEventListeners();
+            User::setEventDispatcher($dispatcher);
         }
 
         $this->assertSame(0, InstallationState::query()->count());
@@ -129,7 +131,7 @@ class AuthTest extends TestCase
 
         $this->requestAuth('GET', '/session', $anonymous)->assertUnauthorized();
         $reopened = $this->requestAuth('GET', '/session', $signedIn)->assertExactJson(['data' => [
-            'id' => User::query()->sole()->id, 'name' => 'Test Admin', 'email' => 'admin@example.test',
+            'id' => User::query()->sole()->public_id, 'name' => 'Test Admin', 'email' => 'admin@example.test',
             'active_team_name' => 'Default team',
             'navigation' => [
                 'users' => true, 'roles' => false, 'access_requests' => true, 'activity' => true,
@@ -159,7 +161,7 @@ class AuthTest extends TestCase
         $this->requestBrowser('PATCH', $profileUrl, $signedIn, $profile, $signedIn['XSRF-TOKEN'])
             ->assertOk()->assertHeader('Cache-Control', 'no-store, private');
         $this->requestAuth('GET', '/session', $signedIn)->assertExactJson(['data' => [
-            'id' => User::query()->sole()->id, 'name' => 'Updated Admin', 'email' => 'admin@example.test',
+            'id' => User::query()->sole()->public_id, 'name' => 'Updated Admin', 'email' => 'admin@example.test',
             'navigation' => $reopened->json('data.navigation'),
             'active_team_name' => 'Default team',
         ]]);
@@ -171,7 +173,7 @@ class AuthTest extends TestCase
 
         $bootstrap = $this->cookiesFrom($this->requestAuth('GET', '/csrf')->assertNoContent());
         $signedIn = $this->cookiesFrom($this->requestAuth('POST', '/login', $bootstrap, $credentials, $bootstrap['XSRF-TOKEN'])->assertOk());
-        $expectedAccount = User::query()->sole()->id;
+        $expectedAccount = User::query()->sole()->public_id;
         $logout = $this->requestAuth('POST', '/logout', $signedIn, token: $signedIn['XSRF-TOKEN'], expectedAccount: $expectedAccount)->assertNoContent();
         $this->requestAuth('GET', '/session', $signedIn)->assertUnauthorized();
         $this->assertSame(0, $logout->getCookie(config('session.cookie'))->getExpiresTime());
@@ -271,7 +273,7 @@ class AuthTest extends TestCase
         $expected = Auth::guard('web')->hashPasswordForCookie($currentHash);
         $this->assertTrue($expected === ($attributes['password_hash_web'] ?? null), 'Login must persist the rehashed guard fingerprint.');
 
-        $this->requestAuth('GET', '/session', $this->cookiesFrom($login))->assertOk()->assertJsonPath('data.id', $admin->id);
+        $this->requestAuth('GET', '/session', $this->cookiesFrom($login))->assertOk()->assertJsonPath('data.id', $admin->public_id);
     }
 
     public function test_password_change_requires_csrf_and_revokes_both_browser_sessions(): void
@@ -434,7 +436,7 @@ class AuthTest extends TestCase
         array $body = [],
         ?string $token = null,
         ?string $site = null,
-        ?int $expectedAccount = null,
+        ?string $expectedAccount = null,
     ): TestResponse {
         return $this->requestBrowser($method, self::BASE.$path, $cookies, $body, $token, $site, $expectedAccount)
             ->assertHeader('Cache-Control', 'no-store, private');
@@ -447,7 +449,7 @@ class AuthTest extends TestCase
         array $body,
         ?string $token = null,
         ?string $site = null,
-        ?int $expectedAccount = null,
+        ?string $expectedAccount = null,
     ): TestResponse {
         Auth::forgetGuards();
         $this->app->forgetInstance('auth.driver');
@@ -467,7 +469,7 @@ class AuthTest extends TestCase
         }
 
         if ($expectedAccount !== null) {
-            $headers['HTTP_X_EXPECTED_ACCOUNT'] = (string) $expectedAccount;
+            $headers['HTTP_X_EXPECTED_ACCOUNT'] = $expectedAccount;
         }
 
         return $this->call($method, $url, [], $cookies, [], $headers, json_encode($body));
