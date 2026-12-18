@@ -23,6 +23,10 @@ account and those inputs. The provider is discarded on leaving Users, losing
 directory access, or changing reviewer identity or the visible team membership
 scope. Selecting a team opens another workspace and never consults this client.
 The API still authorizes every read; cache state is not permission state.
+The Users URL also stores optional column visibility as a canonical allowlist
+(`columns` absent uses defaults; `columns=` hides all optional columns).
+This presentation choice preserves router history and shareable links without
+changing the directory API query or its cache key.
 
 Lists and detail reads use the generated OpenAPI client and its abort signal.
 Only numbered navigation with the same filters, sort, and page size retains

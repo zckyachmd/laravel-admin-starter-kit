@@ -208,7 +208,7 @@ for (const [width, touch] of [[1440, false], [768, false], [768, true], [390, tr
         await page.keyboard.press('Tab');
         await expect(status).toBeFocused();
         await page.keyboard.press('Tab');
-        await expect(filterRegion.getByRole('button', { name: 'Application role', exact: true })).toBeFocused();
+        await expect(filterRegion.getByRole('button', { name: 'Roles', exact: true })).toBeFocused();
         await page.keyboard.press('Tab');
       }
       await expect(exportButton).toBeFocused();

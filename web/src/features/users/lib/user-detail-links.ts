@@ -1,11 +1,12 @@
 import { linkOptions } from '@tanstack/react-router';
 import { maxSearchLength } from '../api/users-api';
+import { directoryColumnsParam, readDirectoryColumns, writeDirectoryColumns } from './directory-columns';
 
 export const detailTabs = ['summary', 'security', 'history'] as const;
 export type UserDetailTab = typeof detailTabs[number];
 export type UserDetailTarget = UserDetailTab | 'teams';
 
-const directoryKeys = new Set(['q', 'status', 'team_id', 'role', 'sort', 'page', 'per_page', 'view', 'lang']);
+const directoryKeys = new Set(['q', 'status', 'team_id', 'role', 'sort', 'page', 'per_page', 'view', 'lang', directoryColumnsParam]);
 const keepScroll = { resetScroll: false, hashScrollIntoView: false } as const;
 
 function rawSearch(query: URLSearchParams) {
@@ -17,13 +18,14 @@ export function directoryReturnSearch(from: string, locale: string | null) {
   for (const key of Array.from(previous.keys())) {
     if (!directoryKeys.has(key)) previous.delete(key);
   }
+  writeDirectoryColumns(previous, readDirectoryColumns(previous));
   if (locale === 'id' || locale === 'en') previous.set('lang', locale);
   return previous;
 }
 
 export function userDetailLink(userId: number, tab: UserDetailTarget = 'summary', returnSearch = '') {
   const query = new URLSearchParams();
-  const previous = new URLSearchParams(returnSearch);
+  const previous = directoryReturnSearch(returnSearch, null);
   const locale = previous.get('lang');
   if (locale === 'id' || locale === 'en') query.set('lang', locale);
   if (previous.size) query.set('from', previous.toString());

@@ -135,7 +135,7 @@ for (const width of [390, 1440]) {
     if (await filter.isVisible()) await filter.click();
     const filters = page.getByRole('region', { name: 'Directory filters' });
     await expect(filters.getByRole('button', { name: 'Teams', exact: true })).toHaveCount(0);
-    await filters.getByRole('button', { name: 'Application role', exact: true }).click();
+    await filters.getByRole('button', { name: 'Roles', exact: true }).click();
     await page.getByRole('menuitemradio', { name: 'User', exact: true }).click();
     await expect(page).toHaveURL(/role=user/);
     await expect.poll(() => seen.at(-1)).toBe('user');

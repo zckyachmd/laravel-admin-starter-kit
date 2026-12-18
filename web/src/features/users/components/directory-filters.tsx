@@ -84,10 +84,10 @@ export function DirectoryFilters({ id, open, locale, query, teams, apply, close,
             onValueChange={(status) => select({ ...draft, status: status === 'active' || status === 'disabled' ? status : undefined })} />
         </Field>
         <Field>
-          <FieldLabel className="users-filter-field-label" htmlFor={id + '-role'}>{ui.applicationRole}</FieldLabel>
+          <FieldLabel className="users-filter-field-label" htmlFor={id + '-role'}>{ui.rolesFilter}</FieldLabel>
           <SelectField nonModal density="compact" contentClassName="users-filter-options" id={id + '-role'} value={draft.role ?? 'all'}
             options={[{ value: 'all', label: ui.allRoles }, ...directoryRoles.map((role) => ({ value: role, label: directoryRoleLabel(role, locale) }))]}
-            renderValue={filterValue(ui.applicationRole)}
+            renderValue={filterValue(ui.rolesFilter)}
             onValueChange={(role) => select({ ...draft, role: parseDirectoryRole(role) })} />
         </Field>
       </div>

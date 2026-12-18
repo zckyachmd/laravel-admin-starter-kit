@@ -11,6 +11,23 @@ export function isOptionalDirectoryColumn(id: string): id is OptionalDirectoryCo
   return optionalDirectoryColumns.some((column) => column === id);
 }
 
+export const directoryColumnsParam = 'columns';
+
+export function readDirectoryColumns(search: URLSearchParams): HiddenDirectoryColumns {
+  const value = search.get(directoryColumnsParam);
+  if (value === null) return defaultHiddenDirectoryColumns;
+  const indexed = new Set(value.split(','));
+  const visible = optionalDirectoryColumns.filter((id) => indexed.has(id));
+  if (value !== '' && visible.length === 0) return defaultHiddenDirectoryColumns;
+  return new Set(optionalDirectoryColumns.filter((id) => !visible.includes(id)));
+}
+
+export function writeDirectoryColumns(search: URLSearchParams, hidden: HiddenDirectoryColumns) {
+  const defaultVisibility = optionalDirectoryColumns.every((id) => hidden.has(id) === defaultHiddenDirectoryColumns.has(id));
+  if (defaultVisibility) search.delete(directoryColumnsParam);
+  else search.set(directoryColumnsParam, optionalDirectoryColumns.filter((id) => !hidden.has(id)).join(','));
+}
+
 export function directoryColumnLabels(locale: Locale) {
   const ui = directoryUi[locale];
   const copy = usersDirectoryCopy[locale];

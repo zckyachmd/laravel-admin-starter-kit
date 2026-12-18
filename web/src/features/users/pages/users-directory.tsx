@@ -1,5 +1,5 @@
 import { ChevronDownIcon, ListFilterIcon, SearchIcon, XIcon } from 'lucide-react';
-import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, useId, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { usePortalLocation, usePortalSearchParams } from '@/lib/portal-routing';
 import { UserDirectoryPresenceContext } from '../user-directory-presence-context';
 import { Button } from '@/components/ui/button';
@@ -11,7 +11,7 @@ import { directoryPagingCopy, directoryUi, usersDirectoryCopy } from '@/locales/
 import { UsersExportMenu } from '../components/users-export-menu';
 import { DirectoryStats } from '../components/directory-stats';
 import { DirectoryColumnsMenu } from '../components/directory-table-controls';
-import { defaultHiddenDirectoryColumns, directoryExportColumns, type OptionalDirectoryColumn } from '../lib/directory-columns';
+import { directoryExportColumns, readDirectoryColumns, writeDirectoryColumns, type OptionalDirectoryColumn } from '../lib/directory-columns';
 import { DirectoryFilters, directoryDebounce, type DirectoryFilterHandle } from '../components/directory-filters';
 import { directoryRoleLabel } from '../components/user-summary';
 import { DirectoryResults } from '../components/directory-results';
@@ -31,16 +31,7 @@ export function UsersDirectory({ accountId, locale, expireSession, presenceTrans
   const pageSize = tablePageSizes.find((size) => String(size) === search.get('per_page')) ?? 25;
   const labels = directoryPagingCopy[locale];
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [columnSelection, setColumnSelection] = useState<{ accountId: number; hidden: Set<OptionalDirectoryColumn> }>();
-  const hidden = columnSelection?.accountId === accountId ? columnSelection.hidden : defaultHiddenDirectoryColumns;
-  function toggleColumn(id: OptionalDirectoryColumn) {
-    setColumnSelection((previous) => {
-      const next = new Set(previous?.accountId === accountId ? previous.hidden : defaultHiddenDirectoryColumns);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return { accountId, hidden: next };
-    });
-  }
+  const hidden = useMemo(() => readDirectoryColumns(search), [search]);
   const background = Boolean(backgroundSearch);
   const initialInput = { accountId, background, q, text: q ?? '', composing: false };
   const [input, setInput] = useState(initialInput);
@@ -93,15 +84,32 @@ export function UsersDirectory({ accountId, locale, expireSession, presenceTrans
 
   const roleLabel = role ? directoryRoleLabel(role, locale) : undefined;
 
-  function navigate(next: UsersQuery) {
-    const params = new URLSearchParams(search);
+  function applyDirectoryQuery(params: URLSearchParams, next: UsersQuery) {
     for (const name of Object.keys(next) as Array<keyof UsersQuery>) {
       const value = next[name];
       if (value === undefined || (name === 'page' && value === 1) || (name === 'sort' && value === 'name_asc')) params.delete(name);
       else params.set(name, String(value));
     }
     if (mode === 'page' && !params.has('page') && !params.has('view')) params.set('view', 'page');
+  }
+  function navigate(next: UsersQuery) {
+    const params = new URLSearchParams(search);
+    applyDirectoryQuery(params, next);
+    writeDirectoryColumns(params, hidden);
     if (params.toString() !== search.toString()) setSearch(params);
+  }
+  function toggleColumn(id: OptionalDirectoryColumn) {
+    if (background) return;
+    const pending = filterControls.current?.takeDraft();
+    setSearch((params) => {
+      const next = new Set(readDirectoryColumns(params));
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      writeDirectoryColumns(params, next);
+      // Changing only columns preserves the current page and does not invalidate the data query.
+      if (pending) applyDirectoryQuery(params, { ...pending, page: 1 });
+      return params;
+    });
   }
   function changeNameSort(descending: boolean) {
     const direction = descending ? 'name_desc' : undefined;
