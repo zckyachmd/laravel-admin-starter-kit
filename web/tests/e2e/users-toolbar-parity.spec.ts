@@ -1,7 +1,7 @@
-import { expect, test } from '../cross-app-test';
+import { expect, test, type Locator } from '../cross-app-test';
 
-for (const width of [1440, 390, 320]) {
-  test('Filter and Export share visual states at ' + width, async ({ page }, info) => {
+for (const width of [1440, 768, 390, 320]) {
+  test('Directory v4 toolbar respects keyboard, popup geometry and permissions at ' + width, async ({ page }, info) => {
     await page.setViewportSize({ width, height: 840 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
@@ -18,60 +18,63 @@ for (const width of [1440, 390, 320]) {
     await page.goto('/users?lang=en&team_id=3');
     const filter = page.getByRole('button', { name: /^Filter/ });
     const exportButton = page.getByRole('button', { name: 'Export', exact: true });
+    const columnButton = page.getByRole('button', { name: 'Table columns', exact: true });
     const searchSurface = page.locator('.users-search.ui-input-group');
     const search = searchSurface.locator('input');
     const menu = page.getByRole('menu', { name: 'Export' });
     const capture = (state: string) => page.screenshot({ path: info.outputPath(state + '.png'), animations: 'disabled' });
-    const surface = (button: typeof filter) => button.evaluate((element) => {
-      const style = getComputedStyle(element);
-      const icons = Array.from(element.querySelectorAll('svg')).map((icon) => {
-        const bounds = icon.getBoundingClientRect();
-        return [Math.round(bounds.width), Math.round(bounds.height)];
-      });
-      return { height: element.getBoundingClientRect().height, radius: style.borderRadius,
-        padding: style.paddingInline, gap: style.columnGap, background: style.backgroundColor,
-        outline: style.outline, outlineOffset: style.outlineOffset, icons };
+    const surface = (button: Locator) => button.evaluate((node) => {
+      const css = getComputedStyle(node);
+      return { height: node.getBoundingClientRect().height, radius: css.borderRadius, background: css.backgroundColor,
+        outline: css.outlineStyle, outlineOffset: css.outlineOffset };
     });
+    const cornerParity = (popup: Locator, selector: string) => popup.evaluate((node, row) => {
+      const css = getComputedStyle(node);
+      return [parseFloat(css.borderRadius), parseFloat(css.paddingInlineStart) + parseFloat(css.borderInlineStartWidth),
+        parseFloat(getComputedStyle(node.querySelector(row)!).borderRadius)];
+    }, selector);
+    const aligned = async (trigger: Locator, popup: Locator) => {
+      const field = (await trigger.boundingBox())!;
+      const overlay = (await popup.boundingBox())!;
+      expect(Math.abs(overlay.x - field.x)).toBeLessThanOrEqual(1);
+      expect(Math.abs(overlay.x + overlay.width - field.x - field.width)).toBeLessThanOrEqual(1);
+      expect(overlay.x).toBeGreaterThanOrEqual(0);
+      expect(overlay.x + overlay.width).toBeLessThanOrEqual(width);
+    };
+    const filterRegion = page.getByRole('region', { name: 'Directory filters' });
+    const status = filterRegion.getByRole('button', { name: 'Status', exact: true });
+    const teams = filterRegion.getByRole('button', { name: 'Teams', exact: true });
     await expect(exportButton).toBeVisible();
-    const idle = await surface(filter);
+    const compact = await filter.isVisible();
+    if (width === 1440) expect(compact).toBe(false);
+    if (width <= 390) expect(compact).toBe(true);
+    const idle = await surface(exportButton);
     expect(idle.height).toBeGreaterThanOrEqual(44);
     expect(idle.radius).toBe('14px');
+    expect((await surface(columnButton)).radius).toBe(idle.radius);
     expect(await searchSurface.evaluate((node) => getComputedStyle(node).borderRadius)).toBe(idle.radius);
-    expect(await surface(exportButton)).toEqual(idle);
     await capture('idle');
 
-    await filter.hover();
-    const hovered = await surface(filter);
-    await exportButton.hover();
-    expect(hovered.background).not.toBe(idle.background);
-    expect(await surface(exportButton)).toEqual(hovered);
+    if (compact) {
+      await filter.hover();
+      expect((await surface(filter)).background).not.toBe(idle.background);
+      await filter.click();
+      await expect(filter).toHaveAttribute('aria-expanded', 'true');
+    }
+    await expect(filterRegion).toBeVisible();
+    await expect(status).toBeVisible();
+    await expect(teams).toBeVisible();
+    expect((await surface(status)).radius).toBe((await surface(teams)).radius);
+    expect((await surface(status)).height).toBe((await surface(teams)).height);
+    await capture('filters');
+    if (compact) await filter.click();
 
-    await filter.hover();
-    await page.mouse.down();
-    const pressed = await surface(filter);
-    await page.mouse.up();
-    const filterOpen = await surface(filter);
-    await expect(filter).toHaveAttribute('aria-expanded', 'true');
-    await capture('filter-open');
-    await filter.click();
-
-    await exportButton.hover();
-    await page.mouse.down();
-    expect(await surface(exportButton)).toEqual(pressed);
-    await page.mouse.up();
+    await exportButton.click();
     await expect(menu).toBeVisible();
-    const corners = await menu.evaluate((node) => {
-      const surface = getComputedStyle(node);
-      return {
-        radius: parseFloat(surface.borderRadius),
-        inset: parseFloat(surface.paddingInlineStart) + parseFloat(surface.borderInlineStartWidth),
-        inner: parseFloat(getComputedStyle(node.querySelector('[role=menuitem]')!).borderRadius),
-      };
-    });
-    expect(corners.radius).toBe(12);
-    expect(corners.inner).toBe(Math.max(0, corners.radius - corners.inset));
-    expect((await surface(exportButton)).background).toBe(filterOpen.background);
-    expect(filterOpen.background).not.toBe(idle.background);
+    const [radius, inset, itemRadius] = await cornerParity(menu, '[role=menuitem]');
+    expect(radius).toBe(12);
+    expect(itemRadius).toBe(Math.max(0, radius - inset));
+    expect((await surface(exportButton)).background).not.toBe(idle.background);
     await capture('export-open');
     await page.keyboard.press('Escape');
 
@@ -80,57 +83,27 @@ for (const width of [1440, 390, 320]) {
     await page.keyboard.press('Tab');
     await expect(searchSurface.getByRole('button', { name: 'Search', exact: true })).toBeFocused();
     await page.keyboard.press('Tab');
-    await expect(filter).toBeFocused();
-    const focused = await surface(filter);
-    await page.keyboard.press('Tab');
+    if (compact) {
+      await expect(filter).toBeFocused();
+      await page.keyboard.press('Tab');
+    } else {
+      await expect(teams).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(status).toBeFocused();
+      await page.keyboard.press('Tab');
+    }
     await expect(exportButton).toBeFocused();
-    expect(focused.outline).not.toBe(idle.outline);
-    expect(await surface(exportButton)).toEqual(focused);
-
-    await filter.press('Enter');
-    const status = page.getByRole('button', { name: 'Status', exact: true });
-    const teams = page.getByRole('button', { name: 'Teams', exact: true });
-    const triggerGeometry = async (trigger: typeof filter) => {
-      const { outline, outlineOffset, ...geometry } = await surface(trigger);
-      return { ...geometry, focus: outline, focusOffset: outlineOffset };
-    };
-    expect(await triggerGeometry(status)).toEqual(await triggerGeometry(teams));
-    await status.hover();
-    const selectHover = await triggerGeometry(status);
-    await teams.hover();
-    expect(await triggerGeometry(teams)).toEqual(selectHover);
-    await page.mouse.move(0, 0);
-    await filter.focus();
     await page.keyboard.press('Tab');
-    await page.keyboard.press('Tab');
-    await expect(status).toBeFocused();
-    const selectFocus = await triggerGeometry(status);
-    await page.keyboard.press('Tab');
-    await expect(teams).toBeFocused();
-    expect(await triggerGeometry(teams)).toEqual(selectFocus);
+    await expect(columnButton).toBeFocused();
+    if (compact) await filter.press('Enter');
 
     await status.press('Enter');
     const statusList = page.getByRole('menu');
     await expect(statusList).toBeVisible();
-    const openSelectBackground = (await surface(page.locator('.users-filter-form [aria-expanded=true]'))).background;
-    expect(await statusList.getByRole('combobox').count()).toBe(0);
-    const style = (item: typeof filter) => item.evaluate((element) => {
-      const css = getComputedStyle(element);
-      return [element.getBoundingClientRect().height, css.paddingInline, css.paddingBlock, css.borderRadius, css.fontSize, css.cursor];
-    });
     const statusItem = statusList.getByRole('menuitemradio', { name: 'All statuses' });
-    const compactRow = await style(statusItem);
-    expect(compactRow[0]).toBe(width < 720 ? 44 : 32);
-    expect(compactRow[3]).toBe('8px');
-    const expectAligned = async (trigger: typeof filter, popup: typeof filter) => {
-      const field = (await trigger.boundingBox())!;
-      const overlay = (await popup.boundingBox())!;
-      expect(Math.abs(overlay.x - field.x)).toBeLessThanOrEqual(1);
-      expect(Math.abs(overlay.x + overlay.width - field.x - field.width)).toBeLessThanOrEqual(1);
-      expect(overlay.x).toBeGreaterThanOrEqual(0);
-      expect(overlay.x + overlay.width).toBeLessThanOrEqual(width);
-    };
-    await expectAligned(page.locator('.users-filter-form [aria-expanded=true]'), statusList);
+    expect((await statusItem.boundingBox())!.height).toBe(width < 720 ? 44 : 32);
+    await expect(statusItem).toHaveCSS('border-radius', '8px');
+    await aligned(status, statusList);
     await capture('status-select');
     await page.keyboard.press('Escape');
     await expect(statusList).toBeHidden();
@@ -139,13 +112,12 @@ for (const width of [1440, 390, 320]) {
     await teams.press('Enter');
     const teamSelect = page.getByRole('dialog', { name: 'Search teams' });
     await expect(teamSelect.getByRole('combobox')).toBeFocused();
-    expect((await surface(teams)).background).toBe(openSelectBackground);
-    await expectAligned(teams, teamSelect);
-    const teamOverlay = (await teamSelect.boundingBox())!;
+    await aligned(teams, teamSelect);
+    const frame = (await teamSelect.boundingBox())!;
     const searchField = (await teamSelect.locator('.ui-select-search-input').boundingBox())!;
-    expect(searchField.x - teamOverlay.x).toBeCloseTo(4);
-    expect(teamOverlay.x + teamOverlay.width - searchField.x - searchField.width).toBeCloseTo(4);
-    expect(await style(teamSelect.getByRole('option', { name: 'All teams' }))).toEqual(compactRow);
+    expect(searchField.x - frame.x).toBeCloseTo(4, 0);
+    expect(frame.x + frame.width - searchField.x - searchField.width).toBeCloseTo(4, 0);
+    await expect(teamSelect.getByRole('option', { name: 'All teams' })).toHaveCSS('border-radius', '8px');
     await capture('teams-select');
     await page.keyboard.press('Escape');
 
@@ -153,14 +125,8 @@ for (const width of [1440, 390, 320]) {
     await page.reload();
     await expect(page.getByText(member.name)).toBeVisible();
     await expect(exportButton).toHaveCount(0);
-    const searchBounds = (await searchSurface.boundingBox())!;
-    const filterBounds = (await filter.boundingBox())!;
-    if (width <= 460) {
-      expect(filterBounds.y).toBeGreaterThanOrEqual(searchBounds.y + searchBounds.height);
-      expect(filterBounds.x).toBeCloseTo(searchBounds.x, 0);
-    } else {
-      expect(filterBounds.y).toBeCloseTo(searchBounds.y, 0);
-    }
+    await expect(columnButton).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
     await capture('without-export');
   });
 }

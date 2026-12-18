@@ -51,8 +51,11 @@
   font-variant-numeric: tabular-nums;
 }
 .data-table-pager-summary { min-inline-size: 0; overflow-wrap: anywhere; }
-.data-table-pager-controls { display: flex; align-items: center; flex: none; }
-.data-table-pager-controls > button,
+.data-table-pager-controls, .data-table-page-step { display: flex; align-items: center; }
+.data-table-page-step { flex: none; }
+.data-table-page-size { display: inline-flex; align-items: center; gap: .35rem; margin-inline-end: .45rem; white-space: nowrap; }
+.data-table-page-size select { inline-size: auto; min-block-size: 32px; padding-inline: .4rem; font-size: inherit; color: var(--text); }
+.data-table-page-step > button,
 .data-table-page-picker-trigger {
   min-block-size: 32px;
   padding-inline: .4rem;
@@ -60,26 +63,37 @@
   color: var(--text);
   font-size: inherit;
 }
-.data-table-pager-controls > button { inline-size: 32px; padding: 0; }
+.data-table-page-step > button { inline-size: 32px; padding: 0; }
+@media (max-width: 720px) {
+  .data-table-pager { flex-wrap: wrap; justify-content: end; }
+  .data-table-pager-summary { flex: 1 1 100%; text-align: end; }
+  .data-table-pager-controls { flex-wrap: wrap; justify-content: end; }
+  .data-table-page-size select { min-block-size: 44px; }
+  .data-table-pager :is(.data-table-page-step > button, .data-table-page-picker-trigger) { min-block-size: 44px; }
+  .data-table-page-step > button { inline-size: 44px; }
+}
+@media (min-width: 721px) and (max-width: 900px) {
+  .data-table-pager { flex-wrap: wrap; }
+}
 .data-table-page-picker { position: relative; }
 .data-table-page-picker-trigger { white-space: nowrap; }
-.data-table-pager :is(.data-table-pager-controls > button:not(:disabled), .data-table-page-picker-trigger):active,
+.data-table-pager :is(.data-table-page-step > button:not(:disabled), .data-table-page-picker-trigger):active,
 .data-table-page-picker-trigger[aria-expanded=true] {
   background: color-mix(in srgb, var(--text) 7%, var(--panel));
 }
 @media (hover: hover) {
-  .data-table-pager :is(.data-table-pager-controls > button:not(:disabled), .data-table-page-picker-trigger):hover {
+  .data-table-pager :is(.data-table-page-step > button:not(:disabled), .data-table-page-picker-trigger):hover {
     background: color-mix(in srgb, var(--text) 4%, var(--panel));
   }
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  :root:not([data-reduce-motion]) .data-table-pager :is(.data-table-pager-controls > button, .data-table-page-picker-trigger) {
+  :root:not([data-reduce-motion]) .data-table-pager :is(.data-table-page-step > button, .data-table-page-picker-trigger) {
     transition: background-color 120ms ease-out;
   }
 }
 @media (pointer: coarse) {
-  .data-table-pager :is(.data-table-pager-controls > button, .data-table-page-picker-trigger) { min-block-size: 44px; }
-  .data-table-pager-controls > button { inline-size: 44px; }
+  .data-table-pager :is(.data-table-page-step > button, .data-table-page-picker-trigger) { min-block-size: 44px; }
+  .data-table-page-step > button { inline-size: 44px; }
 }
 .data-table-page-jump {
   position: absolute;

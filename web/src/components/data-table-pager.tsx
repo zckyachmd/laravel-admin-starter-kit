@@ -8,13 +8,13 @@ export type TablePageSize = typeof tablePageSizes[number];
 export type TablePagerCopy = {
   label: string; range: (first: string, end: string, total: string) => string;
   first: string; previous: string; next: string; last: string;
-  jump: string; count: (total: string) => string;
+  jump: string; pageSize: string; count: (total: string) => string;
 };
 
-export function DataTablePager({ locale, copy, current, last, total, count, pageSize, changePage, pendingLabel }: {
+export function DataTablePager({ locale, copy, current, last, total, count, pageSize, changePageSize, changePage, pendingLabel }: {
   locale: string; copy: TablePagerCopy;
   current: number; last: number; total: number; count: number; pageSize: TablePageSize;
-  changePage: (page: number) => void; pendingLabel?: string;
+  changePage: (page: number) => void; changePageSize: (pageSize: TablePageSize) => void; pendingLabel?: string;
 }) {
   const jumpId = useId();
   const [jumpOpen, setJumpOpen] = useState(false);
@@ -24,7 +24,7 @@ export function DataTablePager({ locale, copy, current, last, total, count, page
   const format = new Intl.NumberFormat(locale);
   const first = count ? (current - 1) * pageSize + 1 : 0;
   const end = count ? Math.min(total, first + count - 1) : 0;
-  const pageLabel = (page: number) => (locale === 'id' ? 'Hal. ' : 'Page ') + format.format(page);
+  const sizeId = useId();
 
   useEffect(() => {
     if (!jumpOpen) return;
@@ -57,6 +57,17 @@ export function DataTablePager({ locale, copy, current, last, total, count, page
       <span>{copy.range(format.format(first), format.format(end), format.format(total))}</span>
     </div>
     <div className="data-table-pager-controls">
+      <label htmlFor={sizeId} className="data-table-page-size">
+        <span>{copy.pageSize}</span>
+        <select id={sizeId} className="ui-input" value={pageSize} disabled={Boolean(pendingLabel)}
+          onChange={(event) => {
+            const next = tablePageSizes.find((size) => String(size) === event.currentTarget.value);
+            if (next) changePageSize(next);
+          }}>
+          {tablePageSizes.map((size) => <option key={size} value={size}>{format.format(size)}</option>)}
+        </select>
+      </label>
+      <div className="data-table-page-step">
       <Button type="button" variant="ghost" disabled={current <= 1} aria-disabled={pendingLabel ? true : undefined} aria-label={copy.previous} onClick={() => !pendingLabel && changePage(current - 1)}><ChevronLeftIcon aria-hidden="true" size={16} /></Button>
       <div ref={jumpGroup} className="data-table-page-picker"
         onBlur={event => {
@@ -68,7 +79,7 @@ export function DataTablePager({ locale, copy, current, last, total, count, page
         <Button ref={jumpTrigger} variant="ghost" className="data-table-page-picker-trigger"
           aria-label={copy.jump} aria-describedby={jumpId + '-current'} aria-expanded={jumpOpen} aria-controls={jumpOpen ? jumpId : undefined}
           aria-disabled={pendingLabel ? true : undefined} onClick={() => !pendingLabel && setJumpOpen(value => !value)}>
-          <span id={jumpId + '-current'}>{pageLabel(current)}<span className="sr-only"> {copy.count(format.format(last))}</span></span>
+          <span id={jumpId + '-current'}><span aria-hidden="true">{format.format(current)} / {format.format(last)}</span><span className="sr-only">{format.format(current)} {copy.count(format.format(last))}</span></span>
         </Button>
         {jumpOpen && <form id={jumpId} onSubmit={jump} className="data-table-page-jump">
           <label htmlFor={jumpId + '-value'}>{copy.jump}</label>
@@ -83,6 +94,7 @@ export function DataTablePager({ locale, copy, current, last, total, count, page
         </form>}
       </div>
       <Button type="button" variant="ghost" disabled={current >= last} aria-disabled={pendingLabel ? true : undefined} aria-label={copy.next} onClick={() => !pendingLabel && changePage(current + 1)}><ChevronRightIcon aria-hidden="true" size={16} /></Button>
+      </div>
     </div>
   </nav>;
 }

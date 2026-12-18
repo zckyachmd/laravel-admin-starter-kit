@@ -1,8 +1,8 @@
-import { ArrowDownIcon, ArrowUpIcon, ChevronDownIcon, EllipsisIcon, HistoryIcon, ShieldCheckIcon, UserCheckIcon, UserRoundIcon, UserXIcon, UsersRoundIcon } from 'lucide-react';
+import { ChevronDownIcon, EllipsisIcon, HistoryIcon, ShieldCheckIcon, UserCheckIcon, UserRoundIcon, UserXIcon, UsersRoundIcon } from 'lucide-react';
 import { useEffect, useId, useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { DirectoryRowContext, DirectoryRowDropdown, DirectoryRowMenu, type MenuAction } from './directory-row-menu';
-import { DataTable } from '@/components/data-table';
+import { DataTable, type DataColumn } from '@/components/data-table';
 import { DataTablePager, type TablePageSize, type TablePagerCopy } from '@/components/data-table-pager';
 import { DataTableViewport } from '@/components/data-table-viewport';
 import type { ComponentProps } from 'react';
@@ -17,15 +17,17 @@ import { maxPage, type DirectoryUser, type UsersPage, type UsersQuery } from '..
 import { useNavigate } from '@tanstack/react-router';
 import { usePortalSearchParams } from '@/lib/portal-routing';
 import { userDetailLink, userRolesLink, userTeamsLink, type UserDetailTarget } from '../lib/user-detail-links';
+import { DirectoryNameSort } from './directory-table-controls';
+import { isOptionalDirectoryColumn, type HiddenDirectoryColumns } from '../lib/directory-columns';
 import { ChangeUserStatus, canChangeUserStatus } from './change-user-status';
 import { AccountStatus, UserDetails, UserIdentity, UserSecurity, roleLabel, type DirectoryPresence } from './user-summary';
 
 type TableControls = { mode: 'cursor' } & Omit<ComponentProps<typeof DataTableViewport>, 'label' | 'children'>
-  | { mode: 'page'; pageSize: TablePageSize; copy: TablePagerCopy; loading: string };
+  | { mode: 'page'; pageSize: TablePageSize; changePageSize: (size: TablePageSize) => void; copy: TablePagerCopy; loading: string };
 type Result = UsersPage | 'failed' | 'forbidden' | 'missing' | undefined;
 
-export function DirectoryResults({ accountId, canManageRoles, canOpenTeams, locale, query, result, coolingDown, expireSession, setQuery, table, reload, statusChanged, pendingPage, getPresence, restoreDirectoryFocus }: {
-  accountId: number; canManageRoles: boolean; canOpenTeams: boolean; locale: Locale; query: UsersQuery; result: Result; coolingDown: boolean; expireSession: () => void; setQuery: (query: UsersQuery) => void;
+export function DirectoryResults({ hiddenColumns, accountId, canManageRoles, canOpenTeams, locale, query, result, coolingDown, expireSession, setQuery, table, reload, statusChanged, pendingPage, getPresence, restoreDirectoryFocus }: {
+  hiddenColumns: HiddenDirectoryColumns; accountId: number; canManageRoles: boolean; canOpenTeams: boolean; locale: Locale; query: UsersQuery; result: Result; coolingDown: boolean; expireSession: () => void; setQuery: (query: UsersQuery) => void;
   table: TableControls; reload: () => void; statusChanged: (userId: number) => void; pendingPage: boolean; getPresence?: DirectoryPresence; restoreDirectoryFocus: () => void;
 }) {
   const copy = usersDirectoryCopy[locale];
@@ -123,19 +125,10 @@ export function DirectoryResults({ accountId, canManageRoles, canOpenTeams, loca
       close={() => closeMenu(choice)} restore={() => restore(choice.anchor)} />;
   }
 
-  const contents = <TooltipProvider><DataTable label={copy.title} rows={result.data} rowId={(user) => user.id} wrapRow={(user, row) => {
-        const choice = visibleChoice(user, 'context');
-        return <DirectoryRowContext row={row} open={Boolean(choice)} close={() => closeMenu(choice)}
-          choose={(anchor) => setMenu({ page: query.page ?? 1, user, anchor, kind: 'context' })}
-          chooseFromKeyboard={(anchor) => setMenu({ page: query.page ?? 1, user, anchor, kind: 'dropdown' })}>
-          {choice ? renderMenu(choice) : false}
-        </DirectoryRowContext>;
-      }}
-      details={(user) => expanded === user.id ? { id: rowId + user.id, content: <UserDetails user={user} locale={locale} labelled showStatus={false} /> } : undefined}
-      columns={[
+  const columns: DataColumn<DirectoryUser>[] = [
         { id: 'name', scope: 'row', sort: descending ? 'descending' : 'ascending',
-          label: <Button variant="ghost" onClick={() => setQuery({ sort: descending ? undefined : 'name_desc', page: 1 })}>{copy.name}
-            {descending ? <ArrowDownIcon size={13} aria-hidden="true" /> : <ArrowUpIcon size={13} aria-hidden="true" />}</Button>,
+          label: <DirectoryNameSort locale={locale} descending={descending}
+            changeDirection={(desc) => { if (desc !== descending) setQuery({ sort: desc ? 'name_desc' : undefined, page: 1 }); }} />,
           render: (user) => <div className="users-row-person">
             <Button variant="ghost" className="users-row-expand" aria-label={(expanded === user.id ? ui.hide : ui.show) + ' · ' + user.name}
               aria-controls={expanded === user.id ? rowId + user.id : undefined} aria-expanded={expanded === user.id}
@@ -150,7 +143,7 @@ export function DirectoryResults({ accountId, canManageRoles, canOpenTeams, loca
           {user.teams.length > 1 && <span className="users-count" title={user.teams.slice(1).map((team) => team.name).join(', ')}>+{number.format(user.teams.length - 1)}</span>}
         </span> : <span aria-label={user.teams ? ui.noTeam : undefined}>—</span> },
         { id: 'security', label: ui.security, hideOnCompact: true, render: (user) => <UserSecurity user={user} locale={locale} /> },
-        { id: 'actions', label: <span className="sr-only">{ui.action}</span>, render: (user): ReactNode => {
+        { id: 'actions', label: ui.action, render: (user): ReactNode => {
           const choice = visibleChoice(user, 'dropdown');
           const contextOpen = Boolean(visibleChoice(user, 'context'));
           return <DirectoryRowDropdown open={Boolean(choice)} close={() => closeMenu(choice)}
@@ -162,13 +155,24 @@ export function DirectoryResults({ accountId, canManageRoles, canOpenTeams, loca
             {choice ? renderMenu(choice) : false}
           </DirectoryRowDropdown>;
         } },
-      ]} /></TooltipProvider>;
+  ];
+  const visibleColumns = columns.filter(({ id }) => !isOptionalDirectoryColumn(id) || !hiddenColumns.has(id));
+  const contents = <TooltipProvider><DataTable label={copy.title} columns={visibleColumns} rows={result.data} rowId={(user) => user.id} wrapRow={(user, row) => {
+        const choice = visibleChoice(user, 'context');
+        return <DirectoryRowContext row={row} open={Boolean(choice)} close={() => closeMenu(choice)}
+          choose={(anchor) => setMenu({ page: query.page ?? 1, user, anchor, kind: 'context' })}
+          chooseFromKeyboard={(anchor) => setMenu({ page: query.page ?? 1, user, anchor, kind: 'dropdown' })}>
+          {choice ? renderMenu(choice) : false}
+        </DirectoryRowContext>;
+      }}
+      details={(user) => expanded === user.id ? { id: rowId + user.id, content: <UserDetails user={user} locale={locale} labelled showStatus={false} hiddenColumns={hiddenColumns} /> } : undefined} /></TooltipProvider>;
 
   return <>
     {table.mode === 'cursor' ? <DataTableViewport label={copy.title} {...table}>{contents}</DataTableViewport> : <>
       <div className="users-page-rows" inert={pendingPage || undefined} aria-hidden={pendingPage || undefined} aria-busy={pendingPage || undefined}>{contents}</div>
       <DataTablePager locale={locale} copy={table.copy} current={current} last={last} total={count}
-        count={result.data.length} pendingLabel={pendingPage ? table.loading : undefined} pageSize={table.pageSize} changePage={(page) => setQuery({ page })} />
+        count={result.data.length} pendingLabel={pendingPage ? table.loading : undefined} pageSize={table.pageSize} changePageSize={table.changePageSize}
+        changePage={(page) => setQuery({ page })} />
     </>}
     {dialog && <ChangeUserStatus user={dialog.user} accountId={accountId} refresh={reload} locale={locale} expireSession={expireSession}
       close={() => setDialog(undefined)} restoreFocus={() => restore(dialog.anchor)} saved={() => {

@@ -1,5 +1,5 @@
 import { FunnelXIcon } from 'lucide-react';
-import { useEffect, useEffectEvent, useId, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useId, useImperativeHandle, useRef, useState, type Ref } from 'react';
 import { usePortalLocation } from '@/lib/portal-routing';
 import { Button } from '@/components/ui/button';
 import { Field, FieldLabel } from '@/components/ui/field';
@@ -9,8 +9,10 @@ import type { Locale } from '@/locales';
 import { directoryUi, usersDirectoryCopy } from '@/locales/users';
 import type { DirectoryTeam, UsersQuery } from '../api/users-api';
 
-export function DirectoryFilters({ id, open, locale, query, teams, apply, close }: {
-  id: string; open: boolean; locale: Locale; query: UsersQuery; teams?: DirectoryTeam[]; apply: (filter: UsersQuery) => void; close: () => void;
+export type DirectoryFilterHandle = { cancelDraft: () => void; focusStatus: () => boolean };
+
+export function DirectoryFilters({ id, open, locale, query, teams, apply, close, ref }: {
+  ref?: Ref<DirectoryFilterHandle>; id: string; open: boolean; locale: Locale; query: UsersQuery; teams?: DirectoryTeam[]; apply: (filter: UsersQuery) => void; close: () => void;
 }) {
   const ui = directoryUi[locale];
   const copy = usersDirectoryCopy[locale];
@@ -22,6 +24,18 @@ export function DirectoryFilters({ id, open, locale, query, teams, apply, close 
   const [pending, setPending] = useState<{ key: string; filter: Filter }>();
   const draft = pending?.key === locationKey ? pending.filter : query;
   const commit = useEffectEvent(apply);
+  function cancelDraft() {
+    window.clearTimeout(commitTimer.current);
+    setPending(undefined);
+  }
+  useImperativeHandle(ref, () => ({
+    cancelDraft,
+    focusStatus() {
+      if (!statusTrigger.current?.offsetWidth) return false;
+      statusTrigger.current.focus({ preventScroll: true });
+      return true;
+    },
+  }));
 
   useEffect(() => {
     if (!pending || pending.key !== locationKey ||
@@ -35,43 +49,49 @@ export function DirectoryFilters({ id, open, locale, query, teams, apply, close 
     setPending({ key: locationKey, filter });
   }
 
-  return <section id={id} hidden={!open} className="users-inline-filters" aria-labelledby={labelId}
+  const filterValue = (name: string) => (value: string, label: string) => <>
+    {value === 'all' ? <><span className="users-filter-compact-value">{label}</span><span className="users-filter-wide-value">{name}</span></>
+      : <><span className="users-filter-wide-value">{name} · </span>{label}</>}
+  </>;
+
+  return <section id={id} data-open={open || undefined} className="users-inline-filters" aria-labelledby={labelId}
     onKeyDown={(event) => {
-      if (event.key === 'Escape' && !event.defaultPrevented) {
+      if (open && event.key === 'Escape' && !event.defaultPrevented) {
         event.stopPropagation();
         close();
       }
     }}>
     <h2 id={labelId} className="sr-only">{ui.filterTitle}</h2>
-    {open && <div className="users-filter-controls">
+    <div className="users-filter-controls">
       <div className="users-filter-form">
-        <Field>
-          <FieldLabel htmlFor={id + '-status'}>{copy.status}</FieldLabel>
-          <SelectField nonModal density="compact" id={id + '-status'} triggerRef={statusTrigger} value={draft.status ?? 'all'}
-            options={[{ value: 'all', label: copy.all }, { value: 'active', label: copy.active }, { value: 'disabled', label: copy.disabled }]}
-            onValueChange={(status) => select({ team_id: draft.team_id, status: status === 'active' || status === 'disabled' ? status : undefined })} />
-        </Field>
         {teams !== undefined && <Field>
-          <FieldLabel htmlFor={id + '-team'}>{ui.teams}</FieldLabel>
+          <FieldLabel className="users-filter-field-label" htmlFor={id + '-team'}>{ui.teams}</FieldLabel>
           <SelectField nonModal density="compact" id={id + '-team'} value={String(draft.team_id ?? 'all')}
             options={[{ value: 'all', label: ui.allTeams }, ...teams.map((team) => ({ value: String(team.id), label: team.name }))]}
+            renderValue={filterValue(ui.teams)}
             search={{ label: locale === 'id' ? 'Cari tim' : 'Search teams', empty: locale === 'id' ? 'Tidak ada tim.' : 'No teams found.' }}
             onValueChange={(team) => select({ status: draft.status, team_id: team === 'all' ? undefined : Number(team) })} />
         </Field>}
+        <Field>
+          <FieldLabel className="users-filter-field-label" htmlFor={id + '-status'}>{copy.status}</FieldLabel>
+          <SelectField nonModal density="compact" id={id + '-status'} triggerRef={statusTrigger} value={draft.status ?? 'all'}
+            options={[{ value: 'all', label: ui.allStatuses }, { value: 'active', label: copy.active }, { value: 'disabled', label: copy.disabled }]}
+            renderValue={filterValue(copy.status)}
+            onValueChange={(status) => select({ team_id: draft.team_id, status: status === 'active' || status === 'disabled' ? status : undefined })} />
+        </Field>
       </div>
-      {(draft.status !== undefined || draft.team_id !== undefined) && <TooltipProvider>
+      {query.status === undefined && query.team_id === undefined &&
+        (draft.status !== undefined || draft.team_id !== undefined) && <TooltipProvider>
         <Tooltip>
           <TooltipTrigger asChild>
             <Button type="button" variant="ghost" className="users-filter-clear" aria-label={ui.clearFilters} onClick={() => {
-              window.clearTimeout(commitTimer.current);
-              setPending(undefined);
-              apply({ status: undefined, team_id: undefined, page: 1 });
+              cancelDraft();
               statusTrigger.current?.focus({ preventScroll: true });
             }}><FunnelXIcon size={17} aria-hidden="true" /></Button>
           </TooltipTrigger>
           <TooltipContent>{ui.clearFilters}</TooltipContent>
         </Tooltip>
       </TooltipProvider>}
-    </div>}
+    </div>
   </section>;
 }

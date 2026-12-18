@@ -6,6 +6,7 @@ import type { operations } from '@/lib/api/generated/v1';
 import type { UsersQuery } from './users-api';
 
 type ExportPayload = operations['createUserDirectoryExport']['requestBody']['content']['application/json'];
+export type UserExportColumn = 'name' | 'application_role' | 'account_status';
 export type UserExportFormat = NonNullable<ExportPayload['format']>;
 export type UserExportFilters = Pick<UsersQuery, 'q' | 'status' | 'team_id' | 'sort'>;
 
@@ -15,11 +16,12 @@ export async function requestDirectoryExport(
   locale: NonNullable<ExportPayload['locale']>,
   accountId: number,
   signal: AbortSignal,
+  columns?: UserExportColumn[],
 ) {
   const header = { ...await csrfHeaders(signal), 'X-Expected-Account': String(accountId) };
   signal.throwIfAborted();
   const { response, data } = await api.POST('/api/v1/users/exports', {
-    params: { header }, body: { q, status, team_id, sort, format, locale }, signal,
+    params: { header }, body: { q, status, team_id, sort, format, locale, ...(columns ? { columns } : {}) }, signal,
   });
   if (response.status !== 202) throw new ApiHttpError(response.status);
   if (!data) throw new InvalidApiResponse();

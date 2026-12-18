@@ -1,6 +1,9 @@
 export const userExportsCopy = {
     menu: 'Export', csv: 'Export CSV', xlsx: 'Export XLSX',
     summary: (results: string, count: number) => results + (count === 1 ? ' matching account' : ' matching accounts'),
+    columnCount: (count: string, singular: boolean) => count + (singular ? ' column' : ' columns'),
+    exportName: 'Name', exportStatus: 'Account status', exportRole: 'Application role',
+    displayOnly: (fields: string) => 'Not included in export: ' + fields + '.',
     queued: 'Export queued', queuedHint: 'Check your notifications when the file is ready.',
     requestFailed: 'Could not request the export', tooMany: 'Too many export requests. Try again shortly.',
     sessionChanged: 'Your session changed. Reopen the page and try again.',

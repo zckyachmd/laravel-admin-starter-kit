@@ -3,6 +3,7 @@ import { KeyRoundIcon, MailIcon, ShieldCheckIcon } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import type { Locale } from '@/locales';
 import { directoryUi, roleAssignmentCopy, usersDirectoryCopy } from '@/locales/users';
+import type { HiddenDirectoryColumns } from '../lib/directory-columns';
 import type { DirectoryUser } from '../api/users-api';
 
 import type { DisplayPresence } from '../hooks/use-directory-presence';
@@ -68,14 +69,14 @@ export function UserSecurity({ user, locale, labelled = false }: { user: Directo
   </span>;
 }
 
-export function UserDetails({ user, locale, labelled = false, showStatus = true }: { user: DirectoryUser; locale: Locale; labelled?: boolean; showStatus?: boolean }) {
+export function UserDetails({ user, locale, labelled = false, showStatus = true, hiddenColumns }: { user: DirectoryUser; locale: Locale; labelled?: boolean; showStatus?: boolean; hiddenColumns?: HiddenDirectoryColumns }) {
   const t = usersDirectoryCopy[locale];
   const ui = directoryUi[locale];
   return <dl className="users-details">
     {labelled && <div><dt>{t.email}</dt><dd>{user.email}</dd></div>}
-    <div><dt>{t.role}</dt><dd><span className="users-role">{roleLabel(user, locale)}</span></dd></div>
-    {user.teams !== undefined && <div><dt>{ui.teams}</dt><dd>{user.teams.map((team) => team.name).join(', ') || ui.noTeam}</dd></div>}
-    <div><dt>{ui.security}</dt><dd><UserSecurity user={user} locale={locale} labelled={labelled} /></dd></div>
+    {!hiddenColumns?.has('role') && <div><dt>{t.role}</dt><dd><span className="users-role">{roleLabel(user, locale)}</span></dd></div>}
+    {!hiddenColumns?.has('teams') && user.teams !== undefined && <div><dt>{ui.teams}</dt><dd>{user.teams.map((team) => team.name).join(', ') || ui.noTeam}</dd></div>}
+    {!hiddenColumns?.has('security') && <div><dt>{ui.security}</dt><dd><UserSecurity user={user} locale={locale} labelled={labelled} /></dd></div>}
     {showStatus && <div><dt>{t.status}</dt><dd><AccountStatus user={user} locale={locale} /></dd></div>}
   </dl>;
 }

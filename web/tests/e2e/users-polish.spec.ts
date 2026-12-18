@@ -28,11 +28,12 @@ for (const width of [1440, 390, 320]) {
     await page.screenshot({ path: info.outputPath('directory.png'), animations: 'disabled' });
     await region.evaluate((element) => { element.scrollTop = element.scrollHeight; });
     await expect(region.getByText('All results loaded')).toBeVisible();
-    await page.getByRole('button', { name: 'Filter', exact: true }).click();
+    const filterToggle = page.getByRole('button', { name: /^Filter/ });
+    if (width < 720) await filterToggle.click();
     const filter = page.getByRole('region', { name: 'Directory filters' });
     await expect(filter.getByText('Sort', { exact: true })).toHaveCount(0);
     await expect(filter.getByRole('heading', { name: 'Directory filters' })).toHaveClass('sr-only');
-    const clearFilters = filter.getByRole('button', { name: 'Clear filters', exact: true });
+    const clearFilters = page.getByRole('button', { name: 'Clear filters', exact: true });
     const selectedFilters = page.getByRole('group', { name: 'Active filters' });
     const filterHeight = (await filter.boundingBox())!.height;
     await expect(clearFilters).toHaveCount(0);
@@ -64,7 +65,7 @@ for (const width of [1440, 390, 320]) {
     await expect(page).toHaveURL(/team_id=3/);
     await expect(region.getByRole('rowheader')).toHaveCount(1);
     await expect(selectedFilters.getByRole('button', { name: 'Remove filter: Operasional' })).toHaveAttribute('data-slot', 'badge');
-    await expect(clearFilters).toHaveText('');
+    await expect(clearFilters).toHaveText('Clear filters');
     const clearBox = await clearFilters.boundingBox();
     if (width < 720) {
       expect(clearBox!.width).toBeGreaterThanOrEqual(44);
@@ -90,7 +91,8 @@ for (const width of [1440, 390, 320]) {
     await page.keyboard.press('Escape');
     await expect(drawer).toHaveCount(0);
     await expect(page).toHaveURL(/\/users\?.*team_id=3/);
-    await expect(page.getByRole('button', { name: /^Filter/ })).toHaveAttribute('aria-expanded', 'true');
+    if (width < 720) await expect(filterToggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(filter).toBeVisible();
     const status = filter.getByRole('button', { name: 'Status', exact: true });
     await clearFilters.focus();
     await clearFilters.press('Enter');
@@ -100,7 +102,7 @@ for (const width of [1440, 390, 320]) {
     await expect(selectedFilters).toHaveCount(0);
     await expect(page.locator('.users-toolbar-summary')).toHaveCount(0);
     await expect(page.locator('[data-slot="directory-result-count"]')).toContainText('22');
-    await expect(team).toHaveText('All teams');
+    await expect(team.getByText(width < 720 ? 'All teams' : 'Teams', { exact: true })).toBeVisible();
 
     await status.click();
     // Freeze the debounce so Clear always beats the pending navigation.

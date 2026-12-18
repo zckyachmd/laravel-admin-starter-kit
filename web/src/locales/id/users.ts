@@ -62,6 +62,9 @@ export const directoryUi = {
   accountHistory: 'Riwayat akun', teamMemberships: 'Keanggotaan tim',
   manageRoles: 'Kelola peran', requestVerification: 'Kirim verifikasi',
   description: 'Cari akun, kelola akses, atau bantu pengguna masuk.', total: 'Total akun', teams: 'Tim', allTeams: 'Semua tim', security: 'Keamanan', action: 'Aksi',
+  columns: 'Kolom', tableColumns: 'Kolom tabel', applicationRole: 'Peran aplikasi',
+  nameSort: 'Urutkan menurut nama', sortAscending: 'Urutkan naik', sortDescending: 'Urutkan turun',
+  rowsPerPage: 'Baris per halaman', allStatuses: 'Semua status',
   submitSearch: 'Cari',
   metricInfo: (label: string) => 'Arti status ' + label,
   activeMetricHint: 'Sudah menyelesaikan penyiapan akun dan tidak dinonaktifkan. Bukan status online.',
@@ -82,7 +85,7 @@ export const directoryUi = {
   emailVerified: 'Email terverifikasi', emailNotVerified: 'Email belum terverifikasi', passkeySet: 'Passkey sudah disiapkan', passkeyUnset: 'Belum ada passkey',
   totpSet: 'Autentikasi dua faktor aktif', totpUnset: 'Autentikasi dua faktor belum aktif', securityUnknown: 'Detail keamanan tidak tersedia',
   noRole: 'Tidak ada peran aplikasi', noTeam: 'Belum ada tim', rowLabel: (name: string) => 'Aksi untuk ' + name,
-  results: (value: string) => value + ' hasil', range: (first: string, last: string, total: string) => `${first}–${last} dari ${total}`,
+  results: (value: string) => value + ' hasil', range: (first: string, last: string, total: string) => `Menampilkan ${first}–${last} dari ${total}`,
   reasons: { policy: 'Kebijakan atau perubahan akses', security: 'Keamanan akun', account_recovery: 'Pemulihan akun', account_verification: 'Verifikasi akun', administrative: 'Administratif', other: 'Lainnya' },
 } as const;
 

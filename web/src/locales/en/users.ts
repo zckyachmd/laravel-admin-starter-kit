@@ -62,6 +62,9 @@ export const directoryUi = {
   accountHistory: 'Account history', teamMemberships: 'Team memberships',
   manageRoles: 'Manage roles', requestVerification: 'Send verification',
   description: 'Find an account, manage access, or help someone sign in.', total: 'Total accounts', teams: 'Teams', allTeams: 'All teams', security: 'Security', action: 'Actions',
+  columns: 'Columns', tableColumns: 'Table columns', applicationRole: 'Application role',
+  nameSort: 'Sort by name', sortAscending: 'Sort ascending', sortDescending: 'Sort descending',
+  rowsPerPage: 'Rows per page', allStatuses: 'All statuses',
   submitSearch: 'Search',
   metricInfo: (label: string) => 'About ' + label,
   activeMetricHint: 'Account setup is complete and the account is enabled. This is not online presence.',
@@ -82,7 +85,7 @@ export const directoryUi = {
   emailVerified: 'Email verified', emailNotVerified: 'Email not verified', passkeySet: 'Passkey set up', passkeyUnset: 'No passkey set up',
   totpSet: 'Two-factor authentication enabled', totpUnset: 'Two-factor authentication not enabled', securityUnknown: 'Security details not available',
   noRole: 'No app role', noTeam: 'No team', rowLabel: (name: string) => 'Actions for ' + name,
-  results: (value: string, count: number) => `${value} ${count === 1 ? 'result' : 'results'}`, range: (first: string, last: string, total: string) => `${first}–${last} of ${total}`,
+  results: (value: string, count: number) => `${value} ${count === 1 ? 'result' : 'results'}`, range: (first: string, last: string, total: string) => `Showing ${first}–${last} of ${total}`,
   reasons: { policy: 'Policy or access change', security: 'Account security', account_recovery: 'Account recovery', account_verification: 'Account verification', administrative: 'Administrative', other: 'Other' },
 } as const;
 

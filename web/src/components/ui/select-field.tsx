@@ -2,7 +2,7 @@ import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
 import * as Popover from '@radix-ui/react-popover';
 import { Command } from 'cmdk';
 import { CheckIcon, ChevronDownIcon, SearchIcon } from 'lucide-react';
-import { useRef, useState, type Ref } from 'react';
+import { useRef, useState, type ReactNode, type Ref } from 'react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './select';
 
 type Option = { value: string; label: string };
@@ -15,6 +15,7 @@ type SelectFieldProps = {
   triggerRef?: Ref<HTMLButtonElement>;
   nonModal?: boolean;
   search?: { label: string; empty: string };
+  renderValue?: (value: string, label: string) => ReactNode;
 };
 
 export function SelectField({ search, ...props }: SelectFieldProps) {
@@ -22,17 +23,22 @@ export function SelectField({ search, ...props }: SelectFieldProps) {
   // Radix Select locks the surrounding page; inline filters use a nonmodal choice menu.
   if (props.nonModal) return <MenuSelect {...props} />;
   return <Select value={props.value} onValueChange={props.onValueChange}>
-    <SelectTrigger data-density={props.density} id={props.id} ref={props.triggerRef} className="ui-select-field-trigger"><SelectValue /></SelectTrigger>
+    <SelectTrigger data-density={props.density} id={props.id} ref={props.triggerRef} className="ui-select-field-trigger"><SelectValue>{props.renderValue ? optionValue(props.value, props.options, props.renderValue) : undefined}</SelectValue></SelectTrigger>
     <SelectContent data-density={props.density} align={props.density === 'compact' ? 'start' : undefined}
       collisionPadding={props.density === 'compact' ? 8 : undefined}>{props.options.map(({ value, label }) => <SelectItem value={value} key={value}>{label}</SelectItem>)}</SelectContent>
   </Select>;
 }
 
-function MenuSelect({ id, value, onValueChange, options, triggerRef, density }: SelectFieldProps) {
+function optionValue(value: string, options: readonly Option[], renderValue: SelectFieldProps['renderValue']) {
+  const label = options.find((option) => option.value === value)?.label ?? '';
+  return renderValue ? renderValue(value, label) : label;
+}
+
+function MenuSelect({ id, value, onValueChange, options, triggerRef, density, renderValue }: SelectFieldProps) {
   return <DropdownMenu.Root modal={false}>
     <DropdownMenu.Trigger type="button" data-slot="select-trigger" data-density={density} id={id} ref={triggerRef}
       className="ui-input ui-select-trigger ui-select-field-trigger">
-      <span data-slot="select-value">{options.find((option) => option.value === value)?.label}</span>
+      <span data-slot="select-value">{optionValue(value, options, renderValue)}</span>
       <ChevronDownIcon size={16} aria-hidden="true" />
     </DropdownMenu.Trigger>
     <DropdownMenu.Portal>
@@ -50,12 +56,12 @@ function MenuSelect({ id, value, onValueChange, options, triggerRef, density }: 
   </DropdownMenu.Root>;
 }
 
-function SearchableSelect({ id, value, onValueChange, options, triggerRef, search, density, nonModal }: SelectFieldProps & { search: NonNullable<SelectFieldProps['search']> }) {
+function SearchableSelect({ id, value, onValueChange, options, triggerRef, search, density, nonModal, renderValue }: SelectFieldProps & { search: NonNullable<SelectFieldProps['search']> }) {
   const input = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   return <Popover.Root open={open} onOpenChange={setOpen}>
     <Popover.Trigger data-slot="select-trigger" data-density={density} id={id} ref={triggerRef} className="ui-input ui-select-trigger ui-select-field-trigger">
-      <span data-slot="select-value">{options.find((option) => option.value === value)?.label}</span><ChevronDownIcon size={16} aria-hidden="true" />
+      <span data-slot="select-value">{optionValue(value, options, renderValue)}</span><ChevronDownIcon size={16} aria-hidden="true" />
     </Popover.Trigger>
     <Popover.Portal>
       <Popover.Content data-density={density} data-scroll-chain={nonModal || undefined} align="start" sideOffset={5} collisionPadding={8}

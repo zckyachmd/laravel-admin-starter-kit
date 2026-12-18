@@ -45,7 +45,7 @@ test('export menu queues both formats with the current filters and blocks duplic
   await menu.getByRole('menuitem', { name: 'Export XLSX' }).click();
   await expect(trigger).toHaveAttribute('aria-busy', 'false');
   expect(requests).toEqual([
-    { team_id: 3, sort: 'name_desc', format: 'csv', locale: 'en' },
-    { team_id: 3, sort: 'name_desc', format: 'xlsx', locale: 'en' },
+    { team_id: 3, sort: 'name_desc', format: 'csv', locale: 'en', columns: ['name', 'account_status', 'application_role'] },
+    { team_id: 3, sort: 'name_desc', format: 'xlsx', locale: 'en', columns: ['name', 'account_status', 'application_role'] },
   ]);
 });

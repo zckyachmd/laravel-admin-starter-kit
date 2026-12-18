@@ -95,7 +95,11 @@ test('compact mobile pagination keeps the default size and supports page-boundar
   await openDirectory(page);
   await expect(page.getByRole('combobox', { name: 'Table mode' })).toHaveCount(0);
   await page.goto('/users?lang=en&view=page');
-  await expect(page.getByRole('combobox', { name: 'Rows per page' })).toHaveCount(0);
+  const pageSize = page.getByRole('combobox', { name: 'Rows per page' });
+  await expect(pageSize).toHaveValue('25');
+  const nextBox = await page.getByRole('button', { name: 'Next', exact: true }).boundingBox();
+  expect(nextBox?.width).toBeGreaterThanOrEqual(44);
+  expect(nextBox?.height).toBeGreaterThanOrEqual(44);
   await expect(page.getByRole('button', { name: 'Last page' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Go to page' }).click();
   await page.getByRole('button', { name: 'Last page' }).click();
@@ -107,6 +111,10 @@ test('compact mobile pagination keeps the default size and supports page-boundar
   await jump.press('Enter');
   await expect(page).toHaveURL(/page=2/);
   await expect(page.getByRole('rowheader', { name: /Fixture Person 26/ })).toBeVisible();
+  await pageSize.selectOption('10');
+  await expect(page).toHaveURL((url) => url.searchParams.get('per_page') === '10' && !url.searchParams.has('page'));
+  await expect(page.getByRole('rowheader')).toHaveCount(10);
+  await expect(page.getByText('Showing 1–10 of 60')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 
@@ -120,7 +128,7 @@ test.describe('touch pagination', () => {
     await openDirectory(page);
     await page.goto('/users?lang=id&view=page&page=3&per_page=10');
     const pager = page.locator('.data-table-pager');
-    await expect(pager.getByRole('button', { name: 'Lompat ke halaman' })).toHaveAccessibleDescription('Hal. 3 dari 10.000');
+    await expect(pager.getByRole('button', { name: 'Lompat ke halaman' })).toHaveAccessibleDescription('3 dari 10.000');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
     const next = pager.getByRole('button', { name: 'Berikutnya' });
     const box = await next.boundingBox();

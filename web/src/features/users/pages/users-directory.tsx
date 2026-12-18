@@ -10,7 +10,9 @@ import type { Locale } from '@/locales';
 import { directoryPagingCopy, directoryUi, usersDirectoryCopy } from '@/locales/users';
 import { UsersExportMenu } from '../components/users-export-menu';
 import { DirectoryStats } from '../components/directory-stats';
-import { DirectoryFilters } from '../components/directory-filters';
+import { DirectoryColumnsMenu } from '../components/directory-table-controls';
+import { directoryExportColumns, type OptionalDirectoryColumn } from '../lib/directory-columns';
+import { DirectoryFilters, type DirectoryFilterHandle } from '../components/directory-filters';
 import { DirectoryResults } from '../components/directory-results';
 import type { RealtimeTransport } from '@/lib/realtime/use-realtime';
 import { maxSearchLength, usersQuery, type UsersQuery } from '../api/users-api';
@@ -28,10 +30,21 @@ export function UsersDirectory({ accountId, locale, expireSession, presenceTrans
   const pageSize = tablePageSizes.find((size) => String(size) === search.get('per_page')) ?? 25;
   const labels = directoryPagingCopy[locale];
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [columnSelection, setColumnSelection] = useState<{ accountId: number; hidden: Set<OptionalDirectoryColumn> }>();
+  const hidden = columnSelection?.accountId === accountId ? columnSelection.hidden : new Set<OptionalDirectoryColumn>();
+  function toggleColumn(id: OptionalDirectoryColumn) {
+    setColumnSelection((previous) => {
+      const next = new Set(previous?.accountId === accountId ? previous.hidden : []);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return { accountId, hidden: next };
+    });
+  }
   const [input, setInput] = useState({ q, text: q ?? '' });
   const draft = input.q === q ? input.text : q ?? '';
   const filtersId = useId();
   const filterTrigger = useRef<HTMLButtonElement>(null);
+  const filterControls = useRef<DirectoryFilterHandle>(null);
   const panel = useRef<HTMLElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
   const restoredAt = useRef<string>(null);
@@ -83,7 +96,7 @@ export function UsersDirectory({ accountId, locale, expireSession, presenceTrans
       <p>{ui.description}</p>
     </header>
     <DirectoryStats locale={locale} stats={stats} pending={result === undefined} />
-    <section className="users-panel" ref={panel} tabIndex={-1}>
+    <div className="users-table-controls">
       <div className="users-toolbar">
         <form role="search" aria-label={t.title} onSubmit={applySearch}>
           <InputGroup className="users-search">
@@ -94,17 +107,21 @@ export function UsersDirectory({ accountId, locale, expireSession, presenceTrans
             <InputGroupButton type="submit" className="users-search-submit">{ui.submitSearch}</InputGroupButton>
           </InputGroup>
         </form>
-        <Button ref={filterTrigger} type="button" variant="secondary" className="users-toolbar-action"
-          aria-expanded={filtersOpen} aria-controls={filtersOpen ? filtersId : undefined} onClick={() => setFiltersOpen((value) => !value)}>
+        <Button ref={filterTrigger} type="button" variant="secondary" className="users-toolbar-action users-filter-trigger"
+          aria-expanded={filtersOpen} aria-controls={filtersId} onClick={() => setFiltersOpen((value) => !value)}>
           <ListFilterIcon size={16} aria-hidden="true" />{ui.filters}
           {filterCount > 0 && <span className="users-count">{filterCount}</span>}
           <ChevronDownIcon size={14} aria-hidden="true" className="users-toolbar-chevron" />
         </Button>
-        {meta?.can_export && <UsersExportMenu accountId={accountId} locale={locale} query={{ q, status, sort, team_id }}
-          total={meta.total} expireSession={expireSession} />}
+        <DirectoryFilters ref={filterControls} open={filtersOpen} id={filtersId} locale={locale} query={{ status, sort, team_id }} teams={priorMeta?.teams}
+          apply={navigate} close={() => { setFiltersOpen(false); filterTrigger.current?.focus({ preventScroll: true }); }} />
+        <div className="users-toolbar-actions">
+          {meta?.can_export && <UsersExportMenu accountId={accountId} locale={locale} query={{ q, status, sort, team_id }}
+            columns={directoryExportColumns(hidden)} visibleDisplayFields={(['teams', 'security'] as const).filter((id) => !hidden.has(id))}
+            total={meta.total} expireSession={expireSession} />}
+          <DirectoryColumnsMenu locale={locale} hidden={hidden} toggle={toggleColumn} />
+        </div>
       </div>
-      <DirectoryFilters open={filtersOpen} id={filtersId} locale={locale} query={{ status, sort, team_id }} teams={priorMeta?.teams}
-        apply={navigate} close={() => { setFiltersOpen(false); filterTrigger.current?.focus({ preventScroll: true }); }} />
       <div className={filterCount || q ? 'users-toolbar-summary' : 'sr-only'}>
         <span aria-live="polite" data-slot="directory-result-count">{meta ? ui.results(number.format(meta.total), meta.total) : ''}</span>
         {(statusLabel || teamLabel) && <div className="users-filter-chips" role="group" aria-label={ui.activeFilters}>
@@ -118,18 +135,21 @@ export function UsersDirectory({ accountId, locale, expireSession, presenceTrans
               <span>{teamLabel}</span><XIcon aria-hidden="true" />
             </button>
           </Badge>}
-          {!filtersOpen && <Button type="button" variant="ghost" className="users-clear-filters" onClick={() => {
+          <Button type="button" variant="ghost" className="users-clear-filters" onClick={() => {
+            filterControls.current?.cancelDraft();
             navigate({ status: undefined, team_id: undefined, page: 1 });
-            filterTrigger.current?.focus({ preventScroll: true });
-          }}>{ui.clearFilters}</Button>}
+            if (!filterControls.current?.focusStatus()) filterTrigger.current?.focus({ preventScroll: true });
+          }}>{ui.clearFilters}</Button>
         </div>}
       </div>
-      <DirectoryResults key={key} accountId={accountId} canManageRoles={canManageRoles} canOpenTeams={canOpenTeams} locale={locale} query={{ q, status, page, sort, team_id }} result={result} expireSession={expireSession}
+    </div>
+    <section className="users-panel" ref={panel} tabIndex={-1} data-status-hidden={hidden.has('status') || undefined}>
+      <DirectoryResults key={key} hiddenColumns={hidden} accountId={accountId} canManageRoles={canManageRoles} canOpenTeams={canOpenTeams} locale={locale} query={{ q, status, page, sort, team_id }} result={result} expireSession={expireSession}
         pendingPage={directory.pendingPage} coolingDown={directory.coolingDown}
         table={mode === 'cursor' ? { mode, state: directory.tail, loadMore: directory.loadMore, retryDisabled: directory.coolingDown,
           copy: { ...labels, retry: directory.restartRequired ? labels.restart : directory.coolingDown ? labels.waitToRetry : labels.retry } }
-          : { mode, pageSize, loading: labels.loading, copy: {
-            label: t.pages, range: ui.range, previous: t.previous, next: t.next, first: labels.first, last: labels.last,
+          : { mode, pageSize, changePageSize: (per_page) => navigate({ per_page, page: 1 }), loading: labels.loading, copy: {
+            label: t.pages, range: ui.range, pageSize: ui.rowsPerPage, previous: t.previous, next: t.next, first: labels.first, last: labels.last,
             jump: labels.jump, count: (value) => labels.of + ' ' + value,
           } }}
         setQuery={navigate} reload={reload} statusChanged={directory.statusChanged} getPresence={(id) => directory.presence.get(id)} restoreDirectoryFocus={() => panel.current?.focus({ preventScroll: true })} />

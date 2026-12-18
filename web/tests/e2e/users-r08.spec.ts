@@ -66,26 +66,27 @@ test('desktop uses one menu for ellipsis, context and keyboard; filters and both
   await sort.hover();
   expect(await sort.evaluate((button) => parseFloat(getComputedStyle(button).borderTopLeftRadius))).toBeGreaterThan(0);
   await sort.click();
+  await page.getByRole('menuitem', { name: 'Sort descending' }).click();
   await expect(page).toHaveURL(/sort=name_desc/);
   await expect(page.getByRole('columnheader', { name: 'Name' })).toHaveAttribute('aria-sort', 'descending');
-  await page.getByRole('button', { name: /^Filter/ }).click();
+  await expect(page.getByRole('button', { name: /^Filter/ })).toBeHidden();
   const filter = page.getByRole('region', { name: 'Directory filters' });
   await filter.getByLabel('Teams', { exact: true }).click();
   await page.getByRole('option', { name: 'Design' }).click();
   await expect(page).toHaveURL(/team_id=14/);
   await expect(filter.getByRole('button', { name: 'Teams' })).toBeFocused();
-  await expect(page.getByRole('button', { name: /^Filter/ })).toHaveAccessibleName('Filter 1');
+  await expect(page.getByRole('button', { name: 'Remove filter: Design' })).toBeVisible();
   for (const format of ['csv', 'xlsx'] as const) {
     await page.route('**/api/v1/users/exports', (route) => {
       expect(route.request().method()).toBe('POST');
       expect(route.request().headers()['x-expected-account']).toMatch(/^\d+$/);
-      expect(route.request().postDataJSON()).toEqual({ team_id: 14, sort: 'name_desc', format, locale: 'en' });
+      expect(route.request().postDataJSON()).toEqual({ team_id: 14, sort: 'name_desc', format, locale: 'en', columns: ['name', 'account_status', 'application_role'] });
       return route.fulfill({ status: 202, json: { data: { id: 'fixture-export-' + format, status: 'queued' } } });
     }, { times: 1 });
     await page.getByRole('button', { name: 'Export', exact: true }).click();
     const exportMenu = page.getByRole('menu', { name: 'Export' });
     await expect(exportMenu).toContainText('2 matching accounts');
-    await expect(exportMenu.getByText('2 matching accounts')).toHaveCSS('text-align', 'center');
+    await expect(exportMenu.getByText('2 matching accounts')).toHaveCSS('text-align', 'start');
     const queued = page.waitForResponse('**/api/v1/users/exports');
     await page.getByRole('menuitem', { name: 'Export ' + format.toUpperCase() }).click();
     expect((await queued).status()).toBe(202);
