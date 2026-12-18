@@ -9,7 +9,7 @@ for (const width of [1440, 768, 390, 320]) {
       meta: { account_preferences: { locale: 'en', theme: 'light' } },
     } }));
     const member = { id: 42, name: 'Nara Lestari', email: 'nara@example.test', is_admin: false, is_disabled: false,
-      teams: [{ id: 3, name: 'Operations' }] };
+      teams: [{ id: 3, name: 'Operations and Editorial for the International Support District' }] };
     let canExport = true;
     await page.route(/\/api\/v1\/users(?:\?.*)?$/, (route) => route.fulfill({ json: {
       data: [member], meta: { current_page: 1, last_page: 1, per_page: 25, total: 1, can_export: canExport,
@@ -48,6 +48,16 @@ for (const width of [1440, 768, 390, 320]) {
     const compact = await filter.isVisible();
     if (width === 1440) expect(compact).toBe(false);
     if (width <= 390) expect(compact).toBe(true);
+    if (compact) {
+      const filterBox = (await filter.boundingBox())!;
+      const exportBox = (await exportButton.boundingBox())!;
+      const columnsBox = (await columnButton.boundingBox())!;
+      expect(exportBox.x - (filterBox.x + filterBox.width)).toBeCloseTo(8, 0);
+      expect(columnsBox.x - (exportBox.x + exportBox.width)).toBeCloseTo(8, 0);
+      for (const button of [filter, exportButton, columnButton]) {
+        expect(await button.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+      }
+    }
     const idle = await surface(exportButton);
     expect(idle.height).toBeGreaterThanOrEqual(44);
     expect(idle.radius).toBe('14px');
@@ -66,6 +76,68 @@ for (const width of [1440, 768, 390, 320]) {
     await expect(teams).toBeVisible();
     expect((await surface(status)).radius).toBe((await surface(teams)).radius);
     expect((await surface(status)).height).toBe((await surface(teams)).height);
+    const metrics = (locator: Locator) => locator.evaluate((node) => {
+      const css = getComputedStyle(node);
+      const primaries = Array.from(node.querySelectorAll(':scope > svg')).filter((icon) => icon.getBoundingClientRect().width > 0);
+      return {
+        height: node.getBoundingClientRect().height, font: css.fontSize, weight: css.fontWeight,
+        line: css.lineHeight, border: css.borderBlockStartWidth, color: css.borderBlockStartColor, radius: css.borderRadius,
+        iconWidths: primaries.map((icon) => icon.getBoundingClientRect().width),
+      };
+    });
+    const actualButtons = [exportButton, columnButton, status, teams, ...(compact ? [filter] : [])];
+    const searchMetrics = await metrics(searchSurface);
+    expect(searchMetrics).toMatchObject({ height: 44, font: '14px', weight: '600', line: '20px', border: '1px', radius: '14px', iconWidths: [16] });
+    for (const button of actualButtons) {
+      const { iconWidths, ...geometry } = await metrics(button);
+      expect({ ...geometry, iconWidths: [16] }).toEqual(searchMetrics);
+      expect(iconWidths.every((value) => value === 14 || value === 16)).toBe(true);
+    }
+    await expect(search).toHaveCSS('font-size', width <= 720 ? '16px' : '14px');
+    await expect(search).toHaveCSS('line-height', '20px');
+    await expect(search).toHaveCSS('font-weight', '400');
+    expect((await search.boundingBox())!.height).toBe(44);
+
+    const table = page.getByRole('table', { name: 'User Directory' });
+    await expect(table.getByRole('rowheader', { name: /Nara Lestari/ })).toBeVisible();
+    const headers = await table.evaluate((node) => {
+      const rail = node.querySelector('thead tr')!.getBoundingClientRect();
+      const row = node.querySelector('tbody tr')!;
+      const columns = Array.from(node.querySelectorAll('thead th')).filter((head) => getComputedStyle(head).display !== 'none');
+      return {
+        height: rail.height,
+        columns: columns.map((head) => {
+          const col = head.getAttribute('data-column')!;
+          const cell = row.querySelector('[data-column=' + col + ']')!.getBoundingClientRect();
+          const headBox = head.getBoundingClientRect();
+          const textStyle = getComputedStyle(head);
+          const label = head.querySelector('button > span, .users-actions-heading') ?? head;
+          const range = document.createRange();
+          range.selectNodeContents(label);
+          const bounds = range.getBoundingClientRect();
+          const compactActions = col === 'actions' && getComputedStyle(label).clipPath !== 'none';
+          return {
+            col, font: textStyle.fontSize, line: textStyle.lineHeight, weight: textStyle.fontWeight, xDelta: headBox.left - cell.left, widthDelta: headBox.width - cell.width,
+            centerDelta: compactActions ? 0 : bounds.top + bounds.height / 2 - (rail.top + rail.height / 2),
+            lines: compactActions ? 0 : range.getClientRects().length,
+          };
+        }),
+      };
+    });
+    expect(headers.height).toBe(44);
+    for (const col of headers.columns) {
+      expect(Math.abs(col.xDelta), col.col).toBeLessThanOrEqual(1);
+      expect(Math.abs(col.widthDelta), col.col).toBeLessThanOrEqual(1);
+      expect(Math.abs(col.centerDelta), col.col).toBeLessThanOrEqual(2);
+      expect(col.lines, col.col).toBeLessThanOrEqual(1);
+      expect(col, col.col).toMatchObject({ font: '13px', line: '18px', weight: '650' });
+    }
+    const actionsHeader = table.getByRole('columnheader', { name: 'Actions' });
+    await expect(actionsHeader).toBeVisible();
+    const sort = table.getByRole('button', { name: 'Name', exact: true });
+    expect((await sort.boundingBox())!.height).toBe(44);
+    expect((await table.getByRole('button', { name: /Actions for Nara Lestari/ }).boundingBox())!.height).toBe(44);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
     await capture('filters');
     if (compact) await filter.click();
 
@@ -127,5 +199,25 @@ for (const width of [1440, 768, 390, 320]) {
     await expect(columnButton).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
     await capture('without-export');
+
+    if (width === 1440) {
+      canExport = true;
+      await page.setViewportSize({ width: 1024, height: 840 });
+      await page.reload();
+      await expect(exportButton).toBeVisible();
+      const directory = page.locator('.users-directory');
+      const before = (await directory.boundingBox())!.width;
+      await expect(page.locator('.data-table thead tr')).toHaveCSS('height', '44px');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(1024);
+      await capture('1024-sidebar-expanded');
+      await page.getByRole('button', { name: 'Collapse sidebar' }).click();
+      await expect(page.getByRole('button', { name: 'Expand sidebar' })).toBeVisible();
+      expect((await directory.boundingBox())!.width).toBeGreaterThan(before);
+      await expect(page.locator('.data-table thead tr')).toHaveCSS('height', '44px');
+      expect((await searchSurface.boundingBox())!.height).toBe(44);
+      expect((await columnButton.boundingBox())!.height).toBe(44);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(1024);
+      await capture('1024-sidebar-collapsed');
+    }
   });
 }

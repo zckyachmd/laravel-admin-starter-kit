@@ -150,7 +150,7 @@ export function DirectoryResults({ hiddenColumns, accountId, canManageRoles, can
           {user.teams.length > 1 && <span className="users-count" title={user.teams.slice(1).map((team) => team.name).join(', ')}>+{number.format(user.teams.length - 1)}</span>}
         </span> : <span aria-label={user.teams ? ui.noTeam : undefined}>—</span> },
         { id: 'security', label: ui.security, hideOnCompact: true, render: (user) => <UserSecurity user={user} locale={locale} /> },
-        { id: 'actions', label: ui.action, render: (user): ReactNode => {
+        { id: 'actions', label: <span className="users-actions-heading">{ui.action}</span>, render: (user): ReactNode => {
           const choice = visibleChoice(user, 'dropdown');
           const contextOpen = Boolean(visibleChoice(user, 'context'));
           return <DirectoryRowDropdown open={Boolean(choice)} close={() => closeMenu(choice)}
