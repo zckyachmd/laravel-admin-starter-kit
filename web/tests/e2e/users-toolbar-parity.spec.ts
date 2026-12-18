@@ -31,7 +31,7 @@ for (const width of [1440, 768, 390, 320]) {
     const cornerParity = (popup: Locator, selector: string) => popup.evaluate((node, row) => {
       const css = getComputedStyle(node);
       return [parseFloat(css.borderRadius), parseFloat(css.paddingInlineStart) + parseFloat(css.borderInlineStartWidth),
-        parseFloat(getComputedStyle(node.querySelector(row)!).borderRadius)];
+        parseFloat(getComputedStyle(node.querySelector(row)!).borderRadius)] as const;
     }, selector);
     const aligned = async (trigger: Locator, popup: Locator) => {
       const field = (await trigger.boundingBox())!;
