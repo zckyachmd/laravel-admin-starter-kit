@@ -58,7 +58,11 @@ Use a stronger full-width divider between content sections and a quiet inset
 separator only between repeated rows. In Security, sessions are separate
 from sign-in methods; show the count only when the API provides it for the
 reviewer, distinguish unknown from zero, and never substitute a device list
-or an unsupported per-device action. History keeps its flat event list and a
+or an unsupported per-device action. A confirmation for verification or an
+approval request uses the compact dialog. A confirmation requiring operator
+credentials gives the fields more room, stacking them on compact screens.
+Both keep the target, impact, and the reason field visible and never replace
+the server's permission or proof checks. History keeps its flat event list and a
 separate event detail with reason before normally collapsed changes.
 
 Opening, switching tabs in, or closing a directory drawer stays on the same
