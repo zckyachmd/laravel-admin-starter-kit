@@ -7,7 +7,7 @@ const time = new Date('2026-12-17T06:00:00Z');
 type Beat = { tab_id: string; active: boolean };
 type Observation = { state: 'online' | 'idle' | 'offline'; expires_at: string };
 
-async function mockWorkspace(page: Page, options: { enabled?: boolean; socket?: boolean; pendingJoin?: boolean } = {}) {
+async function mockWorkspace(page: Page, options: { enabled?: boolean; socket?: boolean; pendingJoin?: boolean; seen?: Record<number, string | null> } = {}) {
   const beats: Beat[] = [];
   const sockets: WebSocketRoute[] = [];
   let directoryJoins = 0;
@@ -82,7 +82,7 @@ async function mockWorkspace(page: Page, options: { enabled?: boolean; socket?: 
     reads++;
     return route.fulfill({ json: {
       data: rows.map((presence, index) => ({ id: 900 + index, name: ['Nara Lestari', 'Raka Dwi', 'Sinta Ayu', 'Dewi Haris'][index],
-        email: `user${index}@example.test`, platform_role: null, is_admin: false, is_disabled: false, presence })),
+        email: `user${index}@example.test`, platform_role: null, is_admin: false, is_disabled: false, presence, last_seen_at: options.seen?.[index] })),
       meta: { current_page: 1, last_page: 1, per_page: 25, total: rows.length, next_cursor: null, prev_cursor: null, realtime_presence_channel: directoryChannel },
     } });
   });
@@ -198,4 +198,38 @@ test('confirmed API recovery reconciles an unavailable Users subscription once, 
 
   fixture.sockets[0]!.send(JSON.stringify({ event: 'directory.presence-changed', channel: directoryChannel, data: '{}' }));
   await expect.poll(() => fixture.reads).toBe(3);
+});
+
+test('avatar shows actual historical presence on focus and touch without calling unknown offline', async ({ browser, baseURL }, info) => {
+  const context = await browser.newContext({ baseURL, viewport: { width: 390, height: 840 }, hasTouch: true });
+  try {
+    const page = await context.newPage();
+    const observed = new Date(+time - 2 * 60 * 60 * 1000).toISOString();
+    const coldObservation = new Date(+time - 3 * 24 * 60 * 60 * 1000).toISOString();
+    await mockWorkspace(page, { seen: { 0: observed, 2: observed, 3: coldObservation } });
+    await page.goto('/users?lang=en');
+    const historical = page.getByRole('button', { name: 'Offline. Last seen 2 hours ago', exact: true });
+    const unknown = page.getByRole('button', { name: 'Presence unavailable. Last seen 3 days ago', exact: true });
+    await expect(historical).toBeVisible();
+    await expect(unknown.locator('[data-presence]')).toHaveAttribute('data-presence', 'unknown');
+    await expect(page.getByRole('img', { name: 'Online', exact: true })).toBeVisible();
+    await expect(page.getByRole('img', { name: 'Idle', exact: true })).toBeVisible();
+    await historical.focus();
+    const tooltip = page.getByRole('tooltip');
+    await expect(tooltip).toBeVisible();
+    await expect(page.locator('[data-slot=tooltip-content] time')).toHaveAttribute('datetime', observed);
+    await page.keyboard.press('Escape');
+    await expect(tooltip).toHaveCount(0);
+    await unknown.tap();
+    await expect(tooltip).toBeVisible();
+    await expect(page.locator('[data-slot=tooltip-content] time')).toHaveAttribute('datetime', coldObservation);
+    await page.screenshot({ path: info.outputPath('historical-presence-touch.png'), animations: 'disabled' });
+    await page.keyboard.press('Escape');
+    await page.clock.fastForward(52_000);
+    await expect(historical).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Presence unavailable. Last seen 2 hours ago', exact: true })).toBeVisible();
+    await expect(page.locator('[data-presence=offline]')).toHaveCount(0);
+  } finally {
+    await context.close();
+  }
 });

@@ -109,7 +109,7 @@ function UserDetailContent({ id, accountId, locale, expireSession, canManageRole
           <Skeleton className="user-detail-avatar-placeholder rounded-full" />
           <div className="user-detail-identity-copy"><Skeleton className="h-4 w-28" /><Skeleton className="mt-1 h-3 w-40 max-w-full" /></div>
         </> : <>
-          <TooltipProvider><UserAvatar name={detail.name} locale={locale} presence={presence.get(id)} /></TooltipProvider>
+          <TooltipProvider><UserAvatar name={detail.name} locale={locale} presence={presence.get(id)} lastSeenAt={detail.last_seen_at} /></TooltipProvider>
           <div className="user-detail-identity-copy">
             <h2 title={detail.name}>{detail.name}</h2>
             <p className="ui-muted" title={detail.email}>{detail.email}</p>

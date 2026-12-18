@@ -64,6 +64,7 @@ export const usersTitle = usersDirectoryCopy.title;
 
 export const directoryUi = {
   rolesFilter: 'Peran', allRoles: 'Semua peran', lastLogin: 'Login terakhir', accountCreated: 'Akun dibuat', notRecorded: 'Belum tercatat',
+  lastSeen: (relative: string) => 'Terakhir terlihat ' + relative,
   presence: { online: 'Daring', idle: 'Tidak aktif sementara', offline: 'Luring', unknown: 'Status koneksi belum tersedia' },
   accountHistory: 'Riwayat akun', teamMemberships: 'Keanggotaan tim',
   manageRoles: 'Kelola peran', requestVerification: 'Kirim verifikasi',

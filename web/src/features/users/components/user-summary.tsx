@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { KeyRoundIcon, MailIcon, ShieldCheckIcon } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
@@ -6,16 +7,43 @@ import { directoryUi, roleAssignmentCopy, usersDirectoryCopy } from '@/locales/u
 import { directoryColumnLabels, type HiddenDirectoryColumns } from '../lib/directory-columns';
 import type { DirectoryRole, DirectoryUser } from '../api/users-api';
 
-import { DirectoryTimestamp, useDirectoryTimestampFormat } from '../lib/directory-timestamps';
+import { DirectoryTimestamp, formatDirectoryRelative, useDirectoryTimestampFormat } from '../lib/directory-timestamps';
 import type { DisplayPresence } from '../hooks/use-directory-presence';
 
 export type DirectoryPresence = (id: number) => DisplayPresence | undefined;
 
-export function UserAvatar({ name, locale, presence }: { name: string; locale: Locale; presence?: DisplayPresence }) {
+function AvatarLastSeen({ locale, state, seen }: { locale: Locale; state: 'offline' | 'unknown'; seen: Date }) {
+  const [open, setOpen] = useState(false);
+  const format = useDirectoryTimestampFormat(locale);
+  const copy = directoryUi[locale];
+  const status = copy.presence[state];
+  const relative = copy.lastSeen(formatDirectoryRelative(seen, format.relative));
+  const exact = format.absolute.format(seen);
+  return <Tooltip open={open} onOpenChange={setOpen}>
+    <TooltipTrigger asChild><button type="button" className="users-avatar-presence-detail"
+      aria-label={status + '. ' + relative} aria-description={exact}
+      onClick={(event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        setOpen(true);
+      }}>
+      <span aria-hidden="true" data-presence={state} />
+    </button></TooltipTrigger>
+    <TooltipContent aria-label={exact}>
+      <span className="block font-semibold">{status}</span>
+      <span className="block">{relative}</span>
+      <time className="block" dateTime={seen.toISOString()}>{exact}</time>
+    </TooltipContent>
+  </Tooltip>;
+}
+
+export function UserAvatar({ name, locale, presence, lastSeenAt }: { name: string; locale: Locale; presence?: DisplayPresence; lastSeenAt?: string | null }) {
   const initials = name.trim().split(/\s+/u).slice(0, 2).map((word) => Array.from(word)[0]?.toLocaleUpperCase(locale)).join('');
   const label = presence && directoryUi[locale].presence[presence];
+  const observed = typeof lastSeenAt === 'string' ? Date.parse(lastSeenAt) : NaN;
+  const showHistory = presence !== 'online' && presence !== 'idle' && Number.isFinite(observed) && observed <= Date.now();
   return <span className="users-avatar"><span aria-hidden="true">{initials || '?'}</span>
-    {presence && <Tooltip>
+    {showHistory ? <AvatarLastSeen locale={locale} state={presence === 'offline' ? 'offline' : 'unknown'} seen={new Date(observed)} /> : presence && <Tooltip>
       <TooltipTrigger asChild><span role="img" tabIndex={0} aria-label={label} data-presence={presence} /></TooltipTrigger>
       <TooltipContent>{label}</TooltipContent>
     </Tooltip>}
@@ -24,7 +52,7 @@ export function UserAvatar({ name, locale, presence }: { name: string; locale: L
 
 export function UserIdentity({ user, locale, getPresence }: { user: DirectoryUser; locale: Locale; getPresence?: DirectoryPresence }) {
   return <span className="users-identity">
-    <UserAvatar name={user.name} locale={locale} presence={getPresence?.(user.id)} />
+    <UserAvatar name={user.name} locale={locale} presence={getPresence?.(user.id)} lastSeenAt={user.last_seen_at} />
     <span className="users-identity-label">
       <strong className="users-table-text" title={user.name}>{user.name}</strong>
       <span className="users-identity-meta">

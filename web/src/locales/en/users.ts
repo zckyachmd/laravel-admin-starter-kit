@@ -64,6 +64,7 @@ export const usersTitle = 'Users';
 
 export const directoryUi = {
   rolesFilter: 'Roles', allRoles: 'All roles', lastLogin: 'Last login', accountCreated: 'Account created', notRecorded: 'Not recorded',
+  lastSeen: (relative: string) => 'Last seen ' + relative,
   presence: { online: 'Online', idle: 'Idle', offline: 'Offline', unknown: 'Presence unavailable' },
   accountHistory: 'Account history', teamMemberships: 'Team memberships',
   manageRoles: 'Manage roles', requestVerification: 'Send verification',
