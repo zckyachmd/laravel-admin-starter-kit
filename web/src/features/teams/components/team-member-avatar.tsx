@@ -13,6 +13,6 @@ export function TeamMemberAvatar({ member, locale, store }: {
   const observe = useCallback((node: HTMLSpanElement | null) => node ? store?.observe(id, node) : undefined, [store, id]);
   const snapshot = useSyncExternalStore(subscribe, read, () => undefined);
   useEffect(() => { store?.seed({ id, presence, last_seen_at }); }, [store, id, presence, last_seen_at]);
-  return <UserAvatar name={name} locale={locale} presence={store ? (snapshot?.state ?? 'unknown') : undefined}
+  return <UserAvatar pressablePresence name={name} locale={locale} presence={store ? (snapshot?.state ?? 'unknown') : undefined}
     lastSeenAt={store ? (snapshot ? snapshot.lastSeenAt : last_seen_at) : undefined} observe={store && observe} />;
 }

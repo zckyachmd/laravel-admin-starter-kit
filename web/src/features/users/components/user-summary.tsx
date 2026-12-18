@@ -28,7 +28,7 @@ function AvatarLastSeen({ locale, state, seen }: { locale: Locale; state: 'offli
       }}>
       <span aria-hidden="true" data-presence={state} />
     </button></TooltipTrigger>
-    <TooltipContent surface="panel" aria-label={exact}>
+    <TooltipContent surface="panel" side="top" align="end" sideOffset={6} collisionPadding={8} aria-label={exact}>
       <span className="block font-semibold">{status}</span>
       <span className="block">{relative}</span>
       <time className="block" dateTime={seen.toISOString()}>{exact}</time>
@@ -36,15 +36,26 @@ function AvatarLastSeen({ locale, state, seen }: { locale: Locale; state: 'offli
   </Tooltip>;
 }
 
-export function UserAvatar({ name, locale, presence, lastSeenAt, observe }: { observe?: Ref<HTMLSpanElement>; name: string; locale: Locale; presence?: DisplayPresence; lastSeenAt?: string | null }) {
+function PressablePresenceDot({ state, label }: { state: DisplayPresence; label: string }) {
+  const [open, setOpen] = useState(false);
+  return <Tooltip open={open} onOpenChange={setOpen}>
+    <TooltipTrigger asChild><button type="button" className="users-avatar-presence-detail" aria-label={label}
+      onClick={(event) => { event.preventDefault(); event.stopPropagation(); setOpen(true); }}>
+      <span aria-hidden="true" data-presence={state} />
+    </button></TooltipTrigger>
+    <TooltipContent surface="panel" side="top" align="end" sideOffset={6} collisionPadding={8}>{label}</TooltipContent>
+  </Tooltip>;
+}
+
+export function UserAvatar({ name, locale, presence, lastSeenAt, observe, pressablePresence }: { pressablePresence?: boolean; observe?: Ref<HTMLSpanElement>; name: string; locale: Locale; presence?: DisplayPresence; lastSeenAt?: string | null }) {
   const initials = name.trim().split(/\s+/u).slice(0, 2).map((word) => Array.from(word)[0]?.toLocaleUpperCase(locale)).join('');
   const label = presence && directoryUi[locale].presence[presence];
   const observed = typeof lastSeenAt === 'string' ? Date.parse(lastSeenAt) : NaN;
   const showHistory = presence !== 'online' && presence !== 'idle' && Number.isFinite(observed) && observed <= Date.now();
   return <span className="users-avatar" ref={observe}><span aria-hidden="true">{initials || '?'}</span>
-    {showHistory ? <AvatarLastSeen locale={locale} state={presence === 'offline' ? 'offline' : 'unknown'} seen={new Date(observed)} /> : presence && <Tooltip>
+    {showHistory ? <AvatarLastSeen locale={locale} state={presence === 'offline' ? 'offline' : 'unknown'} seen={new Date(observed)} /> : pressablePresence && presence && label ? <PressablePresenceDot state={presence} label={label} /> : presence && <Tooltip>
       <TooltipTrigger asChild><span role="img" tabIndex={0} aria-label={label} data-presence={presence} /></TooltipTrigger>
-      <TooltipContent>{label}</TooltipContent>
+      <TooltipContent surface="panel" side="top" align="end" sideOffset={6} collisionPadding={8}>{label}</TooltipContent>
     </Tooltip>}
   </span>;
 }

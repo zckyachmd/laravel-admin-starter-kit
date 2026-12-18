@@ -19,9 +19,10 @@ test('team directory restores bookmarked search and keeps export scoped to the t
   await stream.allReady;
   const markup = await new Response(stream).text();
 
-  expect(markup).toContain('Cari anggota');
+  expect(markup).toContain('Cari nama atau email');
   expect(markup).toContain('value="Foo &amp; Bar"');
   expect(markup).not.toContain('id="users-access-requests"');
-  expect(exportTeamUsersHref(fixtureId(12), 'Foo & Bar')).toBe(`/api/v1/teams/${fixtureId(12)}/users/export?q=Foo%20%26%20Bar`);
-  expect(exportTeamUsersHref(fixtureId(12))).toBe(`/api/v1/teams/${fixtureId(12)}/users/export`);
+  expect(exportTeamUsersHref(fixtureId(12), { q: 'Foo & Bar', status: 'active', role: 'member', sort: 'name_desc' }, 'xlsx'))
+    .toBe(`/api/v1/teams/${fixtureId(12)}/users/export?format=xlsx&q=Foo+%26+Bar&status=active&role=member&sort=name_desc`);
+  expect(exportTeamUsersHref(fixtureId(12), {}, 'csv')).toBe(`/api/v1/teams/${fixtureId(12)}/users/export?format=csv`);
 });

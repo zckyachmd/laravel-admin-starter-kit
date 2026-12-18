@@ -4,7 +4,8 @@ import { isPublicEntityId } from '@/lib/public-entity-id';
 import type { operations } from '@/lib/api/generated/v1';
 
 type ListTeamUsers = operations['listTeamUsers'];
-export type TeamDirectoryPage = ListTeamUsers['responses'][200]['content']['application/json'];
+type RosterResponse = ListTeamUsers['responses'][200]['content']['application/json'];
+export type TeamDirectoryPage = RosterResponse & { meta: RosterResponse['meta'] & { can_export_xlsx?: boolean } };
 export type TeamRosterMember = TeamDirectoryPage['data'][number];
 
 export async function listTeamUsers(teamId: string, query: NonNullable<ListTeamUsers['parameters']['query']>, signal: AbortSignal): Promise<TeamDirectoryPage> {
@@ -16,8 +17,10 @@ export async function listTeamUsers(teamId: string, query: NonNullable<ListTeamU
   return data;
 }
 
-export function exportTeamUsersHref(teamId: string, q?: string): string {
-  return `/api/v1/teams/${teamId}/users/export${q ? '?q=' + encodeURIComponent(q) : ''}`;
+export function exportTeamUsersHref(teamId: string, filters: { q?: string; status?: string; role?: string; sort?: string }, format: 'csv' | 'xlsx'): string {
+  const params = new URLSearchParams({ format });
+  for (const [key, value] of Object.entries(filters)) if (value) params.set(key, value);
+  return `/api/v1/teams/${teamId}/users/export?${params}`;
 }
 
 export async function readTeamRosterPresence(teamId: string, accountId: string, ids: string[], signal: AbortSignal) {

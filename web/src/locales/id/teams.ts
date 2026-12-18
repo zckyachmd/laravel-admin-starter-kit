@@ -47,3 +47,5 @@ export const teamOwnershipCopy = {
   invalid: 'Periksa penerima dan informasi verifikasi.', unavailable: 'Permintaan ini tidak lagi tersedia.',
   failed: 'Permintaan pengalihan tidak dapat diselesaikan.', sent: 'Permintaan pengalihan dikirim.', accepted: 'Kepemilikan dialihkan.',
 };
+
+export const teamRosterCopy = {'search': 'Cari nama atau email', 'status': 'Status akun', 'role': 'Peran tim', 'active': 'Aktif', 'disabled': 'Nonaktif', 'setup': 'Perlu penyiapan', 'member': 'Anggota', 'columns': 'Kolom', 'export': 'Ekspor', 'csv': 'Ekspor CSV', 'xlsx': 'Ekspor XLSX', 'clearFilters': 'Hapus filter', 'sort': 'Urutkan'} as const;

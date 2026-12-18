@@ -47,3 +47,5 @@ export const teamOwnershipCopy = {
   invalid: 'Check the recipient and your verification details.', unavailable: 'This transfer is no longer available.',
   failed: 'Could not complete the transfer request.', sent: 'Ownership transfer requested.', accepted: 'Ownership transferred.',
 };
+
+export const teamRosterCopy = {'search': 'Search name or email', 'status': 'Account status', 'role': 'Team role', 'active': 'Active', 'disabled': 'Disabled', 'setup': 'Setup required', 'member': 'Member', 'columns': 'Columns', 'export': 'Export', 'csv': 'Export CSV', 'xlsx': 'Export XLSX', 'clearFilters': 'Clear filters', 'sort': 'Sort'} as const;

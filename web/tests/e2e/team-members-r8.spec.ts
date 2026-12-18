@@ -68,15 +68,16 @@ test('Members uses exact Users avatar tooltips, scoped picker, and standard 320p
   await expect(page.getByRole('heading', { name: 'Members', level: 2, exact: true })).toBeVisible();
   const ownerRow = page.getByRole('row').filter({ hasText: owner.name });
   await expect(ownerRow.getByText('Owner', { exact: true })).toBeVisible();
-  await expect(ownerRow.getByText('Team admin', { exact: true })).toBeVisible();
+  await expect(ownerRow.getByText('Team admin', { exact: true })).toHaveCount(0);
   await expect(page.getByRole('row').filter({ hasText: offline.name }).getByText('Team admin', { exact: true })).toHaveCount(0);
   const avatar = page.getByRole('button', { name: /^Offline\. Last seen/ });
   await expect(avatar).toBeVisible();
+  expect(await avatar.evaluate((dot) => dot.getBoundingClientRect().width < (dot.parentElement?.getBoundingClientRect().width ?? 0))).toBe(true);
   await avatar.focus();
   await expect(page.locator('[data-slot=tooltip-content]')).toContainText('Offline');
   await expect(avatar).toHaveAttribute('aria-description', /Jan 2, 2026.*(?:GMT\+7|WIB)/);
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('img', { name: 'Presence unavailable' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Presence unavailable' })).toBeVisible();
   await expect(page.getByText('End of member list')).toHaveCount(0);
   await expect(page.locator('.data-table .data-table-expanded')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Invite member' })).toHaveCount(0);
@@ -155,4 +156,60 @@ test('member scroll loads one scoped page at a time and only reveals the last ma
   await page.mouse.wheel(0, 400);
   await expect(page.getByText('End of member list')).toBeVisible();
   expect(reads).toEqual([1, 2]);
+});
+
+test('Members toolbar reflows without clipping and writes scoped filters, sort and export URLs', async ({ page }) => {
+  const scopedRequests: URLSearchParams[] = [];
+  await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
+    data: { ...owner, email: 'owner@example.test', can_use_instance: true, active_team_id: null,
+      navigation: { users: true }, teams: [{ id: team, name: 'Demo Roster' }] },
+    meta: { account_preferences: { locale: 'en', theme: 'dark', timezone: 'Asia/Jakarta' } },
+  } }));
+  await page.route(new RegExp('/api/v1/teams/' + team + '/users(?:\\?.*)?$'), (route) => {
+    scopedRequests.push(new URL(route.request().url()).searchParams);
+    return route.fulfill({ json: {
+      data: [{ ...offline, account_status: 'active', is_owner: false, is_team_admin: true }],
+      meta: { current_page: 1, last_page: 1, total: 1, per_page: 25, can_manage_access: false,
+        can_filter_member_details: true, can_export: true, can_export_xlsx: true },
+    } });
+  });
+  await page.route(`**/api/v1/teams/${team}/users/admission`, (route) => route.fulfill({ json: {
+    data: { can_invite: false, can_add_directly: true, requires_totp: false },
+  } }));
+  await page.route(`**/api/v1/teams/${team}/ownership-transfer`, (route) => route.fulfill({ status: 403 }));
+  await page.goto(`/teams/${team}?lang=en`);
+  const toolbar = page.locator('.team-roster-toolbar');
+  const search = toolbar.getByRole('searchbox', { name: 'Search name or email' });
+  const filter = toolbar.getByRole('combobox', { name: 'Team role' });
+  const status = toolbar.getByRole('combobox', { name: 'Account status' });
+  const columns = toolbar.getByRole('button', { name: 'Columns' });
+  const exportButton = toolbar.getByRole('button', { name: 'Export' });
+  await expect(search).toBeVisible();
+  for (const width of [320, 390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    await expect(filter).toBeVisible();
+    await expect(status).toBeVisible();
+    await expect(columns).toBeVisible();
+    await expect(exportButton).toBeVisible();
+    await expect(toolbar.getByRole('button', { name: 'Add directly' })).toBeVisible();
+    await expect(toolbar.getByRole('button', { name: 'Invite member' })).toHaveCount(0);
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    const last = await columns.boundingBox();
+    const previous = await exportButton.boundingBox();
+    expect(last!.x + last!.width).toBeGreaterThan(previous!.x + previous!.width);
+  }
+  await filter.selectOption('admin');
+  await status.selectOption('active');
+  await page.locator('th[data-column=status]').getByRole('button').click();
+  await expect.poll(() => scopedRequests.at(-1)?.get('sort')).toBe('status_asc');
+  expect(scopedRequests.at(-1)?.get('role')).toBe('admin');
+  expect(scopedRequests.at(-1)?.get('status')).toBe('active');
+  await exportButton.click();
+  await expect(page.getByRole('menuitem', { name: 'Export XLSX' })).toHaveAttribute('href',
+    new RegExp('format=xlsx.*status=active.*role=admin.*sort=status_asc'));
+  await page.keyboard.press('Escape');
+  await columns.click();
+  await page.getByRole('menuitemcheckbox', { name: 'Team role' }).click();
+  await expect(page.locator('th[data-column=roles]')).toHaveCount(0);
+  await expect(page.getByText('End of member list')).toHaveCount(0);
 });

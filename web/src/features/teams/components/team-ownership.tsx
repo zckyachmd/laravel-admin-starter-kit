@@ -37,9 +37,9 @@ export function useTeamOwnership(teamId: string, readOnly: boolean, expireSessio
   };
 }
 
-export function TeamOwnershipControls({ ownership, setOwnership, reloadOwnership, teamId, accountId, teamName, locale, expireSession, refresh }: {
+export function TeamOwnershipControls({ ownership, setOwnership, reloadOwnership, teamId, accountId, teamName, locale, expireSession, refresh, surface }: {
   ownership?: TeamOwnership; setOwnership: (value: TeamOwnership) => void; reloadOwnership: () => void;
-  teamId: string; accountId: string; teamName?: string; locale: Locale; expireSession: () => void; refresh: () => void;
+  teamId: string; accountId: string; teamName?: string; locale: Locale; expireSession: () => void; refresh: () => void; surface?: 'actions' | 'pending';
 }) {
   const t = teamOwnershipCopy[locale];
   const [dialog, setDialog] = useState<'request' | 'accept'>();
@@ -48,7 +48,7 @@ export function TeamOwnershipControls({ ownership, setOwnership, reloadOwnership
 
   if (!ownership || (!ownership.pending && !(ownership.can_start && ownership.owner && teamName))) return null;
   return <>
-    {ownership.can_start && ownership.owner && teamName && !ownership.pending && <DropdownMenu>
+    {surface !== 'pending' && ownership.can_start && ownership.owner && teamName && !ownership.pending && <DropdownMenu>
       <DropdownMenuTrigger asChild><Button variant="secondary" ref={trigger} className="team-roster-team-actions">
         {t.actions}<ChevronDownIcon size={15} aria-hidden="true"/>
       </Button></DropdownMenuTrigger>
@@ -56,7 +56,7 @@ export function TeamOwnershipControls({ ownership, setOwnership, reloadOwnership
         <ArrowRightLeftIcon size={16} aria-hidden="true"/>{t.transfer}
       </DropdownMenuItem></DropdownMenuContent>
     </DropdownMenu>}
-    {ownership.pending && <div className="team-roster-pending">
+    {surface !== 'actions' && ownership.pending && <div className="team-roster-pending">
       <Badge variant="outline">{t.pending}</Badge>
       <span>{ownership.pending.recipient.name}</span>
       <span className="ui-muted">{t.expires} <DirectoryTimestamp value={ownership.pending.expires_at} locale={locale} format={format}/></span>

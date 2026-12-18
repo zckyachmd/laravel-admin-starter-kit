@@ -126,7 +126,7 @@ test('Teams menu uses navigation policy and routes directly without changing sco
   await page.getByRole('button', { name: /Switch team/ }).click();
   await page.getByRole('button', { name: 'Operations', exact: true }).click();
   await expect(page.getByRole('heading', { name: /Team members.*Operations/ })).toBeVisible();
-  await expect(page.getByRole('searchbox', { name: 'Search members' })).toHaveValue('Browser Fixture Member');
+  await expect(page.getByRole('searchbox', { name: 'Search name or email' })).toHaveValue('Browser Fixture Member');
   await expect(page.getByText('browser-member@example.test', { exact: true })).toBeVisible();
   expect(scopeWrites).toBe(1);
 });

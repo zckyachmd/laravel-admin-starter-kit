@@ -7,3 +7,5 @@ export const teamDirectoryCopy = { en: en.teamDirectoryCopy, id: id.teamDirector
 export const teamIndexCopy = { en: en.teamIndexCopy, id: id.teamIndexCopy } as const;
 
 export const teamOwnershipCopy = { en: en.teamOwnershipCopy, id: id.teamOwnershipCopy } as const;
+
+export const teamRosterCopy = { en: en.teamRosterCopy, id: id.teamRosterCopy } as const;

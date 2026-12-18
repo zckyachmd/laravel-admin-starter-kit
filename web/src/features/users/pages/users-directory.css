@@ -205,7 +205,7 @@
 .users-identity-meta .users-status, .users-team-cell .users-count { flex: none; white-space: nowrap; }
 .data-table [data-column=role] .users-role.users-table-text { display: block; }
 .users-avatar { display: grid; place-items: center; position: relative; width: 2.3rem; height: 2.3rem; flex: none; border-radius: 50%; background: color-mix(in srgb, var(--line) 65%, var(--panel)); color: var(--text); font-weight: 760; font-size: .72rem; }
-.users-avatar .users-avatar-presence-detail { position: absolute; inset: 0; border: 0; border-radius: inherit; padding: 0; background: none; cursor: pointer; }
+.users-avatar .users-avatar-presence-detail { position: absolute; inset: auto 0 0 auto; inline-size: .8rem; block-size: .8rem; border: 0; border-radius: inherit; padding: 0; background: none; cursor: pointer; }
 .users-avatar .users-avatar-presence-detail:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 .users-avatar [data-presence] { position: absolute; inset: auto 0 0 auto; width: .65rem; height: .65rem; border: 2px solid var(--panel); border-radius: 50%; background: var(--muted); }
 .users-avatar [data-presence=online] { background: var(--alert-success-text); }

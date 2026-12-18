@@ -1,6 +1,5 @@
 .team-roster-panel { overflow: hidden; }
 .team-roster-panel .data-table-viewport { max-block-size: min(52dvh, 28rem); }
-.team-roster-panel .data-table-scroll-end { border-block-start: none; }
 .team-roster-panel .data-table tr { min-block-size: 54px; }
 .team-roster-panel :is(td, th)[data-column=roles] { width: 22%; }
 .team-roster-panel :is(td, th)[data-column=joined] { width: 18%; }
@@ -31,3 +30,39 @@
 .team-roster-selected-account > span { display:grid; min-width:0; overflow-wrap:anywhere; }
 .team-roster-selected-account button { min-block-size:44px; }
 .team-roster-ownership-details > div { grid-template-columns: minmax(6rem, 38%) minmax(0,1fr); }
+
+.team-roster-section-heading { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .625rem; }
+.team-roster-section-heading h2 { margin: 0; font-weight: 600; }
+.team-roster-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .625rem; }
+.team-roster-queries { flex: 1 1 29rem; min-inline-size: min(29rem, 100%); display: flex; flex-wrap: wrap; gap: .625rem; }
+.team-roster-queries > form { flex: 1 1 13rem; min-inline-size: min(13rem, 100%); }
+.team-roster-filters, .team-roster-toolbar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .625rem; }
+.team-roster-filters > select { min-block-size: 44px; max-inline-size: 100%; }
+.team-roster-toolbar-actions { flex: 0 0 auto; max-inline-size: 100%; margin-inline-start: auto; justify-content: flex-end; }
+.team-roster-toolbar-actions:empty { display: none; }
+.team-roster-toolbar-actions .ui-button-secondary { min-block-size: 44px; }
+.team-roster-panel .data-table-scroll-end { border-block-start: 1px solid var(--line); }
+.team-roster-panel .data-table-scroll-end > span::before { content: ""; display: inline-block; inline-size: .25rem; block-size: .25rem; border-radius: 50%; background: currentColor; margin-inline-end: .375rem; vertical-align: .15em; }
+.team-roster-panel .team-roster-mobile-role, .team-roster-panel .team-roster-compact-sort { display: none; }
+.team-roster-panel :is(td, th)[data-column=status] { width: 23%; }
+.team-roster .team-roster-pending { padding: .625rem .75rem; border: 1px solid var(--line); border-radius: .625rem; }
+
+@container users-directory (max-width: 36rem) {
+  .team-roster-toolbar { display: grid; grid-template-columns: minmax(0,1fr); }
+  .team-roster-queries { display: grid; grid-template-columns: minmax(0,1fr); min-inline-size: 0; }
+  .team-roster-filters { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .team-roster-filters > select { inline-size: 100%; min-inline-size: 0; }
+  .team-roster-toolbar-actions { justify-content: flex-start; margin-inline-start: 0; }
+  .team-roster-toolbar-actions > :first-child:not(.team-roster-columns) { flex: 1 1 auto; }
+  .team-roster-toolbar-actions .team-roster-columns { flex: 0 0 44px; padding-inline: 0; margin-inline-start: auto; }
+  .team-roster-columns > span { display: none; }
+}
+@container (max-width: 620px) {
+  .team-roster-panel .data-table thead > tr:has([data-column=status]),
+  .team-roster-panel .data-table tbody > tr:has([data-column=status]) { grid-template-columns: minmax(0,1fr) minmax(5rem,auto); }
+  .team-roster-panel .data-table thead > tr:has([data-column=status]):has([data-column=actions]),
+  .team-roster-panel .data-table tbody > tr:has([data-column=status]):has([data-column=actions]) { grid-template-columns: minmax(0,1fr) minmax(5rem,auto) auto; }
+  .team-roster-panel :is(td, th)[data-column=status] { width: auto; }
+  .team-roster-panel .team-roster-wide-sort { display: none; }
+  .team-roster-panel .team-roster-mobile-role, .team-roster-panel .team-roster-compact-sort { display: inline-flex; }
+}
