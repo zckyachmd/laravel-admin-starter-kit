@@ -10,6 +10,7 @@
 }
 
 .user-detail-drawer .ui-drawer-header { border-block-end: 0; min-block-size: 3.5rem; padding-block: max(6px, var(--portal-safe-top)) 6px; }
+.user-detail-drawer .ui-drawer-title:focus { outline: none; }
 .user-detail-drawer .ui-drawer-body { background: var(--panel); padding-block-start: 0; padding-inline: 0; }
 .user-detail-view { min-inline-size: 0; }
 .user-detail-panel { padding: 0; min-inline-size: 0; overflow: hidden; }
