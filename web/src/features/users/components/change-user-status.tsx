@@ -88,7 +88,7 @@ export function ChangeUserStatus({ user, accountId, locale, expireSession, close
             }} disabled={pending} required>
               <SelectTrigger id="users-status-reason" ref={reasonField} aria-invalid={invalid.reason || undefined}
                 aria-describedby={invalid.reason ? 'users-status-category-error' : undefined}><SelectValue placeholder={ui.chooseReason} /></SelectTrigger>
-              <SelectContent>{statusReasons.map((item) => <SelectItem value={item} key={item}>{ui.reasons[item]}</SelectItem>)}</SelectContent>
+              <SelectContent layer="above-dialog">{statusReasons.map((item) => <SelectItem value={item} key={item}>{ui.reasons[item]}</SelectItem>)}</SelectContent>
             </Select>
             {invalid.reason && <FieldError id="users-status-category-error">{ui.categoryMissing}</FieldError>}
           </Field>

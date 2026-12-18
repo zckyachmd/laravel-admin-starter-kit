@@ -15,9 +15,11 @@ export function SelectTrigger({ className, children, ...props }: ComponentProps<
   </SelectPrimitive.Trigger>;
 }
 
-export function SelectContent({ className, children, position = 'popper', sideOffset = 5, ...props }: ComponentProps<typeof SelectPrimitive.Content>) {
+type SelectContentProps = ComponentProps<typeof SelectPrimitive.Content> & { layer?: 'above-dialog' };
+
+export function SelectContent({ className, children, position = 'popper', sideOffset = 5, layer, ...props }: SelectContentProps) {
   return <SelectPrimitive.Portal>
-    <SelectPrimitive.Content data-slot="select-content" position={position} sideOffset={sideOffset}
+    <SelectPrimitive.Content data-slot="select-content" data-select-layer={layer} position={position} sideOffset={sideOffset}
       className={cn('ui-select-content', className)} {...props}>
       <SelectPrimitive.ScrollUpButton className="ui-select-scroll"><ChevronUpIcon size={16} /></SelectPrimitive.ScrollUpButton>
       <SelectPrimitive.Viewport className="ui-select-viewport">{children}</SelectPrimitive.Viewport>
