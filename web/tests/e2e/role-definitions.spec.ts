@@ -26,6 +26,7 @@ test('admin creates and edits a custom role, but system roles are read only', as
   await modal.getByRole('button', { name: 'Save role' }).click();
   await expect(modal).toHaveCount(0);
   await expect(roles.getByRole('status')).toHaveText('Role saved.');
+  await expect(roles.getByRole('button', { name: 'Add custom role' })).toBeFocused();
 
   await roles.getByRole('button', { name: 'Edit: reviewer', exact: true }).click();
   await expect(modal.getByLabel('Role name')).toHaveValue('reviewer');
@@ -106,3 +107,35 @@ test('an older role dialog cannot overwrite a role saved from a second tab', asy
   await expect(roles.getByRole('button', { name: 'Edit: new-tab-save' })).toBeVisible();
   await expect(roles.getByRole('button', { name: 'Edit: old-tab-draft' })).toHaveCount(0);
 });
+
+for (const width of [320, 390, 768]) {
+  test.describe(`role editor dismissal on a ${width}px touch viewport`, () => {
+    test.use({ viewport: { width, height: 844 }, isMobile: true, hasTouch: true });
+
+    test('Cancel tap and Escape restore focus to the opener', async ({ page }) => {
+      const password = process.env.CROSS_APP_FIXTURE_PASSWORD!;
+      await page.goto('/login');
+      await page.getByLabel('Email address or username').fill('browser-fixture@example.test');
+      await page.getByLabel('Password', { exact: true }).fill(password);
+      await page.getByRole('button', { name: 'Sign in', exact: true }).tap();
+      await expect(page).toHaveURL(/\/dashboard$/);
+      await page.goto('/roles');
+
+      const opener = page.getByRole('button', { name: 'Add custom role', exact: true });
+      const dialog = page.getByRole('dialog');
+
+      await opener.tap();
+      await expect(dialog).toBeVisible();
+      await dialog.getByLabel('Role name').fill('unsaved-draft');
+      await dialog.getByRole('button', { name: 'Cancel', exact: true }).tap();
+      await expect(dialog).toHaveCount(0);
+      await expect(opener).toBeFocused();
+
+      await opener.press('Enter');
+      await expect(dialog.getByLabel('Role name')).toHaveValue('');
+      await page.keyboard.press('Escape');
+      await expect(dialog).toHaveCount(0);
+      await expect(opener).toBeFocused();
+    });
+  });
+}

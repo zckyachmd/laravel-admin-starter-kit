@@ -109,6 +109,12 @@ export function RoleEditor({ locale, role, catalog, close, onSaved, expireSessio
     return () => { current.current?.abort(); if (element?.open) element.close(); };
   }, []);
 
+  function dismiss(reload?: boolean) {
+    // The opener is inert until the native modal leaves the top layer.
+    dialog.current?.close();
+    close(reload);
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (current.current || stale) return;
@@ -124,7 +130,10 @@ export function RoleEditor({ locale, role, catalog, close, onSaved, expireSessio
         name: String(fields.get('name') ?? '').trim(), permissions: [...selected], password: String(fields.get('password') ?? ''),
         ...(totp ? { totp_code: String(fields.get('totp_code') ?? '') } : {}),
       }, accountId, request.signal, teamId);
-      if (!request.signal.aborted) onSaved(result);
+      if (!request.signal.aborted) {
+        dialog.current?.close();
+        onSaved(result);
+      }
     } catch (reason) {
       if (request.signal.aborted) return;
       if (reason instanceof ApiHttpError && reason.status === 401) { expireSession(); return; }
@@ -143,7 +152,7 @@ export function RoleEditor({ locale, role, catalog, close, onSaved, expireSessio
     }
   }
 
-  return <dialog ref={dialog} aria-labelledby={heading} onCancel={(event) => { event.preventDefault(); if (!saving) close(stale); }}
+  return <dialog ref={dialog} aria-labelledby={heading} onCancel={(event) => { event.preventDefault(); if (!saving) dismiss(stale); }}
     className="ui-panel m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-xl overflow-y-auto text-[var(--text)] backdrop:bg-[var(--native-dialog-backdrop)]">
     <h3 id={heading} className="text-lg font-semibold">{role ? t.editRole : t.add}</h3>
     <p className="mt-1 text-sm text-[var(--muted)]">{t.description}</p>
@@ -165,8 +174,8 @@ export function RoleEditor({ locale, role, catalog, close, onSaved, expireSessio
       </div>
       {totp && <label className="grid gap-1"><span>{t.totp}</span><input className="ui-input" name="totp_code" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required disabled={saving} /></label>}
       {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
-      <div className="flex flex-wrap justify-end gap-2"><Button variant="secondary" onClick={() => close(stale)} disabled={saving}>{t.cancel}</Button>
-        {stale ? <Button type="button" onClick={() => close(true)}>{t.reloadRoles}</Button>
+      <div className="flex flex-wrap justify-end gap-2"><Button variant="secondary" onClick={() => dismiss(stale)} disabled={saving}>{t.cancel}</Button>
+        {stale ? <Button type="button" onClick={() => dismiss(true)}>{t.reloadRoles}</Button>
           : <Button type="submit" disabled={saving}>{saving ? t.saving : t.save}</Button>}
       </div>
     </form>
