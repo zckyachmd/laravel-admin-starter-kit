@@ -132,7 +132,13 @@
   inline-size: var(--users-control-height);
   margin-inline-end: 0;
   flex: none;
+  border-radius: calc(var(--users-radius-control) - 2px);
 }
+.users-search.ui-input-group > .ui-input-group-action:is(:hover,:active) {
+  background: transparent;
+  color: var(--text);
+}
+.users-search.ui-input-group > .ui-input-group-action:focus-visible { outline-offset: -4px; }
 @media (max-width: 720px), (pointer: coarse) {
   /* Keep iOS from zooming the focused text field. */
   .users-search.ui-input-group > input { font-size: 16px; }
@@ -417,7 +423,18 @@
 }
 
 .users-panel .data-table :is(.users-row-menu, .users-row-expand, th[aria-sort] button) { border-radius: var(--users-radius-item); }
-.users-export-options { font-size: .8125rem; }
+/* Choice lists match their fields; command menus share a width floor and can grow for their labels. */
+:is(.users-export-options, .users-columns-options) {
+  min-inline-size: min(11rem, var(--radix-dropdown-menu-content-available-width, calc(100vw - 16px)));
+  max-inline-size: min(16rem, var(--radix-dropdown-menu-content-available-width, calc(100vw - 16px)));
+  white-space: normal;
+}
+.users-filter-options.ui-select-content[data-density=compact] .ui-select-item,
+:is(.users-export-options, .users-columns-options) :is([role=menuitem], [role=menuitemcheckbox]) {
+  min-block-size: 36px;
+  font-size: 14px;
+  line-height: 20px;
+}
 .users-export-options [data-slot=dropdown-menu-item]:active {
   background: color-mix(in srgb, var(--text) 9%, var(--panel));
 }
@@ -430,10 +447,10 @@
   line-height: 1.35;
   text-align: start;
 }
-.users-export-options { max-inline-size: min(16rem, calc(100vw - 1rem)); white-space: normal; }
 .users-columns-heading { padding: .4rem .5rem .25rem; font-size: .76rem; color: var(--muted); }
 .users-columns-indicator { display: grid; place-items: center; inline-size: 16px; block-size: 16px; }
 @media (max-width: 720px), (pointer: coarse) {
+  .users-filter-options.ui-select-content[data-density=compact] .ui-select-item,
   :is(.users-export-options, .users-columns-options) :is([role=menuitem], [role=menuitemcheckbox]) { min-block-size: 44px; }
 }
 /* Radix owns positioning, collision handling and keyboard navigation. */

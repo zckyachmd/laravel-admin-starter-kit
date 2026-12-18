@@ -54,7 +54,7 @@ export function UsersExportMenu({ query, accountId, total, locale, columns, expi
         <DownloadIcon size={16} aria-hidden="true" />{copy.menu}<ChevronDownIcon size={14} aria-hidden="true" className="users-toolbar-chevron" />
       </Button>
     </DropdownMenuTrigger>
-    <DropdownMenuContent align="end" className="users-export-options" loop
+    <DropdownMenuContent align="end" sideOffset={5} className="users-export-options" loop
       onKeyDown={(event) => { if (event.key === 'Tab') { event.preventDefault(); setOpen(false); } }}>
       <DropdownMenuGroup>
         {(['csv', 'xlsx'] as const).map((format) => (

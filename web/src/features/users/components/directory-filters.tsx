@@ -72,7 +72,7 @@ export function DirectoryFilters({ id, open, locale, query, teams, apply, close,
       <div className="users-filter-form">
         {teams !== undefined && <Field>
           <FieldLabel className="users-filter-field-label" htmlFor={id + '-team'}>{ui.teams}</FieldLabel>
-          <SelectField nonModal density="compact" id={id + '-team'} value={String(draft.team_id ?? 'all')}
+          <SelectField nonModal density="compact" contentClassName="users-filter-options" id={id + '-team'} value={String(draft.team_id ?? 'all')}
             options={[{ value: 'all', label: ui.allTeams }, ...teams.map((team) => ({ value: String(team.id), label: team.name }))]}
             renderValue={filterValue(ui.teams)}
             search={{ label: locale === 'id' ? 'Cari tim' : 'Search teams', empty: locale === 'id' ? 'Tidak ada tim.' : 'No teams found.' }}
@@ -80,7 +80,7 @@ export function DirectoryFilters({ id, open, locale, query, teams, apply, close,
         </Field>}
         <Field>
           <FieldLabel className="users-filter-field-label" htmlFor={id + '-status'}>{copy.status}</FieldLabel>
-          <SelectField nonModal density="compact" id={id + '-status'} triggerRef={statusTrigger} value={draft.status ?? 'all'}
+          <SelectField nonModal density="compact" contentClassName="users-filter-options" id={id + '-status'} triggerRef={statusTrigger} value={draft.status ?? 'all'}
             options={[{ value: 'all', label: ui.allStatuses }, { value: 'active', label: copy.active }, { value: 'disabled', label: copy.disabled }]}
             renderValue={filterValue(copy.status)}
             onValueChange={(status) => select({ team_id: draft.team_id, status: status === 'active' || status === 'disabled' ? status : undefined })} />

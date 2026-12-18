@@ -18,7 +18,7 @@ export function DirectoryColumnsMenu({ locale, hidden, toggle }: {
         <ChevronDownIcon size={14} aria-hidden="true" className="users-columns-caption users-toolbar-chevron" />
       </Button>
     </DropdownMenuTrigger>
-    <DropdownMenuContent align="end" aria-label={ui.tableColumns} className="users-columns-options" loop>
+    <DropdownMenuContent align="end" sideOffset={5} aria-label={ui.tableColumns} className="users-columns-options" loop>
       <DropdownMenuLabel className="users-columns-heading" aria-hidden="true">{ui.tableColumns}</DropdownMenuLabel>
       {optionalDirectoryColumns.map((id) => (
         <DropdownMenuCheckboxItem key={id} checked={!hidden.has(id)} onCheckedChange={() => toggle(id)}
