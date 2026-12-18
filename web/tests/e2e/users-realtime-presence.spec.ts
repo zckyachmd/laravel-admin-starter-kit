@@ -227,7 +227,9 @@ test('avatar shows actual historical presence on focus and touch without calling
     await page.keyboard.press('Escape');
     await page.clock.fastForward(52_000);
     await expect(historical).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Presence unavailable. Last seen 2 hours ago', exact: true })).toBeVisible();
+    const expired = page.getByRole('rowheader', { name: /Sinta Ayu/ })
+      .getByRole('button', { name: 'Presence unavailable. Last seen 2 hours ago', exact: true });
+    await expect(expired).toBeVisible();
     await expect(page.locator('[data-presence=offline]')).toHaveCount(0);
   } finally {
     await context.close();
