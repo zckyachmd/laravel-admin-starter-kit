@@ -13,7 +13,7 @@ import { toast } from 'sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import type { Locale } from '@/locales';
 import { AccountStatus, UserAvatar, roleLabel } from '../components/user-summary';
-import { StatusHistory } from '../components/status-history';
+import { HistoryLoadingRows, StatusHistory } from '../components/status-history';
 import { ChangeUserStatus, canChangeUserStatus } from '../components/change-user-status';
 import { usersDirectoryCopy } from '@/locales/users';
 import { useUserDetail, useUserStatusChanged } from '../hooks/use-users-query';
@@ -224,16 +224,16 @@ function DetailPlaceholder({ tab, t, canManageRoles, canOpenTeams }: { tab: User
         </section>
       </div>;
     case 'security':
-      return <div className="user-detail-placeholder user-detail-security" aria-hidden="true">
+      return <div className="user-detail-security" aria-hidden="true">
         <div className="user-detail-section-heading"><h3>{t.securityTitle}</h3></div>
         <ul className="user-detail-methods">{[1, 2, 3].map((n) => <li key={n} className="user-detail-method security-method">
           <Skeleton className="h-4 w-28 max-w-full" /><Skeleton className="h-3 w-16" />
         </li>)}</ul>
       </div>;
     case 'history':
-      return <div className="user-detail-placeholder" aria-hidden="true">
+      return <div className="user-detail-history" aria-hidden="true">
         <h3>{t.historyTitle}</h3>
-        <div className="users-history-skeleton"><Skeleton /><Skeleton /></div>
+        <HistoryLoadingRows />
       </div>;
   }
 }

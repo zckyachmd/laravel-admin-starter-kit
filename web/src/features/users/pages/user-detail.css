@@ -14,7 +14,6 @@
 .user-detail-drawer .ui-drawer-body { background: var(--panel); padding-block-start: 0; padding-inline: 0; }
 .user-detail-view { min-inline-size: 0; }
 .user-detail-panel { padding: 0; min-inline-size: 0; overflow: hidden; }
-.user-detail-placeholder { display: grid; gap: .65rem; }
 .user-detail-avatar-placeholder { inline-size: 2.6rem; block-size: 2.6rem; flex: none; }
 .user-detail-identity { padding-block: 1rem .55rem; padding-inline: var(--detail-inline-gutter); display: flex; align-items: center; gap: .75rem; overflow-wrap: anywhere; }
 .user-detail-identity .users-avatar { width: 2.6rem; height: 2.6rem; flex: none; }

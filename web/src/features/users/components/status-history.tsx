@@ -28,6 +28,17 @@ export function StatusHistory(props: Props) {
   return <History key={props.user.id} {...props} />;
 }
 
+export function HistoryLoadingRows() {
+  return <ul className="status-history-list" aria-hidden="true">
+    {[0, 1].map((row) => <li key={row}><div className="status-history-item status-history-loading-row">
+      <Skeleton className="size-[17px]" />
+      <div className="grid min-w-0 gap-1"><Skeleton className="h-3 w-20 max-w-full" /><Skeleton className="h-4 w-32 max-w-full" /></div>
+      <Skeleton className="h-3 w-10" />
+      <Skeleton className="size-[15px]" />
+    </div></li>)}
+  </ul>;
+}
+
 function History({ id, user, locale, expireSession, onDetailOpenChange }: Props) {
   const directory = usersDirectoryCopy[locale];
   const ui = directoryUi[locale];
@@ -191,8 +202,8 @@ function History({ id, user, locale, expireSession, onDetailOpenChange }: Props)
   }, [closeEvent, selected]);
   const initial = !state.meta && state.pending;
 
-  return <section id={id} className="users-history status-history" ref={section} aria-busy={state.pending}>
-    {initial && <div className="users-history-skeleton" aria-hidden="true"><Skeleton /><Skeleton /></div>}
+  return <>{initial && <p className="sr-only" role="status">{t.loading}</p>}<section id={id} className="users-history status-history" ref={section} aria-busy={state.pending}>
+    {initial && <HistoryLoadingRows />}
     {state.entries.length > 0 && <ol className="status-history-list">
       {state.entries.map((entry) => {
         const Icon = entry.context === 'teams' ? UsersRoundIcon : entry.context === 'security' ? KeyRoundIcon : UserRoundIcon;
@@ -212,7 +223,7 @@ function History({ id, user, locale, expireSession, onDetailOpenChange }: Props)
       {completed && endSeen && <li className="status-history-end" ref={endMarker}><span role="status">{t.end}</span></li>}
     </ol>}
     <div className="status-history-footer" ref={footer}>
-      {state.pending && <p className={initial ? 'sr-only' : 'ui-muted'} role="status">{t.loading}</p>}
+      {state.pending && !initial && <p className="ui-muted" role="status">{t.loading}</p>}
       {!state.pending && state.meta && !state.entries.length && !state.failed && <p className="ui-muted" role="status">{t.empty}</p>}
       {state.failed && <Alert variant="destructive"><CircleAlertIcon aria-hidden="true" />
         <AlertDescription>{state.failed === 'forbidden' ? authCopy[locale].forbidden
@@ -265,5 +276,5 @@ function History({ id, user, locale, expireSession, onDetailOpenChange }: Props)
         </footer>
       </DialogContent>}
     </Dialog>
-  </section>;
+  </section></>;
 }

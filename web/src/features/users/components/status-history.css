@@ -6,7 +6,8 @@
   border: 0; border-radius: var(--users-radius-item, 8px); background: transparent; color: var(--text);
   overflow-wrap: anywhere; cursor: pointer;
 }
-.status-history-item:hover { background: var(--canvas); }
+.status-history-item:not(.status-history-loading-row):hover { background: var(--canvas); }
+.status-history-loading-row { cursor: default; pointer-events: none; }
 .status-history-item:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
 .status-history-icon, .status-history-chevron, .status-history-item small, .status-history-short-date { color: var(--muted); }
 .status-history-item strong { display: block; font-size: .875rem; line-height: 1.35; }

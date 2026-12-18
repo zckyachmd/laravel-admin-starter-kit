@@ -264,8 +264,6 @@
 .users-history-list li { padding: .65rem .75rem; border: 1px solid var(--line); border-radius: 9px; background: var(--canvas); overflow-wrap: anywhere; }
 .users-history-list p { margin: 0 0 .35rem; }
 .users-history-list dl { margin-block-start: .5rem; }
-.users-history-skeleton { display: grid; gap: .5rem; }
-.users-history-skeleton [data-slot=skeleton] { height: 4.2rem; }
 
 @media (min-width: 768px) {
   html:not([data-dialog-viewport]) .ui-dialog-content.users-dialog[data-placement=responsive] {

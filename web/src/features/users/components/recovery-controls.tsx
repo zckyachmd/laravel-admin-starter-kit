@@ -10,15 +10,15 @@ import { SecurityActionDialog, SecurityActionForm, SecurityRowAction } from './s
 import { AssistedFactorDialog, assistedFactorLabel } from './assisted-factor-dialog';
 
 const copy = {
-  id: { heading: 'Metode masuk', recoveryUnavailable: 'Pemulihan metode masuk tidak tersedia untuk akun ini.', approval: 'Persetujuan pemilik akun diperlukan sebelum metode masuk dapat dihapus.', email: 'Verifikasi email', passkey: 'Passkey', totp: 'Autentikator (2FA)', verified: 'Terverifikasi', unverified: 'Belum terverifikasi', registered: 'Terdaftar', active: 'Aktif', noPasskeys: 'Belum diatur', inactive: 'Belum aktif', unavailable: 'Tidak diketahui', recoverTotp: 'Pulihkan 2FA', recoverPasskey: 'Pulihkan passkey', title: 'Kirim email verifikasi?', prompt: 'Tautan verifikasi dikirim ke alamat email saat ini. Akun tidak langsung terverifikasi.', pending: 'Mengirim…', success: 'Permintaan email verifikasi diterima.', failed: 'Email verifikasi tidak dapat diminta.', limited: 'Tunggu sebentar sebelum mengirim lagi.' },
-  en: { heading: 'Sign-in methods', recoveryUnavailable: 'Sign-in recovery is unavailable for this account.', approval: 'Account owner approval is required before a sign-in factor can be removed.', email: 'Email verification', passkey: 'Passkeys', totp: 'Authenticator (2FA)', verified: 'Verified', unverified: 'Not verified', registered: 'Registered', active: 'Enabled', noPasskeys: 'None registered', inactive: 'Not enabled', unavailable: 'Unknown', recoverTotp: 'Recover 2FA', recoverPasskey: 'Recover passkey', title: 'Send verification email?', prompt: 'A verification link goes to the current email address. This does not verify the account automatically.', pending: 'Sending…', success: 'Verification email request accepted.', failed: 'Could not request the verification email.', limited: 'Wait before requesting another email.' },
+  id: { heading: 'Metode masuk', checkingActions: 'Memeriksa aksi keamanan yang tersedia…', recoveryUnavailable: 'Pemulihan metode masuk tidak tersedia untuk akun ini.', approval: 'Persetujuan pemilik akun diperlukan sebelum metode masuk dapat dihapus.', email: 'Verifikasi email', passkey: 'Passkey', totp: 'Autentikator (2FA)', verified: 'Terverifikasi', unverified: 'Belum terverifikasi', registered: 'Terdaftar', active: 'Aktif', noPasskeys: 'Belum diatur', inactive: 'Belum aktif', unavailable: 'Tidak diketahui', recoverTotp: 'Pulihkan 2FA', recoverPasskey: 'Pulihkan passkey', title: 'Kirim email verifikasi?', prompt: 'Tautan verifikasi dikirim ke alamat email saat ini. Akun tidak langsung terverifikasi.', pending: 'Mengirim…', success: 'Permintaan email verifikasi diterima.', failed: 'Email verifikasi tidak dapat diminta.', limited: 'Tunggu sebentar sebelum mengirim lagi.' },
+  en: { heading: 'Sign-in methods', checkingActions: 'Checking available security actions…', recoveryUnavailable: 'Sign-in recovery is unavailable for this account.', approval: 'Account owner approval is required before a sign-in factor can be removed.', email: 'Email verification', passkey: 'Passkeys', totp: 'Authenticator (2FA)', verified: 'Verified', unverified: 'Not verified', registered: 'Registered', active: 'Enabled', noPasskeys: 'None registered', inactive: 'Not enabled', unavailable: 'Unknown', recoverTotp: 'Recover 2FA', recoverPasskey: 'Recover passkey', title: 'Send verification email?', prompt: 'A verification link goes to the current email address. This does not verify the account automatically.', pending: 'Sending…', success: 'Verification email request accepted.', failed: 'Could not request the verification email.', limited: 'Wait before requesting another email.' },
 };
 
 export const signInMethodsLabel = { id: copy.id.heading, en: copy.en.heading } as const;
 
 export function RecoveryControls({ id, accountId, locale, expireSession, security, name, email, passkeyCount, refresh, onConfirmingChange }: { id: number; accountId: number; locale: Locale; expireSession: () => void; security?: DirectoryUser['security']; name: string; email?: string; passkeyCount?: number; refresh: () => void; onConfirmingChange: (confirming: boolean) => void }) {
   const t = copy[locale];
-  const [capabilities, setCapabilities] = useState<Awaited<ReturnType<typeof readUserSecurityRecovery>>>();
+  const [capabilities, setCapabilities] = useState<Awaited<ReturnType<typeof readUserSecurityRecovery>> | null>();
   const [factor, setFactor] = useState<RecoveryFactor>();
   const [recoveryRevision, setRecoveryRevision] = useState(0);
   const factorTrigger = useRef<HTMLButtonElement>(null);
@@ -30,7 +30,7 @@ export function RecoveryControls({ id, accountId, locale, expireSession, securit
     void readUserSecurityRecovery(id, abort.signal)
       .then((data) => {
         if (!abort.signal.aborted) setCapabilities(data);
-      }).catch(() => {});
+      }).catch(() => { if (!abort.signal.aborted) setCapabilities(null); });
     return () => abort.abort();
   }, [id, recoveryRevision]);
 
@@ -48,6 +48,8 @@ export function RecoveryControls({ id, accountId, locale, expireSession, securit
     { name: t.passkey, enabled: security?.passkey_configured, positive: registered, negative: t.noPasskeys },
     { name: t.totp, enabled: security?.totp_configured, positive: t.active, negative: t.inactive },
   ];
+  const checkingActions = capabilities === undefined && (security?.email_verified === false
+    || security?.passkey_configured === true || security?.totp_configured === true);
   const requiresApproval = methods.slice(1).some(({ enabled }, index) => enabled === true && canRecover(index === 0 ? 'passkeys' : 'totp'));
   const recoveryUnavailable = !requiresApproval && (
     (security?.passkey_configured === true && capabilities?.can_disable_passkeys === false) ||
@@ -56,10 +58,11 @@ export function RecoveryControls({ id, accountId, locale, expireSession, securit
   return <>
     <div className="user-detail-section-heading">
       <h3>{t.heading}</h3>
+      {checkingActions && <p role="status">{t.checkingActions}</p>}
       {requiresApproval && <p>{t.approval}</p>}
       {recoveryUnavailable && <p>{t.recoveryUnavailable}</p>}
     </div>
-    <ul className="user-detail-methods">
+    <ul className="user-detail-methods" aria-busy={checkingActions || undefined}>
     {methods.map(({ name, enabled, positive, negative }, index) => {
       const method = index === 1 ? 'passkeys' : 'totp';
       const hasAction = index === 0 ? canSend : enabled === true && canRecover(method);
