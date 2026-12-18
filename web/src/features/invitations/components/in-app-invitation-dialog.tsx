@@ -68,7 +68,7 @@ export function InAppInvitationDialog({ id, accountId, locale, close, restoreFoc
   const openChoice = item?.status === 'pending';
   return <Dialog open onOpenChange={(open) => { if (!open && !request.current) close(); }}>
     <DialogContent className="invitation-dialog" onCloseAutoFocus={(event) => { if (restoreFocus) { event.preventDefault(); restoreFocus(); } }}>
-      <DialogHeader title={t.title} closeLabel={t.close} />
+      <DialogHeader title={t.title} closeLabel={t.closeDetails} />
       <div className="invitation-dialog-body">
         <DialogDescription>{t.inboxHint}</DialogDescription>
         {error ? <Alert variant="warning" dismissible={false}>

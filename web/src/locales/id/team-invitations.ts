@@ -15,6 +15,6 @@ export const teamInvitationCopy = {
   acceptedTitle: 'Undangan diterima', declinedTitle: 'Undangan ditolak',
   acceptedTeam: (team: string) => `Anda bergabung ke ${team}. Peran aplikasi Anda tidak berubah.`,
   declinedTeam: (team: string) => `Anda tidak bergabung ke ${team}. Undangan ini tidak dapat digunakan lagi.`,
-  close: 'Tutup', rateLimited: 'Percobaan terlalu banyak. Tunggu sebentar, lalu buka kembali undangannya.', pendingTitle: 'Undangan tim yang belum dijawab',
+  close: 'Tutup', closeDetails: 'Tutup detail undangan', rateLimited: 'Percobaan terlalu banyak. Tunggu sebentar, lalu buka kembali undangannya.', pendingTitle: 'Undangan tim yang belum dijawab',
   status: { expired: 'Undangan ini sudah kedaluwarsa.', revoked: 'Undangan ini telah ditarik.', unavailable: 'Undangan ini tidak lagi tersedia.', pending: 'Menunggu jawaban', accepted: 'Diterima', declined: 'Ditolak' },
 };

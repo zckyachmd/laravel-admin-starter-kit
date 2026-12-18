@@ -15,6 +15,6 @@ export const teamInvitationCopy = {
   acceptedTitle: 'Invitation accepted', declinedTitle: 'Invitation declined',
   acceptedTeam: (team: string) => `You joined ${team}. Your application role did not change.`,
   declinedTeam: (team: string) => `You did not join ${team}. This invitation can no longer be used.`,
-  close: 'Close', rateLimited: 'Too many attempts. Wait a moment and reopen the invitation.', pendingTitle: 'Pending team invitations',
+  close: 'Close', closeDetails: 'Close invitation details', rateLimited: 'Too many attempts. Wait a moment and reopen the invitation.', pendingTitle: 'Pending team invitations',
   status: { expired: 'This invitation has expired.', revoked: 'This invitation was withdrawn.', unavailable: 'This invitation is no longer available.', pending: 'Pending', accepted: 'Accepted', declined: 'Declined' },
 };
