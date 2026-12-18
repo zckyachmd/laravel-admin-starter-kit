@@ -62,7 +62,7 @@ export function useUserDirectory(accountId: number, mode: 'page' | 'cursor', fil
   const viewId = JSON.stringify(view);
   const query = useInfiniteQuery<UsersPage, Error, InfiniteData<UsersPage, string | null>, typeof key, string | null>({
     queryKey: key,
-    placeholderData: (previous, source) => mode === 'page' && source && JSON.stringify(source.queryKey.slice(0, -1)) === viewId ? previous : undefined,
+    placeholderData: (previous, source) => source && source.queryKey[1] === accountId && source.queryKey[3] === mode ? previous : undefined,
     // An errored query does not restart when its filters become active again.
     enabled: (candidate) => automaticRefreshAllowed(candidate.state.error),
     initialPageParam: null,
@@ -101,7 +101,7 @@ export function useUserDirectory(accountId: number, mode: 'page' | 'cursor', fil
     : query.isError && !query.isFetchNextPageError && !restartRequired ? 'failed' as const
     : page;
   // Stats and team options describe the same actor’s instance directory, independent of the search.
-  // Never borrow a page or toolbar capability from a different key.
+  // Previous rows only preserve layout; the view disables their actions and ignores their count.
   const meta = typeof result === 'object' ? result.meta : undefined;
   const priorMeta = meta ?? (query.isPending
     ? client.getQueriesData<{ pages: UsersPage[] }>({ queryKey: directoryKey(accountId) })
@@ -126,12 +126,13 @@ export function useUserDirectory(accountId: number, mode: 'page' | 'cursor', fil
     else if (hasNextPage && !isFetching && canRequest()) void fetchNextPage({ cancelRefetch: false });
   }, [restartRequired, reload, fetchNextPage, hasNextPage, isFetching, canRequest]);
   return {
-    key: viewId,
+    key: JSON.stringify([...directoryKey(accountId), mode]),
+    viewId,
     pendingPage: query.isPlaceholderData,
     result,
     priorMeta,
     presence,
-    tail: query.isFetchingNextPage ? 'loading' as const : restartRequired || query.isFetchNextPageError ? 'failed' as const
+    tail: query.isPlaceholderData ? 'pending' as const : query.isFetchingNextPage ? 'loading' as const : restartRequired || query.isFetchNextPageError ? 'failed' as const
       : query.hasNextPage ? 'ready' as const : 'end' as const,
     loadMore,
     restartRequired,

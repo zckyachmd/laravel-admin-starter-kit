@@ -52,9 +52,8 @@ export function DataTablePager({ locale, copy, current, last, total, count, page
   }
 
   return <nav className="data-table-pager" aria-label={copy.label} aria-busy={Boolean(pendingLabel)}>
-    <span role="status" className="sr-only">{pendingLabel}</span>
     <div className="data-table-pager-summary">
-      <span>{copy.range(format.format(first), format.format(end), format.format(total))}</span>
+      <span role="status">{pendingLabel ?? copy.range(format.format(first), format.format(end), format.format(total))}</span>
     </div>
     <div className="data-table-pager-controls">
       <label htmlFor={sizeId} className="data-table-page-size">

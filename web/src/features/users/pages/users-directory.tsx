@@ -57,31 +57,24 @@ export function UsersDirectory({ accountId, locale, expireSession, presenceTrans
   const { key, result, priorMeta } = directory;
   const restoreUserId: unknown = locationState?.focusDirectoryUser;
   useLayoutEffect(() => {
-    if (backgroundSearch || typeof restoreUserId !== 'number' || !Number.isSafeInteger(restoreUserId) || !result || typeof result !== 'object' || restoredAt.current === locationKey) return;
+    if (backgroundSearch || typeof restoreUserId !== 'number' || !Number.isSafeInteger(restoreUserId) || directory.pendingPage || !result || typeof result !== 'object' || restoredAt.current === locationKey) return;
     restoredAt.current = locationKey;
     if (document.activeElement !== document.body) return;
     panel.current?.querySelector<HTMLButtonElement>('[data-directory-user-action="' + restoreUserId + '"]')?.focus({ preventScroll: true });
-  }, [backgroundSearch, locationKey, restoreUserId, result]);
+  }, [backgroundSearch, locationKey, restoreUserId, result, directory.pendingPage]);
   // A new sort reloads and remounts the results. Return keyboard focus only if it was lost.
   useLayoutEffect(() => {
     const pending = pendingSort.current;
-    if (!pending || !result || pending.sort !== sort) return;
+    if (!pending || !result || directory.pendingPage || pending.sort !== sort) return;
     pendingSort.current = null;
     const viewport = panel.current?.querySelector<HTMLElement>(tableScrollSelector);
     if (viewport) viewport.scrollLeft = pending.scrollLeft;
     if (document.activeElement !== document.body) return;
     const target = panel.current?.querySelector<HTMLButtonElement>(`[data-users-sort="${pending.column}"]`) ?? panel.current;
     target?.focus({ preventScroll: true });
-  }, [result, sort]);
-  const meta = typeof result === 'object' ? result.meta : undefined;
-  const [resetOrigin, setResetOrigin] = useState<{ accountId: number; search: string; retainExport: boolean }>();
-  const navigatedAwayFromResetOrigin = resetOrigin && resetOrigin.search !== search.toString();
-  if (resetOrigin && (resetOrigin.accountId !== accountId || (navigatedAwayFromResetOrigin && result !== undefined))) {
-    setResetOrigin(undefined);
-  }
-  // Preserve the action's footprint, not the old query's permissions or count.
-  const retainExport = resetOrigin?.accountId === accountId && navigatedAwayFromResetOrigin &&
-    result === undefined && resetOrigin.retainExport;
+  }, [result, sort, directory.pendingPage]);
+  const meta = !directory.pendingPage && typeof result === 'object' ? result.meta : undefined;
+  const retainExport = directory.pendingPage && priorMeta?.can_export === true;
   const stats = meta?.stats ?? priorMeta?.stats;
   const number = new Intl.NumberFormat(locale);
   const teamLabel = team_id === undefined ? undefined : priorMeta?.teams?.find(({ id }) => id === team_id)?.name ?? ui.teams;
@@ -149,11 +142,7 @@ export function UsersDirectory({ accountId, locale, expireSession, presenceTrans
     event.preventDefault();
     if (!composing) applySearch(nextQuery);
   }
-  function beginReset() {
-    setResetOrigin({ accountId, search: search.toString(), retainExport: meta?.can_export === true });
-  }
   function resetEmptyResults() {
-    beginReset();
     filterControls.current?.cancelDraft();
     resetSearchDraft();
     searchInput.current?.focus({ preventScroll: true });
@@ -161,7 +150,6 @@ export function UsersDirectory({ accountId, locale, expireSession, presenceTrans
   }
 
   function clearFilters(keyboard: boolean) {
-    beginReset();
     filterControls.current?.cancelDraft();
     navigate({ status: undefined, team_id: undefined, role: undefined, page: 1 });
     if (keyboard && !filterControls.current?.focusStatus()) filterTrigger.current?.focus({ preventScroll: true });
@@ -197,7 +185,6 @@ export function UsersDirectory({ accountId, locale, expireSession, presenceTrans
                 if (event.button === 0) event.preventDefault();
               }}
               onClick={(event) => {
-                if (q) beginReset();
                 resetSearchDraft();
                 applySearch(undefined);
                 const input = searchInput.current;
@@ -248,7 +235,7 @@ export function UsersDirectory({ accountId, locale, expireSession, presenceTrans
     </div>
     <section className="users-panel" ref={panel} tabIndex={-1} data-status-hidden={hidden.has('status') || undefined}>
       <DirectoryResults key={key} hiddenColumns={hidden} accountId={accountId} canManageRoles={canManageRoles} canOpenTeams={canOpenTeams} locale={locale} query={{ q, status, page, sort, team_id, role }} result={result} expireSession={expireSession}
-        pendingPage={directory.pendingPage} coolingDown={directory.coolingDown}
+        viewId={directory.viewId} pendingPage={directory.pendingPage} coolingDown={directory.coolingDown}
         table={mode === 'cursor' ? { mode, state: directory.tail, loadMore: directory.loadMore, retryDisabled: directory.coolingDown,
           copy: { ...labels, retry: directory.restartRequired ? labels.restart : directory.coolingDown ? labels.waitToRetry : labels.retry } }
           : { mode, pageSize, changePageSize: (per_page) => navigate({ per_page, page: 1 }), loading: labels.loading, copy: {

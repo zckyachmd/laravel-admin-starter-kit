@@ -25,13 +25,13 @@ import { DirectoryTimestamp, useDirectoryTimestampFormat } from '../lib/director
 import { ChangeUserStatus, canChangeUserStatus } from './change-user-status';
 import { AccountStatus, UserDetails, UserIdentity, UserSecurity, roleLabel, type DirectoryPresence } from './user-summary';
 
-type TableControls = { mode: 'cursor' } & Omit<ComponentProps<typeof DataTableViewport>, 'label' | 'children'>
+type TableControls = { mode: 'cursor' } & Omit<ComponentProps<typeof DataTableViewport>, 'label' | 'children' | 'resetKey' | 'pendingLabel'>
   | { mode: 'page'; pageSize: TablePageSize; changePageSize: (size: TablePageSize) => void; copy: TablePagerCopy; loading: string };
 type Result = UsersPage | 'failed' | 'forbidden' | 'missing' | undefined;
 
-export function DirectoryResults({ hiddenColumns, accountId, canManageRoles, canOpenTeams, locale, query, result, coolingDown, expireSession, setQuery, changeSort, table, reload, statusChanged, pendingPage, getPresence, restoreDirectoryFocus, resetEmptyResults }: {
+export function DirectoryResults({ hiddenColumns, accountId, canManageRoles, canOpenTeams, locale, query, result, coolingDown, expireSession, setQuery, changeSort, table, reload, statusChanged, viewId, pendingPage, getPresence, restoreDirectoryFocus, resetEmptyResults }: {
   hiddenColumns: HiddenDirectoryColumns; accountId: number; canManageRoles: boolean; canOpenTeams: boolean; locale: Locale; query: UsersQuery; result: Result; coolingDown: boolean; expireSession: () => void; setQuery: (query: UsersQuery) => void;
-  changeSort: (column: DirectorySortColumn, sort: DirectorySort) => void; table: TableControls; reload: () => void; statusChanged: (userId: number) => void; pendingPage: boolean; getPresence?: DirectoryPresence; restoreDirectoryFocus: () => void; resetEmptyResults: () => void;
+  changeSort: (column: DirectorySortColumn, sort: DirectorySort) => void; table: TableControls; reload: () => void; statusChanged: (userId: number) => void; viewId: string; pendingPage: boolean; getPresence?: DirectoryPresence; restoreDirectoryFocus: () => void; resetEmptyResults: () => void;
 }) {
   const copy = usersDirectoryCopy[locale];
   const ui = directoryUi[locale];
@@ -41,11 +41,17 @@ export function DirectoryResults({ hiddenColumns, accountId, canManageRoles, can
   const navigate = useNavigate();
   const [search] = usePortalSearchParams();
   const [expanded, setExpanded] = useState<number>();
-  const [menu, setMenu] = useState<{ page: number; user: DirectoryUser; anchor: HTMLButtonElement; kind: 'dropdown' | 'context' }>();
-  const [dialog, setDialog] = useState<{ user: DirectoryUser; anchor: HTMLButtonElement }>();
+  const [menu, setMenu] = useState<{ viewId: string; page: number; user: DirectoryUser; anchor: HTMLButtonElement; kind: 'dropdown' | 'context' }>();
+  const [dialog, setDialog] = useState<{ viewId: string; user: DirectoryUser; anchor: HTMLButtonElement }>();
+  const [resolvedView, setResolvedView] = useState(viewId);
+  if (!pendingPage && resolvedView !== viewId) {
+    setResolvedView(viewId);
+    setExpanded(undefined);
+    setDialog(undefined);
+  }
   useEffect(() => {
     if (!menu) return;
-    if (pendingPage || menu.page !== query.page || !result || typeof result === 'string'
+    if (pendingPage || menu.viewId !== viewId || menu.page !== (query.page ?? 1) || !result || typeof result === 'string'
       || !result.data.some((user) => user.id === menu.user.id)) {
       const frame = requestAnimationFrame(() => {
         setMenu((current) => current === menu ? undefined : current);
@@ -60,7 +66,7 @@ export function DirectoryResults({ hiddenColumns, accountId, canManageRoles, can
     }
     window.addEventListener('scroll', onScroll, true);
     return () => window.removeEventListener('scroll', onScroll, true);
-  }, [menu, pendingPage, query.page, restoreDirectoryFocus, result]);
+  }, [menu, pendingPage, query.page, viewId, restoreDirectoryFocus, result]);
 
   if (result === undefined) return <>
     <p className="sr-only" role="status">{copy.loading}</p>
@@ -74,6 +80,7 @@ export function DirectoryResults({ hiddenColumns, accountId, canManageRoles, can
       {result === 'missing' ? ui.clear : coolingDown ? directoryPagingCopy[locale].waitToRetry : copy.retry}
     </Button>}
   </div>;
+  if (!result.data.length && pendingPage) return <p className="users-table-feedback" role="status">{copy.loading}</p>;
   if (!result.data.length) {
     if (result.meta.total > 0 && (query.page ?? 1) > 1) {
       return <DirectoryEmpty locale={locale} state="page" recover={() => {
@@ -92,7 +99,7 @@ export function DirectoryResults({ hiddenColumns, accountId, canManageRoles, can
   function sortHeader(column: DirectorySortColumn, label: string) {
     const { direction, next } = directorySortHeader(column, query.sort);
     return {
-      sort: direction,
+      sort: pendingPage ? undefined : direction,
       label: <DirectorySortHeader {...{ locale, column, label, direction, next, changeSort }} />,
     };
   }
@@ -126,7 +133,7 @@ export function DirectoryResults({ hiddenColumns, accountId, canManageRoles, can
     if (typeof result === 'object' && result.meta.can_change_status === true && canChangeUserStatus(user, accountId)) {
       const Icon = user.is_disabled ? UserCheckIcon : UserXIcon;
       values.push({ id: 'status', separatorBefore: true, label: user.is_disabled ? copy.activate : copy.deactivate,
-        icon: <Icon size={16} aria-hidden="true" />, destructive: !user.is_disabled, select: () => setDialog({ user, anchor }) });
+        icon: <Icon size={16} aria-hidden="true" />, destructive: !user.is_disabled, select: () => setDialog({ viewId, user, anchor }) });
     }
     return values;
   }
@@ -135,7 +142,7 @@ export function DirectoryResults({ hiddenColumns, accountId, canManageRoles, can
     setMenu((current) => current === choice ? undefined : current);
   }
   function visibleChoice(user: DirectoryUser, kind: NonNullable<typeof menu>['kind']) {
-    return menu?.user.id === user.id && menu.page === query.page && menu.kind === kind && !pendingPage ? menu : undefined;
+    return menu?.user.id === user.id && menu.viewId === viewId && menu.page === (query.page ?? 1) && menu.kind === kind && !pendingPage ? menu : undefined;
   }
   function renderMenu(choice: NonNullable<typeof menu>) {
     return <DirectoryRowMenu kind={choice.kind} items={items(choice)} label={ui.rowLabel(choice.user.name)}
@@ -166,7 +173,7 @@ export function DirectoryResults({ hiddenColumns, accountId, canManageRoles, can
           const choice = visibleChoice(user, 'dropdown');
           const contextOpen = Boolean(visibleChoice(user, 'context'));
           return <DirectoryRowDropdown open={Boolean(choice)} close={() => closeMenu(choice)}
-            choose={(anchor) => setMenu({ page: query.page ?? 1, user, anchor, kind: 'dropdown' })}
+            choose={(anchor) => setMenu({ viewId, page: query.page ?? 1, user, anchor, kind: 'dropdown' })}
             button={<Button variant="ghost" className="users-row-menu" data-row-actions data-directory-user-action={user.id}
               data-context-open={contextOpen || undefined} aria-label={ui.rowLabel(user.name)}>
               <EllipsisIcon size={19} aria-hidden="true" />
@@ -176,24 +183,24 @@ export function DirectoryResults({ hiddenColumns, accountId, canManageRoles, can
         } },
   ];
   const visibleColumns = columns.filter(({ id }) => !isOptionalDirectoryColumn(id) || !hiddenColumns.has(id));
-  const contents = <TooltipProvider><DataTable label={copy.title} columns={visibleColumns} rows={result.data} rowId={(user) => user.id} wrapRow={(user, row) => {
+  const contents = <TooltipProvider><DataTable pendingRows={pendingPage} label={copy.title} columns={visibleColumns} rows={result.data} rowId={(user) => user.id} wrapRow={(user, row) => {
         const choice = visibleChoice(user, 'context');
         return <DirectoryRowContext row={row} open={Boolean(choice)} close={() => closeMenu(choice)}
-          choose={(anchor) => setMenu({ page: query.page ?? 1, user, anchor, kind: 'context' })}
-          chooseFromKeyboard={(anchor) => setMenu({ page: query.page ?? 1, user, anchor, kind: 'dropdown' })}>
+          choose={(anchor) => setMenu({ viewId, page: query.page ?? 1, user, anchor, kind: 'context' })}
+          chooseFromKeyboard={(anchor) => setMenu({ viewId, page: query.page ?? 1, user, anchor, kind: 'dropdown' })}>
           {choice ? renderMenu(choice) : false}
         </DirectoryRowContext>;
       }}
       details={(user) => expanded === user.id ? { id: rowId + user.id, content: <UserDetails user={user} locale={locale} labelled showStatus={false} hiddenColumns={hiddenColumns} /> } : undefined} /></TooltipProvider>;
 
   return <>
-    {table.mode === 'cursor' ? <DataTableViewport label={copy.title} {...table}>{contents}</DataTableViewport> : <>
-      <div className="users-page-rows" inert={pendingPage || undefined} aria-hidden={pendingPage || undefined} aria-busy={pendingPage || undefined}>{contents}</div>
+    {table.mode === 'cursor' ? <DataTableViewport label={copy.title} resetKey={resolvedView} pendingLabel={copy.loading} {...table}>{contents}</DataTableViewport> : <>
+      <div className="users-page-rows" aria-busy={pendingPage || undefined}>{contents}</div>
       <DataTablePager locale={locale} copy={table.copy} current={current} last={last} total={count}
         count={result.data.length} pendingLabel={pendingPage ? table.loading : undefined} pageSize={table.pageSize} changePageSize={table.changePageSize}
         changePage={(page) => setQuery({ page })} />
     </>}
-    {dialog && <ChangeUserStatus user={dialog.user} accountId={accountId} refresh={reload} locale={locale} expireSession={expireSession}
+    {dialog && dialog.viewId === viewId && !pendingPage && <ChangeUserStatus user={dialog.user} accountId={accountId} refresh={reload} locale={locale} expireSession={expireSession}
       close={() => setDialog(undefined)} restoreFocus={() => restore(dialog.anchor)} saved={() => {
         setDialog(undefined);
         toast.success(copy.saved);

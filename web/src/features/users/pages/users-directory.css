@@ -646,3 +646,6 @@
     }
   }
 }
+
+/* Keep the viewport/header in place while the next result is fetched. */
+.users-panel .data-table tbody[data-pending] { opacity: .45; }

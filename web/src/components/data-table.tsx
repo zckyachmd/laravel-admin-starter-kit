@@ -28,11 +28,12 @@ function renderCell<Row extends RowData>({ column, row }: CellContext<Presentati
   return column.columnDef.meta?.render(row.original);
 }
 
-export function DataTable<Row extends RowData>({ label, rows, rowId, columns, details, wrapRow }: {
+export function DataTable<Row extends RowData>({ label, rows, rowId, columns, details, wrapRow, pendingRows }: {
   label: string;
   rows: readonly Row[];
   rowId: (row: Row) => string | number;
   columns: readonly DataColumn<Row>[];
+  pendingRows?: boolean;
   details?: (row: Row) => { id: string; content: ReactNode } | undefined;
   wrapRow?: (row: Row, element: ReactElement) => ReactNode;
 }) {
@@ -55,7 +56,7 @@ export function DataTable<Row extends RowData>({ label, rows, rowId, columns, de
         })}
       </TableRow>)}
     </TableHeader>
-    <TableBody role="rowgroup">
+    <TableBody role="rowgroup" inert={pendingRows || undefined} aria-hidden={pendingRows || undefined} data-pending={pendingRows || undefined}>
       {table.getRowModel().rows.map((row) => {
         const detail = details?.(row.original);
         const element = <TableRow role="row" data-expanded={Boolean(detail) || undefined}>

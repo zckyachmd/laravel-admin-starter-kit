@@ -44,3 +44,5 @@ reconnect do not trigger automatic refetches. Failed reads are not retried
 automatically, and no cache is persisted. Existing session recovery remains
 independent. Status history, role screens, exports, and other modules are not
 part of the pilot.
+
+The Users directory keeps the table header and scroll viewport during same-account filter, search and sort reads. Previous rows are temporarily inactive and hidden from assistive technology; the new result count and export eligibility are only applied from the matching response. Errors replace the pending presentation normally.
