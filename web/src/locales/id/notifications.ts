@@ -9,6 +9,7 @@ export const notificationsCopy = {
   newArrivals: (count: number) => `${count} notifikasi baru`,
   emptyHint: 'Pengajuan akses baru muncul di sini.',
   unread: (count: number) => `${count} belum dibaca`,
+  informationTitle: 'Detail notifikasi', informationDescription: 'Tidak ada tindakan yang perlu dilakukan untuk notifikasi ini.', closeDetails: 'Tutup detail notifikasi', close: 'Tutup',
   markFailed: 'Belum berhasil ditandai dibaca.',
   push: 'Notifikasi perangkat', enable: 'Aktifkan', enabling: 'Mengaktifkan…',
   pushOff: 'Tetap terima saat Portal tertutup.',

@@ -24,7 +24,10 @@ for (const decision of ['accept', 'decline'] as const) {
     await expect(page.getByText('Design team', { exact: true })).toBeVisible();
     expect(decisions).toBe(0);
     await page.getByRole('button', { name: `${decision === 'accept' ? 'Accept' : 'Decline'} invitation` }).click();
-    await expect(page.getByRole('status')).toContainText(decision === 'accept' ? 'Invitation accepted.' : 'Invitation declined.');
+    await expect(page.getByRole('button', { name: 'Back', exact: true })).toBeFocused();
+    expect(decisions).toBe(0);
+    await page.getByRole('button', { name: decision === 'accept' ? 'Confirm and join' : 'Confirm decline', exact: true }).click();
+    await expect(page.getByRole('status')).toContainText(decision === 'accept' ? 'Invitation accepted' : 'Invitation declined');
     expect(decisions).toBe(1);
     await expect(page.getByRole('button', { name: 'Accept invitation' })).toHaveCount(0);
     expect(await page.evaluate(() => JSON.stringify([localStorage, sessionStorage, history.state]))).not.toContain(token);

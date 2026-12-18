@@ -1,7 +1,7 @@
 import { factorRecoveryNotification } from './factor-recovery-notification';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { BellIcon, BellOffIcon, DownloadIcon, KeyRoundIcon } from 'lucide-react';
+import { BellIcon, BellOffIcon, DownloadIcon, InfoIcon, KeyRoundIcon, MailPlusIcon } from 'lucide-react';
 import { PortalLink, usePortalNavigate } from '@/lib/portal-routing';
 import { Button } from '@/components/ui/button';
 import { notificationsCopy } from '@/locales/notifications';
@@ -11,6 +11,7 @@ import { WebPushControls } from './web-push-controls';
 import { useNotificationPages } from './use-notification-pages';
 import type { NotificationInbox } from './use-notification-inbox';
 import { downloadFromNotification, exportNotification } from './export-notification';
+import { informationalNotificationTitle, invitedTeamNotice, type InboxNotification } from './notification-detail';
 import './notification-menu.css';
 
 function NotificationList({ children, count, endLabel, more }: {
@@ -46,7 +47,7 @@ function NotificationList({ children, count, endLabel, more }: {
   </div>;
 }
 
-export function NotificationMenu({ accountId, locale, reviewHref, exportHref, recoveryHref, onNavigate, inbox, webPushEnabled }: {
+export function NotificationMenu({ accountId, locale, reviewHref, exportHref, recoveryHref, onNavigate, openDetail, inbox, webPushEnabled }: {
   accountId: string;
   inbox: NotificationInbox;
   webPushEnabled: boolean;
@@ -55,6 +56,7 @@ export function NotificationMenu({ accountId, locale, reviewHref, exportHref, re
   exportHref?: string;
   recoveryHref?: string;
   onNavigate: () => void;
+  openDetail: (item: InboxNotification) => void;
 }) {
   const copy = notificationsCopy[locale];
   const go = usePortalNavigate();
@@ -129,11 +131,14 @@ export function NotificationMenu({ accountId, locale, reviewHref, exportHref, re
             {visible.map((item) => {
               const exportNotice = exportNotification(item, locale, timeZone);
               const recoveryNotice = factorRecoveryNotification(item, locale);
+              const link = recoveryNotice && recoveryHref ? recoveryHref
+                : exportNotice && exportHref ? exportHref : item.type === 'portal_access_request_submitted' ? reviewHref : undefined;
               const choose = () => { if (!item.read_at) void markRead(item.id); onNavigate(); };
               const content = <>
-                <span className="portal-notification-icon">{exportNotice ? <DownloadIcon aria-hidden="true" size={16} /> : <KeyRoundIcon aria-hidden="true" size={16} />}</span>
+                <span className="portal-notification-icon">{exportNotice ? <DownloadIcon aria-hidden="true" size={16} /> : invitedTeamNotice(item) ? <MailPlusIcon aria-hidden="true" size={16} />
+                  : recoveryNotice ? <KeyRoundIcon aria-hidden="true" size={16} /> : <InfoIcon aria-hidden="true" size={16} />}</span>
                 <span className="portal-notification-summary">
-                  <span>{exportNotice?.title ?? recoveryNotice ?? copy.accessRequest}</span>
+                  <span>{exportNotice?.title ?? (item.type === 'portal_access_request_submitted' ? copy.accessRequest : informationalNotificationTitle(item, locale))}</span>
                   <span className="portal-notification-meta">
                     {exportNotice?.detail ? exportNotice.detail : <time dateTime={item.created_at}>{dates.format(new Date(item.created_at))}</time>}
                     {!item.read_at && <span className="portal-notification-read-state"><span aria-hidden="true"> · </span>{' '}{copy.unreadTab}</span>}
@@ -146,7 +151,10 @@ export function NotificationMenu({ accountId, locale, reviewHref, exportHref, re
                   else if (exportHref) void go(exportHref);
                   choose();
                 }}>{content}</button> : (
-                  <PortalLink to={recoveryNotice && recoveryHref ? recoveryHref : exportNotice && exportHref ? exportHref : reviewHref} onClick={choose} className="portal-notification-link">{content}</PortalLink>
+                  link ? <PortalLink to={link} onClick={choose} className="portal-notification-link">{content}</PortalLink>
+                    : <button type="button" className="portal-notification-link portal-notification-info" onClick={() => {
+                      choose(); openDetail(item);
+                    }}>{content}</button>
                 )}
               </li>;
             })}

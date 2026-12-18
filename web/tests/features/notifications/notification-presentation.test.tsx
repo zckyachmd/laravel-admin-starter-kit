@@ -20,7 +20,7 @@ function panel(overrides: Partial<NotificationInbox> = {}, webPushEnabled = true
     scope: 'test-scope', feedVersion: 0, feed, webPushConfiguration: undefined, setWebPushConfiguration: vi.fn(),
     error: undefined, markFailed: false, realtimeStatus: 'not-expected', refresh: vi.fn(), markRead: vi.fn(), readPage: vi.fn(), opened: vi.fn(), ...overrides,
   };
-  return renderToStaticMarkup(<PortalRouterFixture><NotificationMenu accountId={fixtureId(1)} locale="id" inbox={inbox} webPushEnabled={webPushEnabled}
+  return renderToStaticMarkup(<PortalRouterFixture><NotificationMenu openDetail={() => undefined} accountId={fixtureId(1)} locale="id" inbox={inbox} webPushEnabled={webPushEnabled}
     reviewHref="/users?lang=id#users-access-requests" onNavigate={vi.fn()} /></PortalRouterFixture>);
 }
 

@@ -6,6 +6,7 @@ import { useDocumentPresentation } from '@/lib/document-presentation';
 import { AppLoadingScreen } from '@/components/app-loading-screen';
 import { ConnectionStatusScreen } from '@/features/health/connection-status-screen';
 import { Button } from '@/components/ui/button';
+import { PendingInvitations } from '@/features/invitations/components/pending-invitations';
 import { AccessRequestPanel } from '@/features/access-requests/components/access-request-panel';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { SparklesIcon } from 'lucide-react';
@@ -99,6 +100,8 @@ export function AuthScreen({ locale = 'en', onChangeLocale, renderWorkspace, sig
       {session.status === 'access-denied' && (
         <>
           <ResendRegistration locale={locale}>
+            {session.accountId && <PendingInvitations key={session.accountId} accountId={session.accountId} locale={locale}
+              disabled={busy} recheckAccess={retry} />}
             <AccessRequestPanel locale={locale} disabled={busy} recheckAccess={retry} />
           </ResendRegistration>
           <Button type="button" variant="secondary" className="mt-3" disabled={busy || session.accountId === undefined}

@@ -28,6 +28,8 @@ import { workspacePaths } from './portal-paths';
 import { useNotificationInbox } from '@/features/notifications/use-notification-inbox';
 import { DisplayTimeZone, resolveDisplayTimeZone } from '@/lib/display-time-zone';
 import { useForegroundNotificationToasts } from '@/features/notifications/use-foreground-notification-toasts';
+import { InAppInvitationDialog } from '@/features/invitations/components/in-app-invitation-dialog';
+import { invitedTeamNotice, NotificationDetail, type InboxNotification } from '@/features/notifications/notification-detail';
 import { NotificationMenu } from '@/features/notifications/notification-menu';
 import { startupCopy } from '@/locales/startup';
 import { Alert, AlertAction, AlertDescription } from '@/components/ui/alert';
@@ -174,7 +176,20 @@ function WorkspaceFrame({ route, identity, initialPreferences, signOut, updateId
   const recoveryHref = workspacePaths.account + languageQuery + '#account-security';
   const notificationReviewHref = workspacePaths.accessRequests + languageQuery;
   const usersExportHref = workspaceVisibility(identity).users ? workspacePaths.users + languageQuery : undefined;
-  useForegroundNotificationToasts(inbox, locale, notificationReviewHref, identity.active_team_id ?? undefined, usersExportHref, recoveryHref);
+  const [notificationDetail, setNotificationDetail] = useState<{ scope: string; item: InboxNotification }>();
+  const activeDetail = notificationDetail?.scope === inbox.scope && inbox.error !== 'forbidden' && !teamReadOnly ? notificationDetail.item : undefined;
+  const openNotification = useCallback((item: InboxNotification) => setNotificationDetail({ scope: inbox.scope, item }), [inbox.scope]);
+  const invitationAccepted = useRef(false);
+  useLayoutEffect(() => {
+    invitationAccepted.current = false;
+    setNotificationDetail(undefined);
+  }, [inbox.scope, inbox.feedVersion]);
+  const focusBell = () => document.querySelector('.portal-notification-trigger')?.closest('button')?.focus({ preventScroll: true });
+  const closeNotification = () => {
+    setNotificationDetail(undefined);
+    if (invitationAccepted.current) { invitationAccepted.current = false; recheckSession?.(); }
+  };
+  useForegroundNotificationToasts(inbox, locale, notificationReviewHref, identity.active_team_id ?? undefined, usersExportHref, recoveryHref, openNotification);
 
   const [action, setAction] = useState<Action>();
   const [preferenceError, setPreferenceError] = useState(false);
@@ -243,7 +258,7 @@ function WorkspaceFrame({ route, identity, initialPreferences, signOut, updateId
       teamSwitcher={team}
       command={(mobile) => <CommandPalette locale={locale} sections={commandSections} languageQuery={languageQuery} mobile={mobile} />}
       unreadNotifications={busy ? undefined : inbox.feed?.meta.unread_count} notificationScope={inbox.scope} onNotificationsOpen={inbox.opened}
-      notifications={teamReadOnly ? undefined : (close) => <NotificationMenu key={inbox.scope} accountId={identity.id} inbox={inbox} webPushEnabled={preferences.preferences?.web_push_enabled ?? true} locale={locale} reviewHref={notificationReviewHref} exportHref={usersExportHref} recoveryHref={recoveryHref} onNavigate={close} />}
+      notifications={teamReadOnly ? undefined : (close) => <NotificationMenu key={inbox.scope} accountId={identity.id} inbox={inbox} webPushEnabled={preferences.preferences?.web_push_enabled ?? true} locale={locale} reviewHref={notificationReviewHref} exportHref={usersExportHref} recoveryHref={recoveryHref} onNavigate={close} openDetail={openNotification} />}
       alerts={<>
         {preferences.loadError && page !== 'account' && <Alert variant="warning">
           <AlertDescription>{startupCopy[locale].preferencesUnavailable}</AlertDescription>
@@ -261,6 +276,11 @@ function WorkspaceFrame({ route, identity, initialPreferences, signOut, updateId
         changeWorkspaceTheme(isDark ? 'light' : 'dark', origin);
       } : undefined} preferencesDisabled={controlsDisabled || preferences.themeSaving || preferences.themeAnimating || preferences.coolingDown}>
       {kiosk}
+      {activeDetail && (invitedTeamNotice(activeDetail)
+        ? <InAppInvitationDialog key={inbox.scope + ':' + activeDetail.id} id={activeDetail.id} accountId={identity.id}
+            locale={locale} close={closeNotification} restoreFocus={focusBell} expireSession={expireSession}
+            onDecision={(status) => { invitationAccepted.current = status === 'accepted'; }} />
+        : <NotificationDetail key={inbox.scope + ':' + activeDetail.id} item={activeDetail} locale={locale} close={closeNotification} restoreFocus={focusBell} />)}
       <PortalPageBoundary key={page} module={telemetryPage} locale={locale} offline={connectivity.status === 'offline'}>
         {routeUnavailable ? <><h1 className="ui-title">{currentTitle}</h1>
           <Alert className="mt-4" variant="warning"><AlertDescription>{authCopy[locale].forbidden}</AlertDescription></Alert></>

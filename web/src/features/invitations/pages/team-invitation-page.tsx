@@ -1,4 +1,3 @@
-import { useDisplayTimeZone } from '@/lib/display-time-zone';
 import { authCapabilities } from '@/lib/api/auth-capabilities';
 import { useEffect, useRef, useState } from 'react';
 import { PortalLink } from '@/lib/portal-routing';
@@ -8,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { ApiHttpError } from '@/lib/api/errors';
 import { alternativeLocale, localeNames, type Locale } from '@/locales';
 import { teamInvitationCopy } from '@/locales/team-invitations';
+import { InvitationDecisionPanel } from '../components/invitation-decision';
 import { decideTeamInvitation, readTeamInvitation, type TeamInvitationContext } from '../api/team-invitation-recipient';
 
 type State = 'checking' | 'invalid' | 'signedOut' | 'unavailable' | 'ready' | 'accepted' | 'declined';
@@ -30,7 +30,6 @@ export function TeamInvitationPage({ locale, token, clearToken, onChangeLocale }
   const action = useRef<AbortController | null>(null);
   const clear = useRef(clearToken);
   const t = teamInvitationCopy[locale];
-  const timeZone = useDisplayTimeZone();
   const nextLanguage = alternativeLocale(locale);
 
   useEffect(() => {
@@ -64,7 +63,6 @@ export function TeamInvitationPage({ locale, token, clearToken, onChangeLocale }
       await decideTeamInvitation(token, decision, controller.signal);
       if (controller.signal.aborted) return;
       clear.current();
-      setContext(undefined);
       setState(decision === 'accept' ? 'accepted' : 'declined');
     } catch (error) {
       if (controller.signal.aborted) return;
@@ -89,18 +87,11 @@ export function TeamInvitationPage({ locale, token, clearToken, onChangeLocale }
     <main className="auth-content">
       <section className="ui-panel mx-auto w-full max-w-xl space-y-4" aria-labelledby="team-invitation-title" aria-busy={busy}>
         <h1 id="team-invitation-title" className="ui-title">{t.title}</h1>
-        {state === 'ready' && context ? <>
-          <p>{t.from} <strong>{context.team_name}</strong>.</p>
-          <p className="ui-muted">{t.expires}: <time dateTime={context.expires_at}>
-            {new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone }).format(new Date(context.expires_at))}
-          </time></p>
-          <div className="flex flex-wrap gap-2">
-            <Button disabled={busy} onClick={() => void decide('accept')}>{t.accept}</Button>
-            <Button variant="secondary" disabled={busy} onClick={() => void decide('decline')}>{t.decline}</Button>
-          </div>
-        </> : state !== 'ready' && (state === 'invalid' || state === 'unavailable'
-          ? <Alert variant="destructive"><AlertDescription>{t[state]}</AlertDescription></Alert>
-          : <p role="status">{t[state]}</p>)}
+        {(state === 'ready' || state === 'accepted' || state === 'declined') && context
+          ? <InvitationDecisionPanel context={context} locale={locale} busy={busy} outcome={state === 'ready' ? undefined : state} decide={(decision) => void decide(decision)} />
+          : state !== 'ready' && (state === 'invalid' || state === 'unavailable'
+            ? <Alert variant="destructive"><AlertDescription>{t[state]}</AlertDescription></Alert>
+            : <p role="status">{t[state]}</p>)}
         {state === 'unavailable' && <Button variant="secondary" onClick={() => {
           setState('checking'); setAttempt(attempt + 1);
         }}>{t.retry}</Button>}

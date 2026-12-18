@@ -10,12 +10,13 @@ import type { NotificationInbox } from './use-notification-inbox';
 import { downloadFromNotification, exportNotification } from './export-notification';
 import { userExportsCopy } from '@/locales/user-exports';
 import { useDisplayTimeZone } from '@/lib/display-time-zone';
+import { informationalNotificationTitle, type InboxNotification } from './notification-detail';
 
 function foreground() {
   return document.visibilityState === 'visible' && document.hasFocus();
 }
 
-export function useForegroundNotificationToasts({ scope, feedVersion, feed, markRead }: NotificationInbox, locale: Locale, reviewHref: string, teamId?: string, exportHref?: string, recoveryHref?: string) {
+export function useForegroundNotificationToasts({ scope, feedVersion, feed, markRead }: NotificationInbox, locale: Locale, reviewHref: string, teamId?: string, exportHref?: string, recoveryHref?: string, openDetail?: (item: InboxNotification) => void) {
   const navigate = usePortalNavigate();
   const timeZone = useDisplayTimeZone();
   const currentCopy = useEffectEvent(() => notificationsCopy[locale]);
@@ -92,6 +93,8 @@ export function useForegroundNotificationToasts({ scope, feedVersion, feed, mark
       } else if (recovery) {
         showAppToast(recovery, recoveryHref ? { ...visual, bodyAction: {
           to: recoveryHref, canActivate: () => !signal.aborted, run: () => { if (!signal.aborted) void markRead(first); },
+        } } : openDetail && item ? { ...visual, action: {
+          label: copy.review, onClick: () => { if (!signal.aborted) { void markRead(item.id); openDetail(item); } },
         } } : visual);
       } else if (exported) {
         const exportVisual = {
@@ -114,7 +117,7 @@ export function useForegroundNotificationToasts({ scope, feedVersion, feed, mark
           bodyAction: { to: exportHref, canActivate: () => !signal.aborted, run: () => { if (!signal.aborted) void markRead(first); } },
         });
         else showAppToast(exported.title, exportVisual);
-      } else {
+      } else if (item?.type === 'portal_access_request_submitted') {
         showAppToast(copy.accessRequest, {
           ...visual,
           action: {
@@ -126,6 +129,17 @@ export function useForegroundNotificationToasts({ scope, feedVersion, feed, mark
             },
           },
         });
+      } else if (item) {
+        showAppToast(informationalNotificationTitle(item, localeAtDelivery), openDetail ? {
+          ...visual, action: {
+            label: copy.review,
+            onClick: () => {
+              if (signal.aborted) return;
+              void markRead(item.id);
+              openDetail(item);
+            },
+          },
+        } : visual);
       }
       active.toasts.add(toastId);
       // Do not let a paused animation frame acknowledge a toast after a tab
@@ -146,5 +160,5 @@ export function useForegroundNotificationToasts({ scope, feedVersion, feed, mark
     }).catch(() => {
       // An unreachable foreground claim must not prevent the background push fallback.
     });
-  }, [scope, feedVersion, feed, markRead, navigate, reviewHref, teamId, exportHref, recoveryHref]);
+  }, [scope, feedVersion, feed, markRead, navigate, reviewHref, teamId, exportHref, recoveryHref, openDetail]);
 }
