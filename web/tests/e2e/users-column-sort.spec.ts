@@ -76,7 +76,13 @@ for (const width of [390, 1440]) {
     await page.getByRole('menuitem', { name: 'Export CSV' }).click();
     await expect.poll(() => exportPayload).toMatchObject({ q: 'Nara', role: 'user', sort: selectedSort,
       columns: ['name', 'account_status', 'last_login_at', 'created_at'] });
-    await page.getByRole('button', { name: 'Actions for Nara Lestari' }).click();
+    const action = page.getByRole('button', { name: 'Actions for Nara Lestari' });
+    await action.scrollIntoViewIfNeeded();
+    await action.focus();
+    await page.evaluate(() => new Promise<void>((resolve) => {
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+    }));
+    await action.press('Enter');
     await page.getByRole('menuitem', { name: 'View details' }).click();
     const drawer = page.getByRole('dialog', { name: 'User details' });
     await drawer.getByRole('button', { name: 'Close user details' }).click();
