@@ -26,7 +26,7 @@ async function signIn(request: APIRequestContext, email: string) {
   const session = await request.get('/api/v1/auth/session', { headers: accept });
   expect(session.status()).toBe(200);
   const { data }: { data: { id: string; name: string } } = await session.json();
-  return data;
+  return { id: data.id, name: data.name };
 }
 
 test.use({ teamWorkspaceFixture: true });
@@ -48,6 +48,13 @@ test('Teams Index creates an owned UUIDv7 team and sorts actual owners and membe
   expect(creation.status()).toBe(201);
   const { data: created }: { data: TeamIndexRow } = await creation.json();
   expect(created).toMatchObject({ ...body, id: expect.stringMatching(uuidV7), owner: actor, member_count: 1 });
+
+  const duplicate = await request.post(listing, {
+    data: { ...body, name: '  INDEX VERIFICATION TEAM  ' },
+    headers: { ...accept, ...await csrf(request), 'X-Expected-Account': actor.id },
+  });
+  expect(duplicate.status()).toBe(422);
+  expect(await duplicate.json()).toMatchObject({ errors: { name: expect.any(Array) } });
 
   for (const sort of ['owner_asc', 'owner_desc']) {
     const response = await request.get(listing, { headers: accept, params: { sort } });
