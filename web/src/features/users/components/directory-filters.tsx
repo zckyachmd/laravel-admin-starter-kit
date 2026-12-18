@@ -1,10 +1,7 @@
-import { FunnelXIcon } from 'lucide-react';
 import { useEffect, useEffectEvent, useId, useImperativeHandle, useRef, useState, type Ref } from 'react';
 import { usePortalLocation } from '@/lib/portal-routing';
-import { Button } from '@/components/ui/button';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { SelectField } from '@/components/ui/select-field';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import type { Locale } from '@/locales';
 import { directoryUi, usersDirectoryCopy } from '@/locales/users';
 import type { DirectoryTeam, UsersQuery } from '../api/users-api';
@@ -86,18 +83,6 @@ export function DirectoryFilters({ id, open, locale, query, teams, apply, close,
             onValueChange={(status) => select({ team_id: draft.team_id, status: status === 'active' || status === 'disabled' ? status : undefined })} />
         </Field>
       </div>
-      {query.status === undefined && query.team_id === undefined &&
-        (draft.status !== undefined || draft.team_id !== undefined) && <TooltipProvider>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button type="button" variant="ghost" className="users-filter-clear" aria-label={ui.clearFilters} onClick={() => {
-              cancelDraft();
-              statusTrigger.current?.focus({ preventScroll: true });
-            }}><FunnelXIcon size={17} aria-hidden="true" /></Button>
-          </TooltipTrigger>
-          <TooltipContent>{ui.clearFilters}</TooltipContent>
-        </Tooltip>
-      </TooltipProvider>}
     </div>
   </section>;
 }

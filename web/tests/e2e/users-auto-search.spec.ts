@@ -80,6 +80,7 @@ test('Users search waits for IME and combines concurrent filter changes', async 
   await page.clock.runFor(100);
   await page.getByRole('button', { name: 'Status', exact: true }).click();
   await page.getByRole('menuitemradio', { name: 'Active', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Clear filters', exact: true })).toHaveCount(0);
   await page.clock.runFor(150);
   await page.clock.resume();
   await expect.poll(() => {
@@ -90,6 +91,7 @@ test('Users search waits for IME and combines concurrent filter changes', async 
     .toEqual([['日本', 'active']]);
   await expect(input).not.toBeFocused();
   await expect(page.getByRole('button', { name: 'Clear search' })).not.toBeFocused();
+  await expect(page.getByRole('button', { name: 'Clear filters', exact: true })).toBeVisible();
 });
 
 test.describe('Users search touchscreen focus', () => {
