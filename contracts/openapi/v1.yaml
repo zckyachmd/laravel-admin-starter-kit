@@ -4212,6 +4212,85 @@ paths:
         '422': { description: Invalid team values }
         '429': { description: Too many requests }
         '503': { description: Installation is not ready to provision the team role }
+  /api/v1/teams/{team}/ownership-transfer:
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceTeamId'
+    get:
+      operationId: readTeamOwnershipTransfer
+      tags: [Teams]
+      summary: Read the caller's team ownership transfer controls
+      responses:
+        '200': { $ref: '#/components/responses/TeamOwnershipTransfer' }
+        '404': { description: Team workspace unavailable }
+    post:
+      operationId: requestTeamOwnershipTransfer
+      tags: [Teams]
+      summary: Current owner requests consent from one eligible member
+      parameters:
+        - in: header
+          name: X-Expected-Account
+          required: true
+          schema: { $ref: '#/components/schemas/PublicEntityId' }
+        - in: header
+          name: X-XSRF-TOKEN
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [recipient_id, confirmation, password]
+              properties:
+                recipient_id: { $ref: '#/components/schemas/PublicEntityId' }
+                confirmation: { type: string, maxLength: 120 }
+                password: { type: string }
+                totp_code: { type: [string, 'null'] }
+      responses:
+        '201': { $ref: '#/components/responses/TeamOwnershipTransfer' }
+        '403': { description: Only the current owner can start a transfer }
+        '404': { description: Team workspace unavailable }
+        '409': { description: Pending transfer or account changed }
+        '419': { description: CSRF proof required }
+        '422': { description: Invalid recipient, confirmation, or authentication proof }
+        '429': { description: Too many attempts }
+  /api/v1/teams/{team}/ownership-transfer/{transfer}/accept:
+    post:
+      operationId: acceptTeamOwnershipTransfer
+      tags: [Teams]
+      summary: Named recipient consents to a current ownership transfer
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceTeamId'
+        - in: path
+          name: transfer
+          required: true
+          schema: { type: string, format: uuid }
+        - in: header
+          name: X-Expected-Account
+          required: true
+          schema: { $ref: '#/components/schemas/PublicEntityId' }
+        - in: header
+          name: X-XSRF-TOKEN
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              properties:
+                password: { type: string }
+                totp_code: { type: [string, 'null'] }
+      responses:
+        '204': { description: Ownership transferred }
+        '404': { description: Transfer unavailable to this caller }
+        '409': { description: Account or eligibility changed }
+        '419': { description: CSRF proof required }
+        '422': { description: Invalid authentication proof }
+        '429': { description: Too many attempts }
   /api/v1/teams/{team}/users:
     get:
       operationId: listTeamUsers
@@ -5454,6 +5533,39 @@ components:
               type: [string, 'null']
               maxLength: 64
   responses:
+    TeamOwnershipTransfer:
+      description: Pending details are visible only to the current owner and named recipient.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [data]
+            properties:
+              data:
+                type: object
+                required: [can_start, requires_totp, owner, pending]
+                properties:
+                  can_start: { type: boolean }
+                  requires_totp: { type: boolean }
+                  owner:
+                    type: [object, 'null']
+                    required: [id, name]
+                    properties:
+                      id: { $ref: '#/components/schemas/PublicEntityId' }
+                      name: { type: string }
+                  pending:
+                    type: [object, 'null']
+                    required: [id, recipient, expires_at, can_accept]
+                    properties:
+                      id: { type: string, format: uuid }
+                      recipient:
+                        type: object
+                        required: [id, name]
+                        properties:
+                          id: { $ref: '#/components/schemas/PublicEntityId' }
+                          name: { type: string }
+                      expires_at: { type: string, format: date-time }
+                      can_accept: { type: boolean }
     PortalSettings:
       description: Saved controls and their deployment availability
       content:

@@ -6,9 +6,12 @@ use App\Http\Controllers\Api\V1\Audit\ListAuditTrail;
 use App\Http\Controllers\Api\V1\Notifications\AuthorizeInboxBroadcast;
 use App\Http\Controllers\Api\V1\Notifications\NotificationsController;
 use App\Http\Controllers\Api\V1\Teams\TeamAdmissionController;
+use App\Http\Controllers\Api\V1\Teams\TeamOwnershipTransferController;
 use App\Http\Controllers\Api\V1\Users\ExportTeamUsers;
+use App\Http\Middleware\RequireExpectedAccount;
 use App\Http\Middleware\RequireTeamInvitations;
 use App\Http\Middleware\RequireXsrfToken;
+use App\Support\PublicIds;
 use Illuminate\Support\Facades\Route;
 
 Route::group([], __DIR__.'/team-access.php');
@@ -38,3 +41,10 @@ Route::post('/notifications/presentation', [NotificationsController::class, 'pre
 Route::post('/notifications/broadcast-auth', AuthorizeInboxBroadcast::class)
     ->middleware([RequireXsrfToken::class, 'throttle:30,1,team-inbox-broadcast-auth:'])
     ->name('notifications.broadcast-auth');
+
+Route::get('/ownership-transfer', [TeamOwnershipTransferController::class, 'show'])->name('ownership-transfer.show');
+Route::middleware([RequireXsrfToken::class, RequireExpectedAccount::class, 'throttle:6,1,team-ownership-transfer:'])->group(function (): void {
+    Route::post('/ownership-transfer', [TeamOwnershipTransferController::class, 'store'])->name('ownership-transfer.store');
+    Route::post('/ownership-transfer/{transfer}/accept', [TeamOwnershipTransferController::class, 'accept'])
+        ->where('transfer', PublicIds::PATTERN)->name('ownership-transfer.accept');
+});

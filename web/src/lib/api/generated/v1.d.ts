@@ -1742,6 +1742,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/teams/{team}/ownership-transfer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team: components["parameters"]["WorkspaceTeamId"];
+            };
+            cookie?: never;
+        };
+        /** Read the caller's team ownership transfer controls */
+        get: operations["readTeamOwnershipTransfer"];
+        put?: never;
+        /** Current owner requests consent from one eligible member */
+        post: operations["requestTeamOwnershipTransfer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teams/{team}/ownership-transfer/{transfer}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Named recipient consents to a current ownership transfer */
+        post: operations["acceptTeamOwnershipTransfer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/teams/{team}/users": {
         parameters: {
             query?: never;
@@ -2606,6 +2643,35 @@ export interface components {
         };
     };
     responses: {
+        /** @description Pending details are visible only to the current owner and named recipient. */
+        TeamOwnershipTransfer: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    data: {
+                        can_start: boolean;
+                        requires_totp: boolean;
+                        owner: {
+                            id: components["schemas"]["PublicEntityId"];
+                            name: string;
+                        } | null;
+                        pending: {
+                            /** Format: uuid */
+                            id: string;
+                            recipient: {
+                                id: components["schemas"]["PublicEntityId"];
+                                name: string;
+                            };
+                            /** Format: date-time */
+                            expires_at: string;
+                            can_accept: boolean;
+                        } | null;
+                    };
+                };
+            };
+        };
         /** @description Saved controls and their deployment availability */
         PortalSettings: {
             headers: {
@@ -9888,6 +9954,161 @@ export interface operations {
             };
             /** @description Installation is not ready to provision the team role */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    readTeamOwnershipTransfer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                team: components["parameters"]["WorkspaceTeamId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["TeamOwnershipTransfer"];
+            /** @description Team workspace unavailable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    requestTeamOwnershipTransfer: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Expected-Account": components["schemas"]["PublicEntityId"];
+                "X-XSRF-TOKEN": string;
+            };
+            path: {
+                team: components["parameters"]["WorkspaceTeamId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    recipient_id: components["schemas"]["PublicEntityId"];
+                    confirmation: string;
+                    password: string;
+                    totp_code?: string | null;
+                };
+            };
+        };
+        responses: {
+            201: components["responses"]["TeamOwnershipTransfer"];
+            /** @description Only the current owner can start a transfer */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Team workspace unavailable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Pending transfer or account changed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description CSRF proof required */
+            419: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid recipient */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too many attempts */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    acceptTeamOwnershipTransfer: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-Expected-Account": components["schemas"]["PublicEntityId"];
+                "X-XSRF-TOKEN": string;
+            };
+            path: {
+                team: components["parameters"]["WorkspaceTeamId"];
+                transfer: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    password: string;
+                    totp_code?: string | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Ownership transferred */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Transfer unavailable to this caller */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Account or eligibility changed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description CSRF proof required */
+            419: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid authentication proof */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too many attempts */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
