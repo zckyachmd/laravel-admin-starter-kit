@@ -1796,6 +1796,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/teams/{team}/users/presence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read presence only for visible members of the explicit team
+         * @description Authorized members with team directory read permission only. At most 50 requested accounts; omitted IDs do not produce rows. Results keep the requested order and include no user profile fields. Limited to 60 requests per minute per authenticated account.
+         */
+        get: operations["readTeamDirectoryPresence"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/teams/{team}/users/presence/broadcast-auth": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sign the private directory invalidation channel */
+        post: operations["authorizeTeamDirectoryPresenceBroadcast"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/teams/{team}/users/export": {
         parameters: {
             query?: never;
@@ -10143,12 +10180,19 @@ export interface operations {
                             name: string;
                             /** Format: email */
                             email: string;
+                            presence?: components["schemas"]["DirectoryPresenceState"] | null;
+                            /** Format: date-time */
+                            last_seen_at?: string | null;
                         }[];
                         meta: {
                             current_page: number;
                             last_page: number;
                             per_page: number;
                             total: number;
+                            /** @description Present only when this team member may export. */
+                            can_export?: boolean;
+                            /** @description A private subscription channel for this team, never exposed to observers. */
+                            realtime_presence_channel?: string;
                             /** @description Same team role assignment eligibility as the management endpoint; false for observers. */
                             can_manage_access: boolean;
                         };
@@ -10171,6 +10215,169 @@ export interface operations {
             };
             /** @description Invalid filters or pagination */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    readTeamDirectoryPresence: {
+        parameters: {
+            query: {
+                "ids[]": components["schemas"]["PublicEntityId"][];
+            };
+            header: {
+                /** @description Account ID known to the current UI to guard against session changes; never determines authorization. */
+                "X-Expected-Account": components["parameters"]["RequiredExpectedAccount"];
+            };
+            path: {
+                team: components["parameters"]["WorkspaceTeamId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Private, no-store snapshot in request order; presence is null when the account is disabled or observation is unavailable */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            id: components["schemas"]["PublicEntityId"];
+                            presence: components["schemas"]["DirectoryPresenceState"] | null;
+                            /** Format: date-time */
+                            last_seen_at: string | null;
+                        }[];
+                    };
+                };
+            };
+            /** @description No authenticated session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Team directory access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Presence unavailable or team membership missing */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The authenticated account changed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing, duplicate, malformed, or too many account IDs */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiValidationError"];
+                };
+            };
+            /** @description Too many attempts */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    authorizeTeamDirectoryPresenceBroadcast: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Laravel XSRF token acquired from the first-party CSRF bootstrap. */
+                "X-XSRF-TOKEN": components["parameters"]["SessionXsrfToken"];
+                /** @description Account ID known to the current UI to guard against session changes; never determines authorization. */
+                "X-Expected-Account": components["parameters"]["RequiredExpectedAccount"];
+            };
+            path: {
+                team: components["parameters"]["WorkspaceTeamId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    socket_id: string;
+                    channel_name: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Signature bound to the authenticated directory viewer and socket */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        auth: string;
+                    };
+                };
+            };
+            /** @description No authenticated session */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Directory access denied or channel not authorized */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Presence unavailable or team membership missing */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The authenticated account changed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing or invalid CSRF token */
+            419: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid socket or channel identifier */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too many attempts */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

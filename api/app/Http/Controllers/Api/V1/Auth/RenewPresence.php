@@ -38,20 +38,26 @@ final class RenewPresence
             $this->scheduleRenewalSignal($now);
         }
 
+        if (config('permission.teams') === true && config('auth.access.team_workspace_enabled') === true) {
+            foreach ($actor->teams()->active()->pluck('teams.id') as $teamId) {
+                $this->scheduleRenewalSignal($now, $teamId);
+            }
+        }
+
         return response()->noContent();
     }
 
-    private function scheduleRenewalSignal(int $now): void
+    private function scheduleRenewalSignal(int $now, ?string $teamId = null): void
     {
         // Read at the end of the window so a later heartbeat cannot be lost behind an earlier one.
         $dueAt = (intdiv($now, 10) + 1) * 10;
-        $signal = 'directory-presence:signal:'.$dueAt;
+        $signal = 'directory-presence:signal:'.$dueAt.($teamId === null ? '' : ':team:'.$teamId);
         if (! Cache::add($signal, true, 20)) {
             return;
         }
 
         try {
-            BroadcastDirectoryPresenceChanged::dispatch($dueAt)->delay(Carbon::createFromTimestampUTC($dueAt));
+            BroadcastDirectoryPresenceChanged::dispatch($dueAt, $teamId)->delay(Carbon::createFromTimestampUTC($dueAt));
         } catch (\Exception $exception) {
             Cache::forget($signal);
             report($exception);

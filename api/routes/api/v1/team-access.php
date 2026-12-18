@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\Access\TeamAccessController;
+use App\Http\Controllers\Api\V1\Teams\TeamPresenceController;
 use App\Http\Controllers\Api\V1\Users\ListTeamUsers;
 use App\Http\Middleware\RequireExpectedAccount;
 use App\Http\Middleware\RequireXsrfToken;
@@ -9,6 +10,10 @@ use Illuminate\Support\Facades\Route;
 
 // Mounted by the validated Teams route group.
 Route::get('/users', ListTeamUsers::class)->name('users.index');
+Route::get('/users/presence', [TeamPresenceController::class, 'snapshot'])
+    ->middleware([RequireExpectedAccount::class, 'throttle:60,1,team-member-presence:'])->name('users.presence.show');
+Route::post('/users/presence/broadcast-auth', [TeamPresenceController::class, 'authorizeChannel'])
+    ->middleware([RequireXsrfToken::class, RequireExpectedAccount::class, 'throttle:30,1,team-member-presence-auth:'])->name('users.presence.broadcast-auth');
 Route::get('/roles', [TeamAccessController::class, 'roles'])->name('roles.index');
 Route::get('/users/{user}/role-assignment', [TeamAccessController::class, 'assignments'])
     ->where('user', PublicIds::PATTERN)->name('users.role-assignment.index');

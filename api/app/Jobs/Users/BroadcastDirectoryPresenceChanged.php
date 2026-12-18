@@ -16,7 +16,7 @@ final class BroadcastDirectoryPresenceChanged implements ShouldQueue
 
     public int $tries = 1;
 
-    public function __construct(public readonly int $dueAt)
+    public function __construct(public readonly int $dueAt, public readonly ?string $teamId = null)
     {
         $this->onQueue('portal-realtime');
     }
@@ -25,7 +25,7 @@ final class BroadcastDirectoryPresenceChanged implements ShouldQueue
     {
         if (config('realtime.directory_presence') === true && now()->timestamp <= $this->dueAt + 30
             && ReverbTransport::enabled()) {
-            ReverbTransport::publishPrivate($broadcast, DirectoryPresence::CHANNEL, DirectoryPresence::EVENT);
+            ReverbTransport::publishPrivate($broadcast, isset($this->teamId) ? DirectoryPresence::teamChannel($this->teamId) : DirectoryPresence::CHANNEL, DirectoryPresence::EVENT);
         }
     }
 }

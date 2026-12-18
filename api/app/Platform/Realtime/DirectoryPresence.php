@@ -3,6 +3,7 @@
 namespace App\Platform\Realtime;
 
 use App\Models\User;
+use Carbon\CarbonInterface;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -17,6 +18,33 @@ final class DirectoryPresence
     private const LEASE_SECONDS = 90;
 
     private const OBSERVATION_SECONDS = 600;
+
+    public static function teamChannel(string $teamId): string
+    {
+        return 'teams.'.$teamId.'.directory.presence';
+    }
+
+    /**
+     * @param  iterable<User>  $members
+     * @return array<string, array{id: string, presence: array{state: 'online'|'idle'|'offline', expires_at: string}|null, last_seen_at: string|null}>
+     */
+    public function entries(iterable $members): array
+    {
+        $members = collect($members)->keyBy('id');
+        $states = $this->snapshot($members
+            ->reject(static fn (User $member): bool => $member->is_disabled || $member->requires_setup)
+            ->keys()->all());
+
+        return $members->map(static function (User $member) use ($states): array {
+            $lastSeen = $member->getAttribute('last_seen_at');
+
+            return [
+                'id' => $member->id,
+                'presence' => $states[$member->id] ?? null,
+                'last_seen_at' => $lastSeen instanceof CarbonInterface ? $lastSeen->toISOString() : null,
+            ];
+        })->all();
+    }
 
     public static function available(Request $request): bool
     {

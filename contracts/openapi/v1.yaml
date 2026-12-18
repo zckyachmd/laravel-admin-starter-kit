@@ -4325,6 +4325,11 @@ paths:
                         id: { $ref: '#/components/schemas/PublicEntityId' }
                         name: { type: string }
                         email: { type: string, format: email }
+                        presence:
+                          anyOf:
+                            - $ref: '#/components/schemas/DirectoryPresenceState'
+                            - { type: 'null' }
+                        last_seen_at: { type: [string, 'null'], format: date-time }
                   meta:
                     type: object
                     required: [current_page, last_page, per_page, total, can_manage_access]
@@ -4334,12 +4339,108 @@ paths:
                       last_page: { type: integer }
                       per_page: { type: integer }
                       total: { type: integer }
+                      can_export:
+                        type: boolean
+                        description: Present only when this team member may export.
+                      realtime_presence_channel:
+                        type: string
+                        description: A private subscription channel for this team, never exposed to observers.
                       can_manage_access:
                         type: boolean
                         description: Same team role assignment eligibility as the management endpoint; false for observers.
         '403': { description: Team directory permission required }
         '404': { description: Active team membership not found }
         '422': { description: Invalid filters or pagination }
+  /api/v1/teams/{team}/users/presence:
+    get:
+      operationId: readTeamDirectoryPresence
+      tags: [Teams]
+      summary: Read presence only for visible members of the explicit team
+      description: Authorized members with team directory read permission only. At most 50 requested accounts; omitted IDs do not produce rows. Results keep the requested order and include no user profile fields. Limited to 60 requests per minute per authenticated account.
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceTeamId'
+        - $ref: '#/components/parameters/RequiredExpectedAccount'
+        - name: 'ids[]'
+          in: query
+          required: true
+          style: form
+          explode: true
+          schema:
+            type: array
+            minItems: 1
+            maxItems: 50
+            uniqueItems: true
+            items: { $ref: '#/components/schemas/PublicEntityId' }
+      responses:
+        '200':
+          description: Private, no-store snapshot in request order; presence is null when the account is disabled or observation is unavailable
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                additionalProperties: false
+                properties:
+                  data:
+                    type: array
+                    maxItems: 50
+                    items:
+                      type: object
+                      required: [id, presence, last_seen_at]
+                      additionalProperties: false
+                      properties:
+                        id: { $ref: '#/components/schemas/PublicEntityId' }
+                        presence:
+                          anyOf:
+                            - $ref: '#/components/schemas/DirectoryPresenceState'
+                            - { type: 'null' }
+                        last_seen_at: { type: [string, 'null'], format: date-time }
+        '401': { description: No authenticated session }
+        '403': { description: Team directory access denied }
+        '404': { description: Presence unavailable or team membership missing }
+        '409': { description: The authenticated account changed }
+        '422':
+          description: Missing, duplicate, malformed, or too many account IDs
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiValidationError' }
+        '429': { description: Too many attempts }
+  /api/v1/teams/{team}/users/presence/broadcast-auth:
+    post:
+      operationId: authorizeTeamDirectoryPresenceBroadcast
+      tags: [Teams]
+      summary: Sign the private directory invalidation channel
+      parameters:
+        - $ref: '#/components/parameters/WorkspaceTeamId'
+        - $ref: '#/components/parameters/SessionXsrfToken'
+        - $ref: '#/components/parameters/RequiredExpectedAccount'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [socket_id, channel_name]
+              properties:
+                socket_id: { type: string, pattern: '^[0-9]{1,20}[.][0-9]{1,20}$' }
+                channel_name: { type: string, pattern: '^private-teams\.[a-f0-9-]{36}\.directory\.presence$' }
+      responses:
+        '200':
+          description: Signature bound to the authenticated directory viewer and socket
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [auth]
+                properties:
+                  auth: { type: string }
+        '401': { description: No authenticated session }
+        '403': { description: Directory access denied or channel not authorized }
+        '404': { description: Presence unavailable or team membership missing }
+        '409': { description: The authenticated account changed }
+        '419': { description: Missing or invalid CSRF token }
+        '422': { description: Invalid socket or channel identifier }
+        '429': { description: Too many attempts }
   /api/v1/teams/{team}/users/export:
     get:
       operationId: exportTeamUsers

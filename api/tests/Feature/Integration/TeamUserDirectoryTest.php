@@ -2,11 +2,13 @@
 
 namespace Tests\Feature\Integration;
 
+use App\Http\Controllers\Api\V1\Teams\TeamPresenceController;
 use App\Http\Controllers\Api\V1\Users\ListTeamUsers;
 use App\Http\Middleware\ResolveTeamContext;
 use App\Models\User;
 use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Installation\InstallationState;
+use App\Platform\Realtime\DirectoryPresence;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Spatie\Permission\Models\Permission;
@@ -75,5 +77,60 @@ class TeamUserDirectoryTest extends TestCase
         $this->getJson("/api/fixture/teams/{$support}/users?status=invalid")->assertUnprocessable()->assertJsonValidationErrors('status');
         $this->getJson("/api/fixture/teams/{$support}/users")->assertForbidden();
         $this->getJson("/api/fixture/teams/{$other}/users")->assertNotFound();
+    }
+
+    public function test_presence_snapshot_omits_nonmembers_and_subscription_checks_exact_team(): void
+    {
+        config([
+            'permission.teams' => true, 'app.url' => 'https://localhost',
+            'realtime.enabled' => true, 'realtime.directory_presence' => true,
+            'session.secure' => true, 'queue.default' => 'database', 'cache.default' => 'database',
+            'broadcasting.connections.reverb.app_id' => 'fixture',
+            'broadcasting.connections.reverb.key' => 'test_public_app_key',
+            'broadcasting.connections.reverb.secret' => str_repeat('a', 32),
+        ]);
+        $this->migratePermissionSchema();
+        InstallationState::create(true);
+        InstallationState::markCatalogReady(now('UTC')->toDateTimeString());
+        $team = $this->insertTeamFixture(['slug' => 'presence', 'name' => 'Presence']);
+        $other = $this->insertTeamFixture(['slug' => 'other', 'name' => 'Other']);
+        $viewer = User::factory()->create();
+        $inside = User::factory()->create();
+        $outside = User::factory()->create();
+        $role = Role::create(['team_id' => $team, 'name' => 'viewer', 'guard_name' => 'web']);
+        $role->givePermissionTo([
+            Permission::findOrCreate(PermissionCatalog::ACCESS, 'web'),
+            Permission::findOrCreate(PermissionCatalog::READ_USERS, 'web'),
+        ]);
+        DB::table('team_memberships')->insert([
+            ['team_id' => $team, 'user_id' => $viewer->id],
+            ['team_id' => $team, 'user_id' => $inside->id],
+            ['team_id' => $other, 'user_id' => $outside->id],
+        ]);
+        DB::table('model_has_roles')->insert([
+            'team_id' => $team, 'role_id' => $role->id, 'model_id' => $viewer->id, 'model_type' => $viewer->getMorphClass(),
+        ]);
+        app(DirectoryPresence::class)->renew($inside->id, 'fixture-session', 'fixture-tab', true);
+        app(DirectoryPresence::class)->recordLastSeen($inside->id, now()->timestamp);
+        Route::get('/api/fixture/teams/{team}/users', ListTeamUsers::class)->middleware(ResolveTeamContext::class);
+        Route::get('/api/fixture/teams/{team}/users/presence', [TeamPresenceController::class, 'snapshot'])->middleware(ResolveTeamContext::class);
+        Route::post('/api/fixture/teams/{team}/users/presence/broadcast-auth', [TeamPresenceController::class, 'authorizeChannel'])->middleware(ResolveTeamContext::class);
+
+        $this->actingAs($viewer);
+        $url = 'https://localhost/api/fixture/teams/'.$team.'/users';
+        $this->getJson($url)->assertOk()
+            ->assertJsonPath('meta.realtime_presence_channel', 'private-'.DirectoryPresence::teamChannel($team))
+            ->assertJsonPath('data.0.is_disabled', null);
+        $this->getJson($url.'/presence?'.http_build_query(['ids' => [$outside->id, $inside->id, $viewer->id]]))
+            ->assertOk()->assertJsonCount(2, 'data')->assertJsonPath('data.0.id', $inside->id)
+            ->assertJsonPath('data.0.presence.state', 'online')->assertJsonPath('data.1.presence', null);
+        $this->getJson('https://localhost/api/fixture/teams/'.$other.'/users/presence?'.http_build_query(['ids' => [$outside->id]]))
+            ->assertNotFound();
+        $this->postJson($url.'/presence/broadcast-auth', [
+            'socket_id' => '1.1', 'channel_name' => 'private-'.DirectoryPresence::teamChannel($other),
+        ])->assertForbidden();
+        $this->postJson($url.'/presence/broadcast-auth', [
+            'socket_id' => '1.1', 'channel_name' => 'private-'.DirectoryPresence::teamChannel($team),
+        ])->assertOk()->assertJsonStructure(['auth']);
     }
 }
