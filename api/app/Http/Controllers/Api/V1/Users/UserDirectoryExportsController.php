@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1\Users;
 
+use App\Actions\Account\GetAccountPreferences;
 use App\Actions\Users\UserDirectory;
 use App\Actions\Users\UserExportFiles;
 use App\Enums\UserDirectoryExportColumn;
@@ -11,6 +12,7 @@ use App\Jobs\Users\WriteUserDirectoryExport;
 use App\Listeners\TraceApiRequest;
 use App\Models\User;
 use App\Models\UserDirectoryExport;
+use App\Support\DisplayTimeZone;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -20,7 +22,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class UserDirectoryExportsController
 {
-    public function store(CreateUserDirectoryExportRequest $request, UserDirectory $directory): JsonResponse
+    public function store(CreateUserDirectoryExportRequest $request, UserDirectory $directory, GetAccountPreferences $preferences): JsonResponse
     {
         abort_unless(UserExportFiles::configured() && WriteUserDirectoryExport::queueReady(), 503);
         $input = $request->validated();
@@ -34,22 +36,18 @@ final class UserDirectoryExportsController
             'sort' => $input['sort'] ?? 'name_asc',
         ], static fn (mixed $value): bool => $value !== null);
         $locale = $input['locale'] ?? 'en';
-        $query = [$format, $filters, $locale];
-        $columns = $input['columns'] ?? null;
-        $legacy = array_column(UserDirectoryExportColumn::LEGACY, 'value');
-        if ($columns !== null && $columns !== $legacy) {
-            $query[] = $columns;
-        }
-        // Missing and explicit legacy selections stay idempotent with older queued jobs.
-        $queryKey = hash_hmac('sha256', json_encode($query, JSON_THROW_ON_ERROR), (string) config('app.key'));
-        $snapshot = $columns === null ? $filters : $filters + ['columns' => $columns];
+        $columns = $input['columns'] ?? array_column(UserDirectoryExportColumn::LEGACY, 'value');
         $actor = $request->user('web');
         abort_unless($actor instanceof User, 401);
 
-        $export = DB::transaction(function () use ($actor, $directory, $filters, $snapshot, $format, $locale, $queryKey, $request): UserDirectoryExport {
+        $export = DB::transaction(function () use ($actor, $directory, $filters, $columns, $format, $locale, $preferences, $request): UserDirectoryExport {
             $current = User::query()->lockForUpdate()->findOrFail($actor->getKey());
             abort_unless(WriteUserDirectoryExport::allowed($current), 403);
             $directory->filtered($filters, $directory->teams($current));
+            $timeZone = DisplayTimeZone::valid($preferences($current)['timezone']) ?? DisplayTimeZone::configured();
+            $snapshot = $filters + ['columns' => $columns, 'timezone' => $timeZone];
+            $queryKey = hash_hmac('sha256', json_encode([$format, $locale, $snapshot], JSON_THROW_ON_ERROR), (string) config('app.key'));
+            // A running worker leaves the export queued until it publishes; the account lock serializes duplicate submissions.
             $existing = UserDirectoryExport::query()->where('user_id', $current->getKey())->where('status', 'queued')
                 ->where('query_key', $queryKey)->where('expires_at', '>', now())->first();
             if ($existing !== null) {
@@ -104,8 +102,8 @@ final class UserDirectoryExportsController
         $actor = $request->user('web');
         abort_unless($actor instanceof User && WriteUserDirectoryExport::allowed($actor), 403);
         $record = UserDirectoryExport::query()->where('user_id', $actor->getKey())->findOrFail($id);
-        abort_unless($record->expires_at->isFuture(), 410);
         $directory->filtered($record->filters, $directory->teams($actor));
+        abort_unless($record->expires_at->isFuture(), 410);
 
         return $record;
     }

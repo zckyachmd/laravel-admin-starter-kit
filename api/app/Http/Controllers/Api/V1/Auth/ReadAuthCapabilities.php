@@ -8,6 +8,7 @@ use App\Platform\Auth\RememberedSession;
 use App\Platform\PortalPaths;
 use App\Platform\Realtime\DirectoryPresence;
 use App\Platform\Realtime\ReverbTransport;
+use App\Support\DisplayTimeZone;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -24,12 +25,8 @@ final class ReadAuthCapabilities
         $validVersion = strlen($version) <= 48
             && preg_match('/\A(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)(?:-[A-Za-z0-9]+(?:[.-][A-Za-z0-9]+)*)?\z/', $version) === 1;
 
-        $configuredZone = config('app.display_timezone');
-        $displayZone = is_string($configuredZone) && in_array($configuredZone, timezone_identifiers_list(\DateTimeZone::ALL_WITH_BC), true)
-            ? $configuredZone : 'Asia/Jakarta';
-
         return response()->json(['data' => [
-            'display_timezone' => $displayZone,
+            'display_timezone' => DisplayTimeZone::configured(),
             'portal_prefix' => PortalPaths::prefix(),
             'app_name' => config()->string('app.public_name'),
             'password_recovery' => $recovery,

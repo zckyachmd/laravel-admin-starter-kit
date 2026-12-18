@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * @property string $id
  * @property string|null $user_id
- * @property array{q?: string, status?: string, sort?: string, team_id?: string, columns?: list<value-of<UserDirectoryExportColumn>>} $filters
+ * @property array{q?: string, status?: string, sort?: string, team_id?: string, columns?: list<value-of<UserDirectoryExportColumn>>, timezone?: string} $filters
  * @property CarbonImmutable $expires_at
  * @property int|null $row_count
  */

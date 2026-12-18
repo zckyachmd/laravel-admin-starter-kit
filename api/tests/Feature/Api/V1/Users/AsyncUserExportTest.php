@@ -10,11 +10,13 @@ use App\Platform\Auth\Access\PlatformRoles;
 use App\Platform\Auth\Access\PortalPermissions;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\DataProvider;
+use RuntimeException;
 use Tests\TestCase;
 use ZipArchive;
 
@@ -149,8 +151,112 @@ final class AsyncUserExportTest extends TestCase
         $job->fire();
         $this->getJson(self::PATH.'/'.$id)->assertOk()->assertJsonPath('data.row_count', 1);
         $this->get(self::PATH.'/'.$id.'/download')->assertOk()->assertStreamedContent(
-            "\xef\xbb\xbfName,\"Last login (UTC)\",\"Created (UTC)\"\r\n\"Fixture target\",,".$user->created_at->toISOString()."\r\n",
+            "\xef\xbb\xbfName,\"Last login (Asia/Jakarta)\",\"Created (Asia/Jakarta)\"\r\n\"Fixture target\",,\"".$user->created_at->copy()->setTimezone('Asia/Jakarta')->format('Y-m-d H:i:s P')."\"\r\n",
         );
+    }
+
+    public function test_idempotency_uses_effective_columns_order_time_zone_and_owner(): void
+    {
+        config(['app.display_timezone' => 'Asia/Jakarta']);
+        $owner = $this->createPortalAdmin();
+        $other = $this->createPortalAdmin();
+        $legacy = ['name', 'application_role', 'account_status'];
+
+        $first = $this->queue($owner, ['q' => ' target ']);
+        $this->assertSame($first, $this->queue($owner, ['q' => 'target', 'format' => 'csv', 'sort' => 'name_asc', 'columns' => $legacy]));
+        DB::table('user_preferences')->updateOrInsert(['user_id' => $owner->id], ['locale' => 'en', 'theme' => 'system', 'timezone' => 'Asia/Jakarta']);
+        $this->assertSame($first, $this->queue($owner, ['q' => 'target']));
+        $this->assertNotSame($first, $this->queue($other, ['q' => 'target']));
+
+        DB::table('user_preferences')->where('user_id', $owner->id)->update(['timezone' => 'America/New_York']);
+        $changedZone = $this->queue($owner, ['q' => 'target']);
+        $this->assertNotSame($first, $changedZone);
+        $this->assertNotSame($changedZone, $this->queue($owner, ['q' => 'target', 'columns' => array_reverse($legacy)]));
+        $this->assertDatabaseCount('user_directory_exports', 4);
+        $this->assertSame(8, Queue::connection('database')->size('default'));
+        $this->assertDatabaseEmpty('notifications');
+    }
+
+    public function test_duplicate_received_while_worker_is_running_reuses_the_active_export(): void
+    {
+        $owner = $this->createPortalAdmin();
+        User::factory()->create(['name' => 'In progress']);
+        $id = $this->queue($owner, ['q' => 'In progress']);
+        $repeatedId = null;
+        $disk = Storage::disk('s3');
+        $duringWrite = \Mockery::mock(FilesystemAdapter::class);
+        $duringWrite->shouldReceive('writeStream')->once()->andReturnUsing(function ($path, $stream, $options) use ($owner, $disk, &$repeatedId): bool {
+            $repeatedId = $this->queue($owner, ['q' => 'In progress']);
+
+            return $disk->writeStream($path, $stream, $options);
+        });
+        Storage::set('s3', $duringWrite);
+        try {
+            app()->call([(new WriteUserDirectoryExport($id)), 'handle']);
+        } finally {
+            Storage::set('s3', $disk);
+        }
+
+        $this->assertSame($id, $repeatedId);
+        $this->assertDatabaseCount('user_directory_exports', 1);
+        $this->assertDatabaseCount('notifications', 1);
+        $this->assertSame(2, Queue::connection('database')->size('default'));
+    }
+
+    public function test_timezone_is_frozen_and_xlsx_keeps_dst_offset_and_instant_order(): void
+    {
+        $owner = $this->createPortalAdmin();
+        $early = User::factory()->create(['name' => 'DST early', 'last_login_at' => '2026-11-01 05:30:00']);
+        User::factory()->create(['name' => 'DST late', 'last_login_at' => '2026-11-01 06:30:00']);
+        DB::table('user_preferences')->updateOrInsert(['user_id' => $owner->id], ['locale' => 'en', 'theme' => 'system', 'timezone' => 'America/New_York']);
+        $id = $this->queue($owner, ['q' => 'DST', 'format' => 'xlsx', 'columns' => ['name', 'last_login_at'], 'sort' => 'last_login_at_asc']);
+        DB::table('user_preferences')->where('user_id', $owner->id)->update(['timezone' => 'UTC']);
+        config(['app.display_timezone' => 'Asia/Tokyo']);
+        app()->call([(new WriteUserDirectoryExport($id)), 'handle']);
+
+        $record = UserDirectoryExport::query()->findOrFail($id);
+        $this->assertSame('America/New_York', $record->filters['timezone']);
+        $this->assertStringNotContainsString('America/New_York', $record->getRawOriginal('filters'));
+        $this->assertSame('2026-11-01 05:30:00', $early->fresh()->getRawOriginal('last_login_at'));
+        $zip = new ZipArchive;
+        $this->assertTrue($zip->open(Storage::disk('s3')->path($record->objectKey())));
+        $sheet = $zip->getFromName('xl/worksheets/sheet1.xml');
+        $this->assertIsString($sheet);
+        $this->assertSame(['Name', 'Last login (America/New_York)', 'DST early', '2026-11-01 01:30:00 -04:00',
+            'DST late', '2026-11-01 01:30:00 -05:00'],
+            array_values(array_map('strval', simplexml_load_string($sheet)->xpath('//*[local-name()="t"]'))));
+        $zip->close();
+    }
+
+    public function test_cleanup_storage_failure_preserves_retry_and_purged_file_is_unavailable(): void
+    {
+        $owner = $this->createPortalAdmin();
+        $id = $this->queue($owner, []);
+        $record = UserDirectoryExport::query()->findOrFail($id);
+        $disk = Storage::disk('s3');
+        $disk->put($record->objectKey(), 'synthetic export');
+        $record->update(['status' => 'ready', 'expires_at' => now()->subSecond()]);
+        $this->getJson(self::PATH.'/'.$id.'/download')->assertGone();
+
+        $failing = \Mockery::mock(FilesystemAdapter::class);
+        $failing->shouldReceive('delete')->twice()->with($record->objectKey())->andReturnFalse();
+        Storage::set('s3', $failing);
+        try {
+            (new PurgeUserDirectoryExport($id))->handle();
+            $this->fail('Expected object removal to fail safely.');
+        } catch (RuntimeException $error) {
+            $this->assertSame('Unable to remove a directory export.', $error->getMessage());
+        }
+        $this->artisan('users:purge-exports')->assertFailed();
+        $this->assertDatabaseHas('user_directory_exports', ['id' => $id]);
+        $disk->assertExists($record->objectKey());
+
+        Storage::set('s3', $disk);
+        $this->artisan('users:purge-exports')->assertSuccessful();
+        $disk->assertMissing($record->objectKey());
+        $this->assertDatabaseMissing('user_directory_exports', ['id' => $id]);
+        $this->getJson(self::PATH.'/'.$id.'/download')->assertNotFound();
+        $this->assertNotSame($id, $this->queue($owner, []));
     }
 
     public function test_export_preserves_selected_date_order_even_when_the_column_is_hidden(): void

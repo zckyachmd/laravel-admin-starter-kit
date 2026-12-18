@@ -14,7 +14,7 @@ test('shows the ready export, marks expired records, and omits unavailable actio
       title: 'Ekspor pengguna siap', detail: expect.stringMatching(/^Tersedia sampai /), downloadable: true,
     });
     vi.setSystemTime(new Date(notice.expires_at));
-    expect(exportNotification(notice, 'id')).toEqual({ title: 'Ekspor pengguna kedaluwarsa', detail: undefined, downloadable: false });
+    expect(exportNotification(notice, 'id')).toEqual({ title: 'File ekspor sudah tidak tersedia', detail: undefined, downloadable: false });
     expect(exportNotification({ ...entry, type: 'portal_access_request_submitted' }, 'en')).toBeUndefined();
   } finally {
     vi.useRealTimers();

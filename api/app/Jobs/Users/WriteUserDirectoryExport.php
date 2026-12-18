@@ -13,6 +13,7 @@ use App\Platform\Activity\ActivityRecorder;
 use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Auth\Access\PlatformRoles;
 use App\Platform\Notifications\NotificationType;
+use App\Support\DisplayTimeZone;
 use App\Support\SpreadsheetCsv;
 use App\Support\SpreadsheetXlsx;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -98,9 +99,11 @@ final class WriteUserDirectoryExport implements ShouldQueue
 
             return;
         }
-        $rows = static function () use ($users, $export, $columns): \Generator {
+        // Old queued exports have no saved zone; keep their original UTC behavior.
+        $timeZone = DisplayTimeZone::valid($export->filters['timezone'] ?? null) ?? 'UTC';
+        $rows = static function () use ($users, $export, $columns, $timeZone): \Generator {
             $id = $export->locale === 'id';
-            yield array_map(static fn (UserDirectoryExportColumn $column): string => $column->heading($id), $columns);
+            yield array_map(static fn (UserDirectoryExportColumn $column): string => $column->heading($id, $timeZone), $columns);
             foreach ($users as $user) {
                 yield array_map(static fn (UserDirectoryExportColumn $column): string => match ($column) {
                     UserDirectoryExportColumn::Name => $user->name,
@@ -109,8 +112,8 @@ final class WriteUserDirectoryExport implements ShouldQueue
                         PlatformRoles::APP_ADMIN => $id ? 'Admin Aplikasi' : 'App Admin',
                         default => $user->is_admin ? 'Admin' : ($id ? 'Pengguna' : 'User'),
                     },
-                    UserDirectoryExportColumn::LastLoginAt => $user->last_login_at?->toISOString() ?? '',
-                    UserDirectoryExportColumn::CreatedAt => $user->created_at?->toISOString() ?? '',
+                    UserDirectoryExportColumn::LastLoginAt => $user->last_login_at?->copy()->setTimezone($timeZone)->format('Y-m-d H:i:s P') ?? '',
+                    UserDirectoryExportColumn::CreatedAt => $user->created_at?->copy()->setTimezone($timeZone)->format('Y-m-d H:i:s P') ?? '',
                     UserDirectoryExportColumn::AccountStatus => $user->requires_setup ? ($id ? 'Perlu penyiapan' : 'Setup required')
                         : ($user->is_disabled ? ($id ? 'Nonaktif' : 'Disabled') : ($id ? 'Aktif' : 'Active')),
                 }, $columns);

@@ -355,7 +355,7 @@ test('duplicate queued responses stay quiet and export notifications use standar
   await expect(queuedToast).toHaveCount(0);
 
   const bell = page.getByRole('button', { name: 'Notifications', exact: true });
-  for (const name of [/Could not prepare the user export/, /User export expired/]) {
+  for (const name of [/Could not prepare the user export/, /The export file is no longer available/]) {
     await page.getByRole('link', { name: 'Dashboard', exact: true }).first().click();
     await bell.click();
     const row = page.getByRole('link', { name });

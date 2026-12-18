@@ -6,6 +6,7 @@ use App\Actions\Users\UserExportFiles;
 use App\Models\UserDirectoryExport;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Facades\DB;
 
 final class PurgeUserDirectoryExport implements ShouldQueue
 {
@@ -43,7 +44,14 @@ final class PurgeUserDirectoryExport implements ShouldQueue
 
     public static function purge(UserDirectoryExport $export): void
     {
-        UserExportFiles::remove($export);
-        $export->delete();
+        DB::transaction(function () use ($export): void {
+            $expired = UserDirectoryExport::query()->lockForUpdate()->find($export->id);
+            if ($expired === null || $expired->expires_at->isFuture()) {
+                return;
+            }
+
+            UserExportFiles::remove($expired);
+            $expired->deleteOrFail();
+        });
     }
 }
