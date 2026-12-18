@@ -195,6 +195,10 @@
 }
 
 .portal-shell-icon { display: grid; place-items: center; inline-size: 36px; min-block-size: 36px; padding: 0; border: 1px solid transparent; border-radius: var(--portal-topbar-control-radius, 9px); flex: none; color: var(--text); }
+@media (pointer: coarse) {
+  .portal-topbar .portal-shell-icon { inline-size: 44px; min-block-size: 44px; }
+  .portal-topbar .portal-command-trigger { min-block-size: 44px; }
+}
 .portal-shell-icon:hover, .portal-shell-icon[aria-expanded=true], .portal-shell-icon[data-active] { background: var(--canvas); border-color: var(--line); }
 .portal-shell-icon:disabled { opacity: .5; }
 .portal-shell-icon:focus-visible, .portal-nav-item:focus-visible, .portal-popover-option:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }

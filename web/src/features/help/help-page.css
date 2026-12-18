@@ -11,3 +11,9 @@
 @media (max-width: 767px) {
   .portal-help-topics{grid-template-columns:minmax(0,1fr)}
 }
+
+@media (pointer: coarse) {
+  .portal-help > .ui-field .ui-input { min-block-size: 44px; }
+  .portal-help-topics > article { position: relative; }
+  .portal-help-topics h2 a::after { content: ""; position: absolute; inset: 0; }
+}
