@@ -14,6 +14,11 @@ for (const width of [390, 1440]) {
       },
       meta: { account_preferences: { locale: 'en', theme: 'light' } },
     } }));
+    await page.route(/\/api\/v1\/users(?:\?.*)?$/, (route) => route.fulfill({ json: {
+      data: [{ ...person, is_admin: false, is_disabled: false }],
+      meta: { current_page: 1, last_page: 1, per_page: 25, total: 1, next_cursor: null, can_export: false,
+        stats: { total: 1, active: 1, disabled: 0, requires_setup: 0 } },
+    } }));
     await page.route('**/api/v1/users/42', (route) => route.fulfill({ json: { data: {
       ...person, is_admin: false, is_disabled: false, requires_setup: false,
       teams: [{ id: 3, name: 'Editorial' }, { id: 4, name: 'Support' }],
@@ -29,7 +34,10 @@ for (const width of [390, 1440]) {
       data: [person], meta: { current_page: 1, last_page: 1, total: 1 },
     } }));
 
-    await page.goto(prefix + '/users/42?lang=en');
+    await page.goto(prefix + '/users?lang=en');
+    await expect(page.getByRole('heading', { name: 'User Directory', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Actions for ' + person.name, exact: true }).click();
+    await page.getByRole('menuitem', { name: 'View details', exact: true }).click();
     const drawer = page.getByRole('dialog', { name: 'User details' });
     await expect(drawer.getByText('Reviewer', { exact: true })).toBeVisible();
     await expect(drawer.getByRole('button', { name: /Manage team roles/ })).toHaveCount(0);
