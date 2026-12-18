@@ -117,7 +117,7 @@ export function UsersDirectory({ accountId, locale, expireSession, presenceTrans
           apply={navigate} close={() => { setFiltersOpen(false); filterTrigger.current?.focus({ preventScroll: true }); }} />
         <div className="users-toolbar-actions">
           {meta?.can_export && <UsersExportMenu accountId={accountId} locale={locale} query={{ q, status, sort, team_id }}
-            columns={directoryExportColumns(hidden)} visibleDisplayFields={(['teams', 'security'] as const).filter((id) => !hidden.has(id))}
+            columns={directoryExportColumns(hidden)}
             total={meta.total} expireSession={expireSession} />}
           <DirectoryColumnsMenu locale={locale} hidden={hidden} toggle={toggleColumn} />
         </div>

@@ -1,9 +1,6 @@
 export const userExportsCopy = {
     menu: 'Ekspor', csv: 'Ekspor CSV', xlsx: 'Ekspor XLSX',
     summary: (results: string) => results + ' akun cocok',
-    columnCount: (count: string) => count + ' kolom',
-    exportName: 'Nama', exportStatus: 'Status akun', exportRole: 'Peran aplikasi',
-    displayOnly: (fields: string) => 'Tidak ikut diekspor: ' + fields + '.',
     queued: 'Ekspor dalam antrean', queuedHint: 'Cek notifikasi saat file siap diunduh.',
     requestFailed: 'Permintaan ekspor gagal', tooMany: 'Terlalu banyak permintaan ekspor. Coba lagi sebentar.',
     sessionChanged: 'Sesi berubah. Buka ulang halaman lalu coba lagi.',

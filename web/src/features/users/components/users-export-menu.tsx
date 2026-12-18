@@ -6,14 +6,13 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem,
 import { showAppToast } from '@/lib/app-toast';
 import { ApiHttpError } from '@/lib/api/errors';
 import type { Locale } from '@/locales';
-import { directoryColumnLabels } from '../lib/directory-columns';
 import { userExportsCopy } from '@/locales/user-exports';
 import { requestDirectoryExport, type UserExportColumn, type UserExportFilters, type UserExportFormat } from '../api/users-exports-api';
 
 const acknowledgedExports = new Set<string>();
 
-export function UsersExportMenu({ query, accountId, total, locale, columns, visibleDisplayFields, expireSession }: {
-  query: UserExportFilters; columns: UserExportColumn[]; visibleDisplayFields: readonly ('teams' | 'security')[]; accountId: number; total?: number; locale: Locale; expireSession?: () => void;
+export function UsersExportMenu({ query, accountId, total, locale, columns, expireSession }: {
+  query: UserExportFilters; columns: UserExportColumn[]; accountId: number; total?: number; locale: Locale; expireSession?: () => void;
 }) {
   const copy = userExportsCopy[locale];
   const active = useRef<AbortController>(undefined);
@@ -48,9 +47,6 @@ export function UsersExportMenu({ query, accountId, total, locale, columns, visi
   }
 
   const number = new Intl.NumberFormat(locale);
-  const labels: Record<UserExportColumn, string> = { name: copy.exportName, account_status: copy.exportStatus, application_role: copy.exportRole };
-  const fieldLabels = directoryColumnLabels(locale);
-  const list = new Intl.ListFormat(locale);
   return <DropdownMenu open={open} onOpenChange={(next) => { if (!next || !active.current) setOpen(next); }} modal={false}>
     <DropdownMenuTrigger asChild>
       <Button type="button" variant="secondary" className="users-toolbar-action users-export-trigger"
@@ -65,14 +61,9 @@ export function UsersExportMenu({ query, accountId, total, locale, columns, visi
           <DropdownMenuItem key={format} aria-label={copy[format]} onSelect={() => { void queue(format); }}>{format.toUpperCase()}</DropdownMenuItem>
         ))}
       </DropdownMenuGroup>
-      <DropdownMenuLabel className="users-export-summary">
-        <span className="users-export-count">
-          {total !== undefined && <><span>{copy.summary(number.format(total), total)}</span><span aria-hidden="true"> · </span></>}
-          <span>{copy.columnCount(number.format(columns.length), columns.length === 1)}</span>
-        </span>
-        <span>{list.format(columns.map((column) => labels[column]))}</span>
-        {visibleDisplayFields.length > 0 && <span>{copy.displayOnly(list.format(visibleDisplayFields.map((field) => fieldLabels[field])))}</span>}
-      </DropdownMenuLabel>
+      {total !== undefined && <DropdownMenuLabel className="users-export-summary">
+        {copy.summary(number.format(total), total)}
+      </DropdownMenuLabel>}
     </DropdownMenuContent>
   </DropdownMenu>;
 }

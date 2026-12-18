@@ -56,9 +56,9 @@
 
 **ID**: Di **Pengguna**, buka riwayat status akun yang dipilih untuk melihat kapan akun diaktifkan atau dinonaktifkan dan siapa yang mengubahnya. Riwayat ini hanya bisa dilihat. Jika akun orang yang membuat perubahan telah dihapus, namanya tidak tersedia.
 
-**EN**: In **User Directory**, apply the filters and choose CSV or XLSX from **Export**. The application prepares the file in the background and notifies you when it is ready. It includes all matching records, not just loaded rows, and contains only name, application role, and account status. Exports are available to the requester for 24 hours and limited to 1,000 results. [Export setup and expiry](../development/user-exports.md).
+**EN**: In **User Directory**, apply the filters and choose CSV or XLSX from **Export**. The application prepares the file in the background and notifies you when it is ready. It includes all matching records, not just loaded rows. The file always includes the name, plus account status and application role when visible. Teams and Security are not export fields. Exports are available to the requester for 24 hours and limited to 1,000 results. [Export setup and expiry](../development/user-exports.md).
 
-**ID**: Di **Pengguna**, terapkan filter dan pilih CSV atau XLSX dari **Ekspor**. File disiapkan di latar belakang dan notifikasi muncul saat siap. Ekspor mencakup seluruh hasil, bukan hanya baris yang sudah dimuat, dengan kolom nama, peran aplikasi, dan status akun. Hanya pemohon yang bisa mengunduhnya selama 24 jam, maksimal 1.000 hasil. [Konfigurasi dan masa berlaku](../development/user-exports.md).
+**ID**: Di **Pengguna**, terapkan filter dan pilih CSV atau XLSX dari **Ekspor**. File disiapkan di latar belakang dan notifikasi muncul saat siap. Ekspor mencakup seluruh hasil, bukan hanya baris yang sudah dimuat. Nama selalu ikut; status akun dan peran aplikasi ikut saat kolomnya tampil. Tim dan Keamanan tidak ikut diekspor. Hanya pemohon yang bisa mengunduhnya selama 24 jam, maksimal 1.000 hasil. [Konfigurasi dan masa berlaku](../development/user-exports.md).
 
 **Access / Akses**: Activating a Member lets that account authenticate, but it does not grant access to the admin workspace. Mengaktifkan Anggota mengizinkan akun untuk masuk, tetapi tidak memberikan akses ke ruang kerja admin.
 

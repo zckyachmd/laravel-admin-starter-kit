@@ -75,9 +75,8 @@ for (const width of [320, 390, 768, 1440]) {
 
     await exportButton.click();
     const exportMenu = page.getByRole('menu', { name: 'Export' });
-    await expect(exportMenu).toContainText('1 matching account · 2 columns');
-    await expect(exportMenu).toContainText('Name and Application role');
-    await expect(exportMenu).toContainText('Not included in export: Teams.');
+    await expect(exportMenu.locator('.users-export-summary')).toHaveText('1 matching account');
+    await expect(exportMenu).not.toContainText('Not included in export:');
     await page.screenshot({ path: info.outputPath('users-export.png'), animations: 'disabled' });
     await exportMenu.getByRole('menuitem', { name: 'Export CSV' }).click();
     await expect.poll(() => requests.length).toBe(1);
