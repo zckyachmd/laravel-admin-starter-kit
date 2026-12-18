@@ -59,6 +59,22 @@ web control. Neither rule applies to a decorative glyph alone.
 Use [Carbon's table specifications](https://www.carbondesignsystem.com/building-blocks/core/components/data-table/specifications)
 as a structural reference, not a palette or dependency.
 
+### Button, dropdown, and alignment checklist
+
+| Part | What to measure |
+| --- | --- |
+| Button/trigger | Measure the outer hit box including border, not the glyph. Main peers use 44 px, a 1 px outline when outlined, 14/20/600 label type, 12 px inline inset and 6 px icon gap in Users. Center icon-only controls; text labels inside a form or menu align to logical start. Don't enlarge decorative glyphs to create hit targets. |
+| Select/input choice popup | The options surface follows the trigger's width and start edge with or without internal search. Fit within the viewport with at least 8 px edge clearance; viewport collision wins over exact width. Preserve the complete option text via wrapping or accessible name, and reserve a separate chevron/check rail. |
+| Command menu/dropdown | Align at the trigger end (or the click anchor for context menus). It may be wider than the trigger to fit labels; never wider than the visible viewport minus edge clearance. Use one column, 14/20 option text, 36 px minimum on fine pointer and 44 px on compact/coarse. Explicit legacy 32/34 px fine-pointer options are migration gaps, not new defaults. |
+| Surface and options | Popup radius 12 px, 1 px edge + 3 px inner padding, 8 px option radius, a 1 px rule only for distinct groups. Control, label, icon and check are vertically centered; visible hover/selected/focus must use the same inner geometry. |
+| Table alignment | Text and labels align to logical start on matching cell tracks; standalone row action is centered. Right-align true numeric columns only and keep their headers on the same axis. A short status label is not a numeric column. Padding and text centers should not shift on hover or while data loads. |
+
+Accept ≤1 px width/edge differences for equivalent non-colliding controls
+and ≤2 px visual label-center drift in the same header rail at baseline zoom.
+Test with a long option, portal open/closed, keyboard focus, and narrow or
+coarse pointer. Do not force an equal-width rule onto an Export command menu
+or a context menu. Keep any migration exceptions named in the owning scope.
+
 ## 3. Color and states
 
 | Role | Existing token/ownership | Rule |
