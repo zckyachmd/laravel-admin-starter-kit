@@ -2,6 +2,7 @@
 
 namespace Tests\Support;
 
+use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Support\Facades\DB;
 
 trait FreshPermissionSchema
@@ -21,6 +22,9 @@ trait FreshPermissionSchema
         };
 
         $this->assertTrue(app()->environment('testing') && $disposable, 'Refusing to reset a non-QA database.');
+        // This class recreates and seeds the database outside RefreshDatabase's transaction.
+        // Invalidate its process-wide marker so the next transactional class starts clean.
+        RefreshDatabaseState::$migrated = false;
         $this->artisan('migrate:fresh', $path === null ? [] : ['--path' => $path])->assertSuccessful();
     }
 }
