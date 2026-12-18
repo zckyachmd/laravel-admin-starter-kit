@@ -4537,6 +4537,10 @@ paths:
                       realtime_presence_channel:
                         type: string
                         description: A private subscription channel for this team, never exposed to observers.
+                      can_export_xlsx:
+                        type: boolean
+                        const: true
+                        description: Names-only XLSX export is available under the same team permissions as CSV.
                       can_filter_member_details:
                         type: boolean
                         description: Only same-team readers may filter account status and team role.
@@ -4646,12 +4650,26 @@ paths:
         - in: query
           name: q
           schema: { type: string, maxLength: 100 }
+        - in: query
+          name: status
+          schema: { type: string, enum: [active, disabled, setup] }
+        - in: query
+          name: role
+          schema: { type: string, enum: [owner, admin, member] }
+        - in: query
+          name: sort
+          schema: { type: string, enum: [name_asc, name_desc, status_asc, status_desc, role_asc, role_desc], default: name_asc }
+        - in: query
+          name: format
+          schema: { type: string, enum: [csv, xlsx], default: csv }
       responses:
         '200':
-          description: Names-only CSV attachment
+          description: Names-only spreadsheet attachment
           content:
             text/csv:
               schema: { type: string }
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema: { type: string, format: binary }
         '403': { description: Team directory and export permissions required }
         '404': { description: Active team membership not found }
         '422': { description: Invalid filters or result over the export limit }

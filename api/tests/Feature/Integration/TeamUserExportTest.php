@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Platform\Activity\ActivityRecorder;
 use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Installation\InstallationState;
+use App\Support\SpreadsheetXlsx;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
@@ -16,6 +17,7 @@ use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Tests\Support\FreshPermissionSchema;
 use Tests\TestCase;
+use ZipArchive;
 
 final class TeamUserExportTest extends TestCase
 {
@@ -69,10 +71,32 @@ final class TeamUserExportTest extends TestCase
         $this->assertSame($design, $activity->team_id);
         $this->get($url.'?q=designer')->assertOk()->assertStreamedContent("Name\r\n'=Design\r\n");
         $this->get($url.'?q=supporter&page=invalid')->assertOk()->assertStreamedContent("Name\r\n");
-        foreach (['active', 'disabled'] as $status) {
-            $this->getJson($url.'?status='.$status)->assertUnprocessable()->assertHeaderMissing('Content-Disposition')
-                ->assertJsonValidationErrors(['status' => __('validation.prohibited', ['attribute' => 'status'])]);
+        $this->get($url.'?status=active')->assertOk()->assertStreamedContent("Name\r\n\"Zebra Actor\"\r\n");
+        $this->get($url.'?sort=name_desc')->assertOk()->assertStreamedContent("Name\r\n\"Zebra Actor\"\r\n'=Design\r\n");
+        $this->getJson($url.'?format=pdf')->assertUnprocessable()->assertJsonValidationErrors('format');
+        $xlsx = $this->get($url.'?format=xlsx&status=disabled')->assertOk()
+            ->assertHeader('Cache-Control', 'no-store, private')
+            ->assertHeader('Content-Type', SpreadsheetXlsx::CONTENT_TYPE)
+            ->assertDownload("team-{$design}-users-20261216T010203Z.xlsx");
+        $path = tempnam(sys_get_temp_dir(), 'team-xlsx-');
+        $this->assertNotFalse($path);
+        $zip = new ZipArchive;
+        try {
+            file_put_contents($path, $xlsx->streamedContent());
+            $this->assertTrue($zip->open($path));
+            $sheet = $zip->getFromName('xl/worksheets/sheet1.xml');
+            $zip->close();
+            $this->assertIsString($sheet);
+            $this->assertStringContainsString('>Name</t>', $sheet);
+            $this->assertStringContainsString('>=Design</t>', $sheet);
+            $this->assertStringNotContainsString('<f', $sheet);
+            $this->assertStringNotContainsString('example.test', $sheet);
+            $this->assertStringNotContainsString('Actor', $sheet);
+            $this->assertStringNotContainsString('Support', $sheet);
+        } finally {
+            unlink($path);
         }
+        $this->getJson("/api/fixture/teams/{$support}/users/export?format=xlsx")->assertForbidden()->assertHeaderMissing('Content-Disposition');
         foreach (['pending', ''] as $status) {
             $this->getJson($url.'?status='.$status)->assertUnprocessable()->assertHeaderMissing('Content-Disposition')
                 ->assertJsonValidationErrors('status');
