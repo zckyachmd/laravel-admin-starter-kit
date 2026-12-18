@@ -3129,6 +3129,11 @@ export interface operations {
                             remember_session?: boolean;
                             /** @description Public base name shared by the web client and installed app. */
                             app_name: string;
+                            /**
+                             * @description Application IANA time zone used when the account has no preferred zone. Defaults to Asia/Jakarta.
+                             * @default Asia/Jakarta
+                             */
+                            display_timezone: string;
                             /** @description Optional public release number, omitted if unset or invalid. Independent of API version and image digests. */
                             app_version?: string;
                             /** @constant */

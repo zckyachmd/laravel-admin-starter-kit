@@ -59,9 +59,12 @@ test('Account tabs, private avatar and timezone work on desktop and mobile', asy
   await page.setViewportSize({ width: 320, height: 780 });
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   await zone.click();
-  await picker.getByRole('radio', { name: /Follow device/ }).check();
+  await picker.getByRole('radio', { name: /Application default/ }).check();
   await picker.getByRole('button', { name: 'Use this time zone' }).click();
+  const cleared = page.waitForResponse((response) => response.url().endsWith('/account/preferences') && response.request().method() === 'PUT');
   await save.click();
+  expect((await (await cleared).json()).data.timezone).toBeNull();
+  await expect(zone).toHaveText('Application default (Asia/Jakarta)');
   await expect(page.getByText('Preference saved.', { exact: true })).toBeVisible();
   await tabs.getByRole('link', { name: 'Security' }).click();
   const passwordTrigger = page.getByRole('button', { name: 'Change password' });

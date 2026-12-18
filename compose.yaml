@@ -29,6 +29,7 @@ services:
       APP_ENV: production
       APP_NAME: ${APP_NAME:?Set APP_NAME in your Compose env file}
       APP_VERSION: ${APP_VERSION:-}
+      APP_DISPLAY_TIMEZONE: ${APP_DISPLAY_TIMEZONE:-Asia/Jakarta}
       APP_LOCALE:
       APP_FALLBACK_LOCALE:
       APP_PREVIOUS_KEYS: ${APP_PREVIOUS_KEYS:-}

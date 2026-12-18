@@ -1,17 +1,17 @@
 import { createContext, useContext } from 'react';
+import { authCapabilities } from '@/lib/api/auth-capabilities';
+import { parseDisplayTimeZone } from '@/lib/time-zone';
 
 export const DisplayTimeZone = createContext<string | undefined>(undefined);
 
+export function applicationDisplayTimeZone() {
+  return authCapabilities().display_timezone;
+}
+
 export function resolveDisplayTimeZone(preference?: string | null) {
-  if (!preference) return undefined;
-  try {
-    return new Intl.DateTimeFormat('en', { timeZone: preference }).resolvedOptions().timeZone;
-  } catch (error) {
-    if (!(error instanceof RangeError)) throw error;
-    return undefined;
-  }
+  return parseDisplayTimeZone(preference) ?? applicationDisplayTimeZone();
 }
 
 export function useDisplayTimeZone() {
-  return useContext(DisplayTimeZone);
+  return useContext(DisplayTimeZone) ?? applicationDisplayTimeZone();
 }

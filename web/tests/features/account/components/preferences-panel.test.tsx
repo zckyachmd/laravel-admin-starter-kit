@@ -18,7 +18,7 @@ test('shows localized and labeled controls with the saved language and theme ind
   expect(markup).toContain('Simpan preferensi');
   expect(markup).toContain('Kurangi animasi');
   expect(markup).toContain('role="switch"');
-  expect(markup).toContain('Ikuti perangkat');
+  expect(markup).toContain('Default aplikasi');
 });
 
 test('offers a retry and announces a load failure before showing any save controls', () => {

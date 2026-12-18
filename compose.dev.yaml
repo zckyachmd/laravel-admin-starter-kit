@@ -23,6 +23,7 @@ services:
     environment: &api-dev-environment
       COMPOSER_HOME: /tmp/starter-composer
       APP_ENV: local
+      APP_DISPLAY_TIMEZONE: ${APP_DISPLAY_TIMEZONE:-Asia/Jakarta}
       APP_DEV_TLS_PROXY: web
       DB_CONNECTION: pgsql
       SESSION_CONNECTION: pgsql

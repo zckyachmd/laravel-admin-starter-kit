@@ -4,7 +4,7 @@ import { api } from '@/lib/api/client';
 vi.mock('@/lib/api/client', () => ({ api: { GET: vi.fn() } }));
 
 const mockGet = vi.mocked(api.GET);
-const closed = { app_name: 'Portal', portal_prefix: '', password_recovery: 'off', passkey_sign_in: false };
+const closed = { app_name: 'Portal', display_timezone: 'Asia/Jakarta', portal_prefix: '', password_recovery: 'off', passkey_sign_in: false };
 
 beforeEach(() => {
   mockGet.mockReset();
@@ -13,7 +13,7 @@ beforeEach(() => {
 
 it('uses uncached public presentation capabilities without mutating the session', async () => {
   const { authCapabilities, loadAuthCapabilities } = await import('@/lib/api/auth-capabilities');
-  const enabled = { app_name: 'Nusantara & Tim', portal_prefix: 'workspace', password_recovery: 'email', passkey_sign_in: true };
+  const enabled = { app_name: 'Nusantara & Tim', display_timezone: 'Asia/Makassar', portal_prefix: 'workspace', password_recovery: 'email', passkey_sign_in: true };
   mockGet.mockResolvedValue({ response: new Response(), data: { data: enabled } });
 
   expect(authCapabilities()).toEqual(closed);
@@ -81,4 +81,23 @@ it.each([true, false, 'true'])('only offers registration for an explicit boolean
   mockGet.mockResolvedValue({ response: new Response(), data: { data: { ...closed, registration } } });
   await loadAuthCapabilities();
   expect(authCapabilities().registration).toBe(registration === true ? true : undefined);
+});
+
+it.each([undefined, 'Not/AZone', '+07:00'])('falls back to the Jakarta default for an unavailable app zone: %s', async (display_timezone) => {
+  const { loadAuthCapabilities } = await import('@/lib/api/auth-capabilities');
+  const { resolveDisplayTimeZone } = await import('@/lib/display-time-zone');
+  mockGet.mockResolvedValue({ response: new Response(), data: { data: { ...closed, display_timezone } } });
+  await loadAuthCapabilities();
+  expect(resolveDisplayTimeZone(null)).toBe('Asia/Jakarta');
+  expect(resolveDisplayTimeZone('America/New_York')).toBe('America/New_York');
+  expect(resolveDisplayTimeZone('Not/AZone')).toBe('Asia/Jakarta');
+});
+
+it('uses a configured application zone until the account explicitly overrides it', async () => {
+  const { loadAuthCapabilities } = await import('@/lib/api/auth-capabilities');
+  const { resolveDisplayTimeZone } = await import('@/lib/display-time-zone');
+  mockGet.mockResolvedValue({ response: new Response(), data: { data: { ...closed, display_timezone: 'America/Los_Angeles' } } });
+  await loadAuthCapabilities();
+  expect(resolveDisplayTimeZone(null)).toBe('America/Los_Angeles');
+  expect(resolveDisplayTimeZone('UTC')).toBe('UTC');
 });

@@ -1,4 +1,5 @@
 import { rememberPublicAppName } from '@/lib/public-brand';
+import { defaultDisplayTimeZone, parseDisplayTimeZone } from '@/lib/time-zone';
 import { api } from './client';
 import { ApiHttpError } from './errors';
 import type { operations } from './generated/v1';
@@ -8,6 +9,7 @@ type AuthCapabilities = operations['readAuthCapabilities']['responses'][200]['co
 let current: AuthCapabilities = {
   portal_prefix: '',
   app_name: 'Portal',
+  display_timezone: defaultDisplayTimeZone,
   password_recovery: 'off',
   passkey_sign_in: false,
 };
@@ -43,7 +45,8 @@ export async function loadAuthCapabilities() {
   const app_version = typeof release === 'string' && release.length <= 48
     && /^(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)(?:-[A-Za-z0-9]+(?:[.-][A-Za-z0-9]+)*)?$/.test(release)
     && release === release.trim() ? release : undefined;
+  const display_timezone = parseDisplayTimeZone(value.display_timezone) ?? defaultDisplayTimeZone;
   const { portal_prefix, password_recovery, passkey_sign_in, remember_session } = value;
   const directory_presence = realtime !== undefined && 'directory_presence' in value && value.directory_presence === true;
-  current = { ...(directory_presence ? { directory_presence: true } : {}), portal_prefix, app_name, password_recovery, passkey_sign_in, remember_session, realtime, app_version, ...(value.registration === true ? { registration: true } : {}) };
+  current = { ...(directory_presence ? { directory_presence: true } : {}), portal_prefix, app_name, password_recovery, passkey_sign_in, remember_session, realtime, app_version, display_timezone, ...(value.registration === true ? { registration: true } : {}) };
 }

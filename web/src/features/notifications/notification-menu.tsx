@@ -142,7 +142,7 @@ export function NotificationMenu({ accountId, locale, reviewHref, exportHref, re
               </>;
               return <li key={item.id} className="portal-notification-row" data-unread={item.read_at ? undefined : true}>
                 {exportNotice && (exportNotice.downloadable || !exportHref) ? <button type="button" className="portal-notification-link portal-notification-export" onClick={() => {
-                  if (exportNotification(item, locale)?.downloadable) void downloadFromNotification(item.id, locale);
+                  if (exportNotification(item, locale, timeZone)?.downloadable) void downloadFromNotification(item.id, locale);
                   else if (exportHref) void go(exportHref);
                   choose();
                 }}>{content}</button> : (

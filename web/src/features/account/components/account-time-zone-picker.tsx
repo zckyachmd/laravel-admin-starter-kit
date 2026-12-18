@@ -2,7 +2,8 @@ import { Search } from 'lucide-react';
 import { useId, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTrigger } from '@/components/ui/dialog';
-import { resolveDisplayTimeZone } from '@/lib/display-time-zone';
+import { applicationDisplayTimeZone } from '@/lib/display-time-zone';
+import { parseDisplayTimeZone } from '@/lib/time-zone';
 import type { Locale } from '@/locales';
 import { accountLayoutCopy } from '@/locales/account';
 
@@ -18,13 +19,15 @@ export function AccountTimeZonePicker({ locale, value, onChange, disabled }: {
   locale: Locale; value: string; onChange: (timeZone: string) => void; disabled: boolean;
 }) {
   const t = accountLayoutCopy[locale];
+  const applicationZone = applicationDisplayTimeZone();
+  const displayedZone = value || `${t.defaultZone} (${applicationZone})`;
   const description = useId();
   const group = useId();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState(value);
   const search = query.trim().toLowerCase();
-  const typed = /^[a-zA-Z]/.test(search) ? resolveDisplayTimeZone(search) : undefined;
+  const typed = /^[a-zA-Z]/.test(search) ? parseDisplayTimeZone(search) : undefined;
   const matching = zones.filter((zone) => `${zone} ${city(zone)}`.toLowerCase().includes(search));
   const options = search
     ? [...new Set([...matching, ...(typed ? [typed] : [])])].slice(0, 30)
@@ -34,8 +37,8 @@ export function AccountTimeZonePicker({ locale, value, onChange, disabled }: {
     if (next) { setQuery(''); setSelected(value); }
     setOpen(next);
   }}>
-    <DialogTrigger asChild><Button variant="secondary" disabled={disabled} aria-label={`${t.timezone}: ${value || t.deviceZone}`}>
-      {value || t.deviceZone}</Button></DialogTrigger>
+    <DialogTrigger asChild><Button variant="secondary" disabled={disabled} aria-label={`${t.timezone}: ${displayedZone}`}>
+      {displayedZone}</Button></DialogTrigger>
     <DialogContent className="account-zone-dialog" aria-describedby={description}>
       <DialogHeader title={t.chooseZone} closeLabel={t.close} />
       <div className="account-dialog-body account-zone-body">
@@ -48,8 +51,8 @@ export function AccountTimeZonePicker({ locale, value, onChange, disabled }: {
         <fieldset className="account-zone-options" aria-label={t.chooseZone}>
           {options.map((timeZone) => <label key={timeZone} className="account-row">
             <input type="radio" name={group} checked={selected === timeZone} onChange={() => setSelected(timeZone)} />
-            <span className="account-row-copy"><strong>{timeZone ? city(timeZone) : t.deviceZone}</strong>
-              <small>{timeZone || t.deviceZoneHint}</small></span>
+            <span className="account-row-copy"><strong>{timeZone ? city(timeZone) : t.defaultZone}</strong>
+              <small>{timeZone || applicationZone}</small></span>
           </label>)}
           {!options.length && <p className="ui-muted pt-2 text-sm" role="status">{t.noZones}</p>}
         </fieldset>

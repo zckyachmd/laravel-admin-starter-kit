@@ -13,7 +13,10 @@ test('an explicit zone affects dashboard and event dates without modifying their
   expect(new Date(stamp).toISOString()).toBe('2026-12-16T02:00:00.000Z');
 });
 
-test('follow-device and stale unknown zone both use the device default', () => {
-  expect(resolveDisplayTimeZone(null)).toBeUndefined();
-  expect(resolveDisplayTimeZone('Unknown/Zone')).toBeUndefined();
+test('unset and stale unknown preferences use the application default', () => {
+  expect(resolveDisplayTimeZone(null)).toBe('Asia/Jakarta');
+  expect(resolveDisplayTimeZone('Unknown/Zone')).toBe('Asia/Jakarta');
+  const instant = new Date('2026-12-16T18:30:00Z');
+  expect(dashboardClock('en')(instant, 'Nadia').dateKey).toBe('2026-12-17');
+  expect(dashboardClock('en', 'UTC')(instant, 'Nadia').dateKey).toBe('2026-12-16');
 });
