@@ -29,5 +29,5 @@ test('renders the localized directory from URL filters inside the workspace', as
   expect(markup).toContain('role="search" aria-label="Pengguna"');
   expect(markup).toMatch(/<input[^>]*name="q"[^>]*value="Example"/);
   expect(markup).toContain('>Filter');
-  expect(markup).toContain('role="status">Memuat pengguna…</p>');
+  expect(markup).toMatch(/role="status"[^>]*>Memuat pengguna…<\/p>/);
 });

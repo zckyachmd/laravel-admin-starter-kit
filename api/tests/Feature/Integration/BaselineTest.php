@@ -86,7 +86,7 @@ class BaselineTest extends TestCase
 
     public function test_public_auth_capabilities_do_not_create_a_session_or_grant_access(): void
     {
-        config(['portal.prefix' => '', 'app.version' => null]);
+        config(['portal.prefix' => '', 'app.version' => null, 'app.display_timezone' => null]);
         $this->getJson('/api/v1/auth/capabilities')->assertOk()->assertJsonPath('data.portal_prefix', '');
 
         config(['portal.prefix' => 'workspace']);
@@ -97,6 +97,7 @@ class BaselineTest extends TestCase
             ->assertHeaderMissing('Set-Cookie')
             ->assertExactJson(['data' => [
                 'portal_prefix' => 'workspace',
+                'display_timezone' => 'Asia/Jakarta',
                 'app_name' => config('app.public_name'),
                 'password_recovery' => 'off',
                 'passkey_sign_in' => false,
