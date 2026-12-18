@@ -15,3 +15,18 @@ export const teamSwitcherCopy = {
 
 export const teamDirectoryCopy = { title: 'Anggota tim', readOnly: 'Akses hanya baca', search: 'Cari anggota', apply: 'Cari', waiting: 'Memuat anggota…', unavailable: 'Direktori tim tidak tersedia.',
   empty: 'Tidak ada anggota yang cocok.', previous: 'Sebelumnya', next: 'Selanjutnya', name: 'Nama', email: 'Email', export: 'Unduh direktori tim' } as const;
+
+export const teamIndexCopy = {
+  title: 'Tim', description: 'Cari tim, lihat pemiliknya, dan kelola akses.',
+  create: 'Buat tim', createDescription: 'Isi nama tim dan deskripsi jika diperlukan.',
+  name: 'Tim', nameField: 'Nama tim', descriptionField: 'Deskripsi (opsional)',
+  total: 'Total tim', active: 'Aktif', archived: 'Diarsipkan', owner: 'Pemilik', members: 'Anggota', status: 'Status',
+  allStatuses: 'Semua status', search: 'Cari tim atau pemilik', clearSearch: 'Hapus pencarian', clearFilters: 'Hapus filter',
+  noOwner: 'Tanpa pemilik', actions: (team: string) => `Aksi untuk ${team}`, activity: 'Lihat aktivitas', audit: 'Lihat jejak audit',
+  sort: (label: string, descending: boolean) => `Urutkan menurut ${label}, ${descending ? 'menurun' : 'menaik'}`,
+  empty: 'Belum ada tim.', noMatches: 'Tidak ada tim yang sesuai dengan pencarian atau filter.', unavailable: 'Daftar tim tidak dapat dimuat.',
+  denied: 'Anda tidak punya akses ke direktori tim ini.', retry: 'Coba lagi', loading: 'Memuat tim…',
+  previous: 'Halaman sebelumnya', next: 'Halaman berikutnya', page: (page: string, last: string) => `Halaman ${page} dari ${last}`,
+  close: 'Tutup', cancel: 'Batal', created: 'Tim dibuat.', createFailed: 'Tim tidak dapat dibuat.',
+  invalid: 'Periksa nama dan deskripsi tim, lalu coba lagi.', openFailed: 'Ruang kerja tidak dapat dibuka.',
+};

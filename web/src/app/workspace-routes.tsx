@@ -30,6 +30,7 @@ const AccessCatalog = lazy(() => import('@/features/users/components/access-cata
 const InstanceRoleAssignments = lazy(() => import('@/features/users/components/instance-role-assignments').then((module) => ({ default: module.InstanceRoleAssignments })));
 const RoleManagement = lazy(() => import('@/features/users/components/role-management').then((module) => ({ default: module.RoleManagement })));
 const AccessRequestMonitor = lazy(() => import('@/features/access-requests/components/access-request-monitor').then((module) => ({ default: module.AccessRequestMonitor })));
+const TeamIndex = lazy(() => import('@/features/teams/pages/team-index').then((module) => ({ default: module.TeamIndex })));
 const TeamDirectory = lazy(() => import('@/features/teams/pages/team-directory').then((module) => ({ default: module.TeamDirectory })));
 const UsersQueryScope = lazy(() => import('@/features/users/users-query-scope').then((module) => ({ default: module.UsersQueryScope })));
 // Keep the drawer shell with the directory bundle; its data remains lazy and permission-bound.
@@ -59,8 +60,8 @@ function AccountRoute() {
 }
 
 const accessTitles = {
-  en: { roles: 'Roles', teams: 'Teams', accessRequests: 'Access requests', selectTeam: 'Use the workspace switcher to choose a team.' },
-  id: { roles: 'Peran', teams: 'Tim', accessRequests: 'Permintaan akses', selectTeam: 'Gunakan pengalih ruang kerja untuk memilih tim.' },
+  en: { roles: 'Roles', teams: 'Teams', accessRequests: 'Access requests', },
+  id: { roles: 'Peran', teams: 'Tim', accessRequests: 'Permintaan akses', },
 } satisfies Record<Locale, Record<string, string>>;
 
 export function UsersQueryRoute() {
@@ -92,15 +93,13 @@ export function UserDetailRoute({ id }: { id: string }) {
 function UsersRoute() { return null; }
 
 function TeamsRoute() {
-  const { identity, locale, expireSession } = useWorkspaceOutlet();
+  const { identity, locale, expireSession, controlsDisabled, updateIdentity } = useWorkspaceOutlet();
   const teamId = identity.active_team_id;
   const readOnly = identity.active_team_read_only === true;
-  return teamId
-    ? <TeamDirectory key={`${identity.id}:${teamId}:${readOnly}`} accountId={identity.id} teamId={teamId} readOnly={readOnly}
-        teamName={identity.active_team_name} locale={locale} expireSession={expireSession} />
-    : <><h1 className="ui-title">{accessTitles[locale].teams}</h1><section className="ui-panel mt-4 grid w-fit gap-3">
-      <p>{accessTitles[locale].selectTeam}</p>
-    </section></>;
+  if (teamId) return <TeamDirectory key={`${identity.id}:${teamId}:${readOnly}`} accountId={identity.id} teamId={teamId} readOnly={readOnly}
+    teamName={identity.active_team_name} locale={locale} expireSession={expireSession} />;
+  return identity.can_use_instance === true && Array.isArray(identity.teams)
+    ? <TeamIndex key={identity.id} {...{ identity, locale, expireSession, controlsDisabled, updateIdentity }} /> : null;
 }
 
 function RolesRoute() {

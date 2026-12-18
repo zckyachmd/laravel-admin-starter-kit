@@ -15,3 +15,18 @@ export const teamSwitcherCopy = {
 
 export const teamDirectoryCopy = { title: 'Team members', readOnly: 'Read-only access', search: 'Search members', apply: 'Search', waiting: 'Loading members…', unavailable: 'This team directory is unavailable.',
   empty: 'No matching members.', previous: 'Previous', next: 'Next', name: 'Name', email: 'Email', export: 'Download team directory' } as const;
+
+export const teamIndexCopy = {
+  title: 'Teams', description: 'Find a team, see who owns it, and manage access.',
+  create: 'Create team', createDescription: 'Give the team a name and an optional description.',
+  name: 'Team', nameField: 'Team name', descriptionField: 'Description (optional)',
+  total: 'Total teams', active: 'Active', archived: 'Archived', owner: 'Owner', members: 'Members', status: 'Status',
+  allStatuses: 'All statuses', search: 'Search team or owner', clearSearch: 'Clear search', clearFilters: 'Clear filters',
+  noOwner: 'No owner', actions: (team: string) => `Actions for ${team}`, activity: 'View activity', audit: 'View audit trail',
+  sort: (label: string, descending: boolean) => `Sort by ${label}, ${descending ? 'descending' : 'ascending'}`,
+  empty: 'No teams yet.', noMatches: 'No teams match your search or filters.', unavailable: 'Teams could not be loaded.',
+  denied: 'You do not have access to this team directory.', retry: 'Try again', loading: 'Loading teams…',
+  previous: 'Previous page', next: 'Next page', page: (page: string, last: string) => `Page ${page} of ${last}`,
+  close: 'Close', cancel: 'Cancel', created: 'Team created.', createFailed: 'The team could not be created.',
+  invalid: 'Check the team name and description, then try again.', openFailed: 'This workspace could not be opened.',
+};

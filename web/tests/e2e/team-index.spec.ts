@@ -1,0 +1,96 @@
+import { expect, test } from '../cross-app-test';
+import { fixtureId } from '../support/fixture-id';
+
+const prefix = process.env.CROSS_APP_PORTAL_PREFIX ? '/' + process.env.CROSS_APP_PORTAL_PREFIX : '';
+const account = fixtureId(9);
+const active = { id: fixtureId(2), name: 'Customer Support', description: 'Coordinates support requests.', owner: { id: fixtureId(17), name: 'Bima Nugraha' }, status: 'active', member_count: 24 };
+const archived = { id: fixtureId(3), name: 'Recruitment 2025', description: null, owner: null, status: 'archived', member_count: 2 };
+const summary = { active: 1, archived: 1 };
+const navigation = { users: true, activity: true, audit_trail: true };
+
+test('Teams Index uses the header slot, persists Owner/Members sorting, and opens the existing team workspace', async ({ page }, info) => {
+  const requests: URLSearchParams[] = [];
+  let selection: unknown;
+  let created: unknown;
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
+    data: { id: account, name: 'Admin', email: 'admin@example.test', can_use_instance: true, active_team_id: null,
+      navigation, teams: [{ id: active.id, name: active.name }] },
+    meta: { account_preferences: { locale: 'en', theme: 'dark' } },
+  } }));
+  await page.route('**/api/v1/auth/csrf', (route) => route.fulfill({ status: 204, headers: { 'set-cookie': 'XSRF-TOKEN=fixture; Path=/' } }));
+  await page.route(/\/api\/v1\/teams(?:\?.*)?$/, (route) => {
+    if (route.request().method() === 'POST') {
+      created = route.request().postDataJSON();
+      expect(route.request().headers()['x-expected-account']).toBe(account);
+      return route.fulfill({ status: 201, json: { data: { ...active, id: fixtureId(10), name: 'Quality Assurance' } } });
+    }
+    const query = new URL(route.request().url()).searchParams;
+    requests.push(query);
+    const data = query.get('status') === 'archived' ? [archived] : query.get('q') === 'nomatch' ? [] : [active, archived];
+    return route.fulfill({ json: { data, meta: { current_page: 1, last_page: 1, per_page: 25, total: data.length, can_create: true, summary } } });
+  });
+  await page.route('**/api/v1/auth/team', (route) => {
+    selection = route.request().postDataJSON();
+    return route.fulfill({ json: { data: { active_team_id: active.id, active_team_name: active.name, active_team_read_only: false, navigation } } });
+  });
+  await page.route(`**/api/v1/teams/${active.id}/users*`, (route) => route.fulfill({ json: { data: [], meta: { last_page: 1 } } }));
+  await page.goto(prefix + '/teams?lang=en&q=Customer');
+  const create = page.locator('[data-slot="page-heading-actions"]').getByRole('button', { name: 'Create team' });
+  await expect(create).toBeVisible();
+  const table = page.getByRole('table', { name: 'Teams' });
+  const owner = table.locator('th[data-column=owner]');
+  const memberCount = table.locator('th[data-column=members]');
+  await owner.getByRole('button').press('Enter');
+  await expect(owner).toHaveAttribute('aria-sort', 'ascending');
+  await expect.poll(() => requests.at(-1)?.get('sort')).toBe('owner_asc');
+  await expect(page).toHaveURL((url) => url.searchParams.get('sort') === 'owner_asc' && url.searchParams.get('q') === 'Customer');
+  await memberCount.getByRole('button').click();
+  await expect(memberCount).toHaveAttribute('aria-sort', 'descending');
+  await expect.poll(() => requests.at(-1)?.get('sort')).toBe('members_desc');
+  await page.getByRole('button', { name: 'Status', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Archived', exact: true }).click();
+  await expect(table.getByText('Recruitment 2025')).toBeVisible();
+  await expect(table.getByRole('link', { name: /Recruitment/ })).toHaveCount(0);
+  await expect.poll(() => requests.at(-1)?.get('status')).toBe('archived');
+  await create.click();
+  const dialog = page.getByRole('dialog', { name: 'Create team' });
+  await dialog.getByLabel('Team name').fill('Quality Assurance');
+  await dialog.getByLabel('Description (optional)').fill('Release checks.');
+  await dialog.getByRole('button', { name: 'Create team' }).click();
+  await expect(dialog).not.toBeVisible();
+  await expect.poll(() => created).toEqual({ name: 'Quality Assurance', description: 'Release checks.' });
+  const row = table.getByRole('row').filter({ hasText: active.name });
+  await expect(row).toBeVisible();
+  await row.getByRole('cell', { name: '24', exact: true }).click({ button: 'right' });
+  const menu = page.getByRole('menu', { name: `Actions for ${active.name}` });
+  await expect(menu.getByRole('menuitem', { name: 'View activity' })).toBeVisible();
+  await expect(menu.getByRole('menuitem', { name: 'Open team' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(row.getByRole('button', { name: `Actions for ${active.name}` })).toBeFocused();
+  await page.screenshot({ path: info.outputPath('teams-index-desktop.png'), animations: 'disabled' });
+  await row.getByRole('cell', { name: '24', exact: true }).click();
+  await expect.poll(() => selection).toEqual({ team_id: active.id });
+  await expect(page.getByRole('heading', { name: /Team members.*Customer Support/ })).toBeVisible();
+});
+
+test('Teams Index mobile fits without collapse, and never renders Create without server capability', async ({ page }, info) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route('**/api/v1/auth/session', (route) => route.fulfill({ json: {
+    data: { id: account, name: 'Observer', email: 'observer@example.test', can_use_instance: true, active_team_id: null,
+      teams: [{ id: active.id, name: active.name, read_only: true }], navigation },
+    meta: { account_preferences: { locale: 'en', theme: 'light' } },
+  } }));
+  await page.route(/\/api\/v1\/teams(?:\?.*)?$/, (route) => route.fulfill({ json: {
+    data: [active, archived], meta: { current_page: 1, last_page: 1, per_page: 25, total: 2, can_create: false, summary },
+  } }));
+  await page.goto(prefix + '/teams?lang=en');
+  await expect(page.getByRole('link', { name: /Customer Support/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Create team' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: `Actions for ${active.name}` })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Owner', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Sort by Owner, ascending' }).click();
+  await expect(page).toHaveURL((url) => url.searchParams.get('sort') === 'owner_asc');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  await page.screenshot({ path: info.outputPath('teams-index-mobile.png'), animations: 'disabled' });
+});

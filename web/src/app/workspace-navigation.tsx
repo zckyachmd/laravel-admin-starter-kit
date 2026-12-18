@@ -10,7 +10,7 @@ import { workspacePaths } from './portal-paths';
 import { workspacePages } from './workspace-routes';
 import { workspaceVisibility } from './workspace-access';
 
-export function workspaceNavigation(locale: Locale, identity: Pick<Identity, 'active_team_read_only' | 'active_team_id' | 'navigation' | 'teams'>) {
+export function workspaceNavigation(locale: Locale, identity: Pick<Identity, 'active_team_read_only' | 'active_team_id' | 'navigation' | 'teams' | 'can_use_instance'>) {
   const access = workspaceVisibility(identity);
   const t = workspaceCopy[locale];
   const tools = workspaceToolsCopy[locale];

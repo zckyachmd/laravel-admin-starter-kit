@@ -2,7 +2,7 @@ import type { ActivityModule } from '@/features/activity/module-visit';
 import type { Identity } from '@/features/auth';
 
 export type WorkspaceModule = ActivityModule | 'activity' | 'auditTrail' | 'roles' | 'teams' | 'accessRequests';
-export type WorkspaceNavigationIdentity = Pick<Identity, 'navigation' | 'active_team_id' | 'active_team_read_only' | 'teams'>;
+export type WorkspaceNavigationIdentity = Pick<Identity, 'navigation' | 'active_team_id' | 'active_team_read_only' | 'teams' | 'can_use_instance'>;
 
 // Layout visibility, not API authorization. Use the same decision at the outlet
 // and in navigation so hidden modules cannot also appear as usable deep links.
@@ -17,7 +17,7 @@ export function workspaceVisibility(identity: WorkspaceNavigationIdentity): Reco
     help: true,
     users: !teamActive && !observer && navigation?.users === true,
     roles: !observer && navigation?.roles === true,
-    teams: teamActive ? navigation?.users === true : Boolean(identity.teams?.length),
+    teams: teamActive ? navigation?.users === true : Boolean(identity.teams?.length) || (Array.isArray(identity.teams) && identity.can_use_instance === true),
     accessRequests: !observer && navigation?.access_requests === true,
     activity: !observer && navigation?.activity === true,
     auditTrail: !observer && navigation?.audit_trail === true,
