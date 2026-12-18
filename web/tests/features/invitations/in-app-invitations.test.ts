@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { parseInvitation, validInvitationId } from '@/features/invitations/api/in-app-invitations';
+import { parseInvitation } from '@/features/invitations/api/in-app-invitations';
 import { fixtureId } from '../../support/fixture-id';
 
 test('only projects the validated private invitation read model', () => {
@@ -8,5 +8,5 @@ test('only projects the validated private invitation read model', () => {
   expect(parseInvitation({ ...item, status: 'revoked' }).status).toBe('revoked');
   expect(() => parseInvitation({ ...item, status: 'unknown' })).toThrow();
   expect(() => parseInvitation({ ...item, expires_at: 'not-a-date' })).toThrow();
-  expect(validInvitationId('1')).toBe(false);
+  expect(() => parseInvitation({ ...item, id: '1' })).toThrow();
 });

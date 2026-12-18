@@ -1,18 +1,15 @@
 import { csrfHeaders } from '@/lib/api/csrf';
 import { ApiHttpError, InvalidApiResponse } from '@/lib/api/errors';
 import { api } from '@/lib/api/client';
+import { isPublicEntityId } from '@/lib/public-entity-id';
 import type { DecisionContext, InvitationDecision } from '../components/invitation-decision';
 
 const statusValues = ['pending', 'accepted', 'declined', 'expired', 'revoked', 'unavailable'] as const;
 type Status = typeof statusValues[number];
 export type InAppInvitation = DecisionContext & { id: string; status: Status };
 
-export function validInvitationId(value: unknown): value is string {
-  return typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(value);
-}
-
 export function parseInvitation(value: unknown): InAppInvitation {
-  if (!value || typeof value !== 'object' || !('id' in value) || !validInvitationId(value.id)
+  if (!value || typeof value !== 'object' || !('id' in value) || !isPublicEntityId(value.id)
     || !('team_name' in value) || typeof value.team_name !== 'string' || !value.team_name.trim()
     || !('expires_at' in value) || typeof value.expires_at !== 'string' || !Number.isFinite(Date.parse(value.expires_at))
     || !('status' in value) || typeof value.status !== 'string') throw new InvalidApiResponse();
@@ -36,7 +33,7 @@ export async function readPendingInvitations(accountId: string, signal: AbortSig
 }
 
 export async function readInAppInvitation(id: string, accountId: string, signal: AbortSignal) {
-  if (!validInvitationId(id)) throw new InvalidApiResponse();
+  if (!isPublicEntityId(id)) throw new InvalidApiResponse();
   const { response, data } = await api.GET('/api/v1/auth/team-invitations/in-app/{invitation}', {
     signal, headers: { 'X-Expected-Account': accountId }, cache: 'no-store', params: { path: { invitation: id } },
   });
@@ -47,7 +44,7 @@ export async function readInAppInvitation(id: string, accountId: string, signal:
 }
 
 export async function decideInAppInvitation(id: string, accountId: string, decision: InvitationDecision, signal: AbortSignal) {
-  if (!validInvitationId(id)) throw new InvalidApiResponse();
+  if (!isPublicEntityId(id)) throw new InvalidApiResponse();
   const { response } = await api.POST('/api/v1/auth/team-invitations/in-app/{invitation}/{decision}', {
     signal, cache: 'no-store', params: { path: { invitation: id, decision }, header: {
       ...await csrfHeaders(signal), 'X-Expected-Account': accountId,

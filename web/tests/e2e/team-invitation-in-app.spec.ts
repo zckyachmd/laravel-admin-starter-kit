@@ -63,3 +63,30 @@ for (const width of [1440, 320]) {
     expect(decisions).toBe(1);
   });
 }
+
+test('an authenticated account without workspace access can review a bound pending invitation', async ({ page }) => {
+  const accountId = fixtureId(5);
+  let decisions = 0;
+  await page.route('**/api/v1/auth/session', (route) => route.fulfill({ status: 403, json: { message: 'Forbidden', account_id: accountId } }));
+  await page.route('**/api/v1/auth/team-invitations/in-app', (route) => {
+    expect(route.request().headers()['x-expected-account']).toBe(accountId);
+    return route.fulfill({ json: { data: [invite] } });
+  });
+  await page.route(`**/api/v1/auth/team-invitations/in-app/${invite.id}`, (route) => route.fulfill({ json: { data: invite } }));
+  await page.route(`**/api/v1/auth/team-invitations/in-app/${invite.id}/decline`, (route) => {
+    decisions++;
+    return route.fulfill({ status: 204 });
+  });
+  await page.goto('/login?lang=en');
+  await expect(page.getByRole('heading', { name: 'Pending team invitations' })).toBeVisible();
+  await page.getByRole('button', { name: invite.team_name, exact: true }).click();
+  const modal = page.getByRole('dialog', { name: 'Team invitation', exact: true });
+  await expect(modal.getByText(invite.team_name)).toBeVisible();
+  expect(decisions).toBe(0);
+  await modal.getByRole('button', { name: 'Decline invitation', exact: true }).click();
+  await modal.getByRole('button', { name: 'Confirm decline', exact: true }).click();
+  await expect(modal.getByRole('status')).toContainText('Invitation declined');
+  await modal.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Pending team invitations' })).toHaveCount(0);
+  expect(decisions).toBe(1);
+});

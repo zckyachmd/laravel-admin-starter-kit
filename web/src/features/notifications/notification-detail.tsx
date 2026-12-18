@@ -3,7 +3,7 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader } f
 import { useDisplayTimeZone } from '@/lib/display-time-zone';
 import type { Locale } from '@/locales';
 import { notificationsCopy } from '@/locales/notifications';
-import { validInvitationId } from '@/features/invitations/api/in-app-invitations';
+import { isPublicEntityId } from '@/lib/public-entity-id';
 import { teamInvitationCopy } from '@/locales/team-invitations';
 import type { NotificationPage } from './notifications-api';
 import { factorRecoveryNotification } from './factor-recovery-notification';
@@ -11,7 +11,7 @@ import { factorRecoveryNotification } from './factor-recovery-notification';
 export type InboxNotification = NotificationPage['data'][number];
 
 export function invitedTeamNotice(item: InboxNotification | undefined) {
-  return item?.type === 'team_invitation_received' && validInvitationId(item?.id);
+  return item?.type === 'team_invitation_received' && isPublicEntityId(item?.id);
 }
 
 export function informationalNotificationTitle(item: InboxNotification, locale: Locale) {
