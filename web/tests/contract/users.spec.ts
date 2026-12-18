@@ -1,6 +1,8 @@
 import { expect, test, type APIRequestContext, type APIResponse } from '../cross-app-test';
 import type { operations } from '../../src/lib/api/generated/v1';
 
+const uuidV7 = /^[a-f0-9]{8}-[a-f0-9]{4}-7[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
+
 type UsersList = operations['listPortalUsers']['responses'][200]['content']['application/json'];
 type UsersValidation = operations['listPortalUsers']['responses'][422]['content']['application/json'];
 type ExportResponse = operations['createUserDirectoryExport']['responses'][202]['content']['application/json'];
@@ -40,7 +42,7 @@ test('authenticated Users directory serves the numbered data and meta envelope',
   const body: UsersList = await first.json();
   expect(Object.keys(body).sort()).toEqual(['data', 'meta']);
   expect(body.data).toEqual([expect.objectContaining({
-    id: expect.any(Number), name: 'Browser Fixture Admin', email: adminEmail,
+    id: expect.stringMatching(uuidV7), name: 'Browser Fixture Admin', email: adminEmail,
     is_admin: true, is_disabled: false,
   })]);
   expect(body.meta).toMatchObject({
@@ -84,7 +86,7 @@ test.describe('authorized export acceptance against the disposable queue', () =>
     const session = await request.get('/api/v1/auth/session', { headers: jsonHeaders });
     expectJsonResponse(session, 200);
     const { data: { id } } = await session.json();
-    expect(id).toEqual(expect.any(Number));
+    expect(id).toMatch(uuidV7);
     const data = { format: 'csv', q: 'Browser Fixture', columns: ['name', 'account_status'] } satisfies ExportRequest;
     const response = await request.post('/api/v1/users/exports', {
       data,

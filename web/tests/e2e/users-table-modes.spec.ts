@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '../cross-app-test';
+import { fixtureId } from '../support/fixture-id';
 
 async function openDirectory(page: Page) {
   const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
