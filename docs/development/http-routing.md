@@ -182,6 +182,8 @@ errors remain `private, no-store`, including failures on unmatched routes.
 
 ### Public user and team identifiers
 
+See the [public identifier standard and cutover plan](public-identifiers.md).
+
 Users and teams keep integer primary keys and foreign keys internally. The
 web client and API use the immutable UUIDv7 stored in `public_id`. For example,
 `User.id` in JSON, `/users/{user}`, the team filter, and
