@@ -36,10 +36,12 @@ test('the compact snapshot uses distinct visible IDs, capped at 50', () => {
   vi.stubGlobal('window', globalThis);
   vi.stubGlobal('IntersectionObserver', undefined);
   const store = createDirectoryPresenceStore();
+  expect(store.observe("2", { closest: () => null } as unknown as Element)).toBeUndefined();
+  expect(store.observe(fixtureId(42).toUpperCase(), { closest: () => null } as unknown as Element)).toBeUndefined();
   const stop = store.observe(fixtureId(1), { closest: () => null } as unknown as Element);
   store.observe(fixtureId(1), { closest: () => null } as unknown as Element);
   for (let id = 2; id <= 60; id++) store.observe(fixtureId(id), { closest: () => null } as unknown as Element);
   expect(store.visible()).toEqual(Array.from({ length: 50 }, (_, index) => fixtureId(index + 1)));
-  stop();
+  stop?.();
   expect(store.visible()).toContain(fixtureId(1));
 });

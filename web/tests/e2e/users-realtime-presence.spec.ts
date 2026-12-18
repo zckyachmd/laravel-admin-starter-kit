@@ -87,7 +87,7 @@ async function mockWorkspace(page: Page, options: { enabled?: boolean; socket?: 
     expect(ids).toEqual([...new Set(ids)]);
     expect(ids.length).toBeGreaterThan(0);
     expect(ids.length).toBeLessThanOrEqual(50);
-    expect(ids).toEqual(expect.arrayContaining([fixtureId(900)]));
+    expect(ids.every((id) => rows.some((_, index) => id === fixtureId(900 + index)))).toBe(true);
     return route.fulfill({ json: { data: rows.flatMap((presence, index) => {
       const id = fixtureId(900 + index);
       return ids.includes(id) ? [{ id, presence: presence ?? null, last_seen_at: options.seen?.[index] ?? null }] : [];
