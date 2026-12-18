@@ -29,6 +29,14 @@ for (const width of [320, 390, 768, 1440]) {
       const resultBox = (await result.boundingBox())!;
       const clearBox = (await clear.boundingBox())!;
       const teamBox = (await teamChip.boundingBox())!;
+      const clearTextOffset = await clear.evaluate((button) => {
+        const range = document.createRange();
+        range.selectNodeContents(button);
+        const text = range.getBoundingClientRect();
+        const bounds = button.getBoundingClientRect();
+        return Math.abs(text.top + text.height / 2 - (bounds.top + bounds.height / 2));
+      });
+      expect(clearTextOffset).toBeLessThanOrEqual(2);
       expect(clearBox.height).toBeGreaterThanOrEqual(44);
       expect(resultBox.y + resultBox.height / 2).toBeCloseTo(clearBox.y + clearBox.height / 2, 0);
       expect(teamBox.y).toBeGreaterThan(clearBox.y + clearBox.height);

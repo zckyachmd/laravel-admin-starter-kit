@@ -161,7 +161,7 @@
     grid-template-columns: minmax(0, 1fr) auto;
     gap: .3rem .65rem;
   }
-  .users-toolbar-summary .users-clear-filters-compact { display: inline-flex; min-block-size: 44px; }
+  .users-toolbar-summary .users-clear-filters-compact { display: inline-flex; align-items: center; justify-content: center; min-block-size: 44px; }
   .users-toolbar-summary .users-clear-filters-wide { display: none; }
   .users-toolbar-summary .users-filter-chips { grid-column: 1 / -1; }
 }
