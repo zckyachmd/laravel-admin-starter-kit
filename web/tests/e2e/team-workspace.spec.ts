@@ -59,7 +59,7 @@ test('switching teams keeps the session and fetches only the explicit new team d
   await expect(access.getByText('users.read', { exact: true })).toBeVisible();
   await access.getByRole('button', { name: 'Close', exact: true }).click();
   await page.getByRole('button', { name: 'Switch team: Design' }).click();
-  await page.getByRole('dialog', { name: 'Workspace' }).getByRole('button', { name: 'Support', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Choose team' }).getByRole('button').filter({ hasText: /^Support$/ }).click();
   await expect(page.getByText('Support Fixture', { exact: true })).toBeVisible();
   await expect(page.getByText('Design Fixture', { exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Manage access · Support Fixture', exact: true }).click();
@@ -167,7 +167,7 @@ test('application admin can view a team directory without seeing team actions, t
       ...(scope ? { active_team_name: team.name, active_team_read_only: true } : {}),
     } } });
   });
-  await page.route(/\/api\/v1\/teams\/25\/users\?/, (route) => route.fulfill({ json: {
+  await page.route('**/api/v1/teams/' + fixtureId(25) + '/users?**', (route) => route.fulfill({ json: {
     data: [{ id: fixtureId(40), name: 'Delivery Fixture', email: 'delivery@example.test' }],
     meta: { current_page: 1, last_page: 1, per_page: 25, total: 1 },
   } }));
@@ -180,7 +180,7 @@ test('application admin can view a team directory without seeing team actions, t
   await expect(page).toHaveURL(/\/dashboard(?:\?.*)?$/);
 
   await page.getByRole('button', { name: 'Switch team: Application' }).click();
-  await page.getByRole('dialog', { name: 'Workspace' }).getByRole('button', { name: 'Delivery Read only' }).click();
+  await page.getByRole('dialog', { name: 'Choose team' }).getByRole('button', { name: 'Delivery Read only' }).click();
   const nav = page.getByRole('navigation', { name: 'Primary navigation' });
   await nav.getByRole('link', { name: 'Teams', exact: true }).click();
   await expect(page.getByText('Delivery Fixture', { exact: true })).toBeVisible();
@@ -197,7 +197,7 @@ test('application admin can view a team directory without seeing team actions, t
 
 
   await page.getByRole('button', { name: 'Switch team: Delivery' }).click();
-  await page.getByRole('dialog', { name: 'Workspace' }).getByRole('button', { name: /Application-wide access/ }).click();
+  await page.getByRole('dialog', { name: 'Choose team' }).getByRole('button', { name: /Application-wide access/ }).click();
   await expect(page.getByRole('button', { name: 'Switch team: Application' })).toBeVisible();
   await expect(nav.getByRole('link', { name: 'Diagnostics' })).toBeVisible();
   await expect(page.getByText('Delivery Fixture', { exact: true })).toHaveCount(0);

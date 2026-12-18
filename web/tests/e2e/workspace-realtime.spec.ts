@@ -75,7 +75,7 @@ for (const rapid of [false, true]) {
     const service = page.getByRole('contentinfo').locator('.portal-service-status');
     await expect(service).toHaveAttribute('data-service-status', 'connected');
     await page.getByRole('button', { name: 'Switch team: Design' }).click();
-    await page.getByRole('dialog', { name: 'Workspace' }).getByRole('button', { name: 'Support', exact: true }).click();
+    await page.getByRole('dialog', { name: 'Choose team' }).getByRole('button').filter({ hasText: /^Support$/ }).click();
     await expect(page.getByRole('button', { name: 'Switch team: Support' })).toBeVisible();
     await expect.poll(() => supportAuthorizations).toBe(1);
     await expect(service).toHaveAttribute('data-service-status', rapid ? 'checking' : 'degraded');
@@ -86,7 +86,7 @@ for (const rapid of [false, true]) {
     expect([...joined]).toEqual([session]);
 
     await page.getByRole('button', { name: 'Switch team: Support' }).click();
-    await page.getByRole('dialog', { name: 'Workspace' }).getByRole('button', { name: 'Design', exact: true }).click();
+    await page.getByRole('dialog', { name: 'Choose team' }).getByRole('button').filter({ hasText: /^Design$/ }).click();
     await expect.poll(() => [...joined].sort()).toEqual([design, session].sort());
     releaseSupport();
     await expect(service).toHaveAttribute('data-service-status', 'connected');
