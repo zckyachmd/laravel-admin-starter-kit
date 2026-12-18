@@ -14,7 +14,7 @@ export const teamSwitcherCopy = {
   failed: 'Belum bisa berganti', unchanged: 'Ruang kerja sebelumnya masih aktif.', changed: 'Ruang kerja diganti', retry: 'Coba lagi',
 } as const;
 
-export const teamDirectoryCopy = { sections: 'Bagian tim', membersSection: 'Anggota', description: 'Kelola keanggotaan dan akses tim ini.', roles: 'Peran tim', noRole: 'Tanpa peran tim', joined: 'Bergabung', actions: 'Aksi anggota', retry: 'Coba lagi', end: 'Akhir daftar anggota', noMembers: 'Tim ini belum memiliki anggota.', title: 'Anggota tim', readOnly: 'Akses hanya baca', search: 'Cari anggota', apply: 'Cari', waiting: 'Memuat anggota…', unavailable: 'Direktori tim tidak tersedia.',
+export const teamDirectoryCopy = { teamAdmin: 'Admin tim', sections: 'Bagian tim', membersSection: 'Anggota', description: 'Kelola keanggotaan dan akses tim ini.', roles: 'Peran tim', noRole: 'Tanpa peran tim', joined: 'Bergabung', actions: 'Aksi anggota', retry: 'Coba lagi', end: 'Akhir daftar anggota', noMembers: 'Tim ini belum memiliki anggota.', title: 'Anggota tim', readOnly: 'Akses hanya baca', search: 'Cari anggota', apply: 'Cari', waiting: 'Memuat anggota…', unavailable: 'Direktori tim tidak tersedia.',
   empty: 'Tidak ada anggota yang cocok.', previous: 'Sebelumnya', next: 'Selanjutnya', name: 'Nama', email: 'Email', export: 'Unduh direktori tim' } as const;
 
 export const teamIndexCopy = {

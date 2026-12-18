@@ -33,7 +33,7 @@ test('Members uses exact Users avatar tooltips, scoped picker, and standard 320p
   await page.route(roster, (route) => {
     const search = new URL(route.request().url()).searchParams;
     return route.fulfill({ json: {
-      data: search.get('q') ? [offline] : [offline, { ...owner, email: 'owner@example.test' }],
+      data: search.get('q') ? [offline] : [offline, { ...owner, email: 'owner@example.test', is_owner: true, is_team_admin: true }],
       meta: { current_page: 1, last_page: 1, total: 2, per_page: 25, can_manage_access: false },
     } });
   });
@@ -65,6 +65,10 @@ test('Members uses exact Users avatar tooltips, scoped picker, and standard 320p
   });
   await page.goto(`/teams/${team}?lang=en`);
   await expect(page.getByRole('heading', { name: /Team members.*Demo Roster/ })).toBeVisible();
+  const ownerRow = page.getByRole('row').filter({ hasText: owner.name });
+  await expect(ownerRow.getByText('Owner', { exact: true })).toBeVisible();
+  await expect(ownerRow.getByText('Team admin', { exact: true })).toBeVisible();
+  await expect(page.getByRole('row').filter({ hasText: offline.name }).getByText('Team admin', { exact: true })).toHaveCount(0);
   const avatar = page.getByRole('button', { name: /^Offline\. Last seen/ });
   await expect(avatar).toBeVisible();
   await avatar.focus();

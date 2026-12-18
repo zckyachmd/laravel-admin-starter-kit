@@ -126,11 +126,12 @@ export function TeamDirectory({ accountId, teamId, teamName, locale, expireSessi
     { id: 'name', scope: 'row', label: t.name, render: (member) => <span className="users-identity">
       <TeamMemberAvatar member={member} locale={locale} store={presenceStore} />
       <span className="users-identity-label"><span className="team-roster-name"><strong className="users-table-text" title={member.name}>{member.name}</strong>
-        {ownership?.owner?.id === member.id && <Badge variant="outline">{index.owner}</Badge>}</span>
+        {!readOnly && member.is_owner === true && <Badge variant="outline">{index.owner}</Badge>}
+        {!readOnly && member.is_team_admin === true && <Badge variant="outline">{t.teamAdmin}</Badge>}</span>
         <span className="users-identity-meta"><span className="users-table-text" title={member.email}>{member.email}</span></span>
       </span>
     </span> },
-    ...(canManageAccess ? [{ id: 'actions', label: <span className="sr-only">{t.actions}</span>, render: (member: TeamRosterMember) => ownership?.owner?.id !== member.id
+    ...(canManageAccess ? [{ id: 'actions', label: <span className="sr-only">{t.actions}</span>, render: (member: TeamRosterMember) => member.is_owner !== true && ownership?.owner?.id !== member.id
       ? <DropdownMenu>
         <DropdownMenuTrigger asChild><Button variant="ghost" className="users-row-menu" aria-label={index.actions(member.name)}
           onPointerDown={(event) => { actionAnchor.current = event.currentTarget; }}
