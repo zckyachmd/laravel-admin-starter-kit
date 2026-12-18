@@ -55,7 +55,7 @@ for (const width of [320, 390, 1440]) {
     await page.clock.resume();
     await expect(page).not.toHaveURL(/q=/);
     await expect(input).toHaveValue('');
-    await expect(input).toBeFocused();
+    await expect(input).not.toBeFocused();
     expect(reads.some((params) => params.get('q') === 'cancel this draft')).toBe(false);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
   });
@@ -88,4 +88,49 @@ test('Users search waits for IME and combines concurrent filter changes', async 
   }).toEqual(['日本', 'active']);
   await expect.poll(() => reads.filter((params) => params.has('q')).map((params) => [params.get('q'), params.get('status')]))
     .toEqual([['日本', 'active']]);
+  await expect(input).not.toBeFocused();
+  await expect(page.getByRole('button', { name: 'Clear search' })).not.toBeFocused();
+});
+
+test.describe('Users search touchscreen focus', () => {
+  test.use({ hasTouch: true, isMobile: true });
+
+  for (const width of [320, 390]) {
+    test(`prefilled search stays neutral and clear does not refocus at ${width}px`, async ({ page }, info) => {
+      await page.setViewportSize({ width, height: 840 });
+      await mockDirectory(page);
+      await page.goto('/users?lang=en&q=Nara');
+      const area = page.getByRole('search', { name: 'User Directory' });
+      const input = area.getByRole('textbox', { name: 'Search by name or email' });
+      const clear = area.getByRole('button', { name: 'Clear search' });
+      await expect(page.getByRole('rowheader', { name: /Synthetic Member/ })).toBeVisible();
+      await expect(input).toHaveValue('Nara');
+      await expect(input).not.toBeFocused();
+      await expect(clear).not.toBeFocused();
+      await expect(clear).toHaveCSS('outline-style', 'none');
+      await page.screenshot({ path: info.outputPath('clear-search-neutral.png'), animations: 'disabled' });
+
+      await input.tap();
+      await expect(input).toBeFocused();
+      await clear.tap();
+      await expect(input).toHaveValue('');
+      await expect(input).not.toBeFocused();
+      await expect(clear).toHaveCount(0);
+      await expect(page).not.toHaveURL(/q=/);
+
+      await input.fill('Synthetic');
+      await expect(page).toHaveURL(/q=Synthetic/);
+      await expect(input).toBeFocused();
+      await expect(clear).not.toBeFocused();
+      await input.press('Tab');
+      await expect(clear).toBeFocused();
+      await expect(clear).toHaveCSS('outline-style', 'solid');
+      await page.screenshot({ path: info.outputPath('clear-search-keyboard.png'), animations: 'disabled' });
+      await clear.press('Enter');
+      await expect(input).toHaveValue('');
+      await expect(input).toBeFocused();
+      await expect(clear).toHaveCount(0);
+      await expect(page).not.toHaveURL(/q=/);
+    });
+  }
 });

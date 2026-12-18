@@ -244,9 +244,9 @@ for (const [width, touch] of [[1440, false], [768, false], [768, true], [390, tr
       await page.mouse.move(clearBox.x + clearBox.width / 2, clearBox.y + clearBox.height / 2);
       await page.mouse.down();
       await expect(clearSearch).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-      await capture('clear-search');
+      await capture('clear-search-keyboard');
       await page.mouse.up();
-      await expect(search).toBeFocused();
+      await expect(search).not.toBeFocused();
       await expect(search).toHaveValue('');
       await expect(page).not.toHaveURL(/q=Nara/);
 
