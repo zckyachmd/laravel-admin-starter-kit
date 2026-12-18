@@ -21,12 +21,12 @@ final readonly class AddTeamMember
         private AuditLogWriter $audit,
     ) {}
 
-    public function availableFor(User $actor, int $teamId): bool
+    public function availableFor(User $actor, string $teamId): bool
     {
         return $this->allowed($actor, $teamId) && InstanceSettings::values()['team_direct_add'] === true;
     }
 
-    private function allowed(User $actor, int $teamId): bool
+    private function allowed(User $actor, string $teamId): bool
     {
         return config('permission.teams') === true && config('auth.access.team_workspace_enabled') === true
             && config('auth.access.team_member_admission_allowed') === true && $actor->email_verified_at !== null
@@ -34,8 +34,8 @@ final readonly class AddTeamMember
     }
 
     public function execute(
-        int $teamId,
-        int $actorId,
+        string $teamId,
+        string $actorId,
         #[SensitiveParameter] string $email,
         #[SensitiveParameter] string $password,
         #[SensitiveParameter] ?string $code,
@@ -48,14 +48,14 @@ final readonly class AddTeamMember
             Team::query()->active()->lockForUpdate()->findOrFail($teamId);
             $email = strtolower(trim($email));
             $candidates = User::query()->whereRaw('LOWER(email) = ?', [$email])->limit(2)->pluck('id');
-            $recipientId = $candidates->count() === 1 ? (int) $candidates->first() : 0;
-            $accounts = User::query()->whereKey([$actorId, $recipientId])->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            $recipientId = $candidates->count() === 1 ? $candidates->first() : null;
+            $accounts = User::query()->whereKey($recipientId === null ? [$actorId] : [$actorId, $recipientId])->orderBy('id')->lockForUpdate()->get()->keyBy('id');
             $actor = $accounts->get($actorId);
             abort_unless($actor instanceof User && $this->allowed($actor, $teamId), 403);
             abort_unless((InstanceSettings::lockValues(['team_direct_add'])['team_direct_add'] ?? false) === true, 403);
 
             $this->proof->verify($actor, $password, $code);
-            $recipient = $accounts->get($recipientId);
+            $recipient = $recipientId === null ? null : $accounts->get($recipientId);
             abort_unless($recipient instanceof User && ! $recipient->is_disabled && ! $recipient->requires_setup
                 && $recipient->email_verified_at !== null && strtolower($recipient->email) === $email, 404);
             if (self::attach($teamId, $recipient)) {
@@ -66,7 +66,7 @@ final readonly class AddTeamMember
     }
 
     /** Call only with the team and account rows locked in the business transaction. */
-    public static function attach(int $teamId, User $recipient): bool
+    public static function attach(string $teamId, User $recipient): bool
     {
         $membership = ['team_id' => $teamId, 'user_id' => $recipient->id];
         if (DB::table('team_memberships')->where($membership)->exists()) {

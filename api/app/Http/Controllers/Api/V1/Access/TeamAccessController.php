@@ -58,7 +58,7 @@ final readonly class TeamAccessController
         return response()->noContent();
     }
 
-    private function index(Request $request, ?int $userId = null): JsonResponse
+    private function index(Request $request, ?string $userId = null): JsonResponse
     {
         [$team, $actor] = $this->scope($request);
         $page = $request->validate(['page' => ['sometimes', 'integer', 'min:1', 'max:10000'], 'per_page' => ['sometimes', 'integer', 'min:1', 'max:100']]);

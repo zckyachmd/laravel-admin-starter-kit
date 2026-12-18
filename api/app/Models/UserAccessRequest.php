@@ -10,8 +10,8 @@ use Illuminate\Support\Carbon;
 /**
  * @property int $id
  * @property int|null $team_id
- * @property int $scope_key
- * @property int $user_id
+ * @property string $scope_key
+ * @property string $user_id
  * @property int|null $pending_user_id
  * @property string $reason
  * @property Carbon $requested_at

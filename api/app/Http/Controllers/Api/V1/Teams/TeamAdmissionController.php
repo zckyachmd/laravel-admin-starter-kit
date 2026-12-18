@@ -86,7 +86,7 @@ final readonly class TeamAdmissionController
         return response()->noContent();
     }
 
-    private function issue(WriteTeamAdmissionRequest $request, int $teamId, bool $instanceIssuer = false): Response
+    private function issue(WriteTeamAdmissionRequest $request, string $teamId, bool $instanceIssuer = false): Response
     {
         $this->invitationOrigin($request);
         $this->invitations->invite(

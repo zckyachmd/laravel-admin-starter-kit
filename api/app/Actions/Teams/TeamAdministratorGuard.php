@@ -12,7 +12,7 @@ use Spatie\Permission\Models\Role;
 
 final class TeamAdministratorGuard
 {
-    public function holdsCompleteRole(int $teamId, User $actor): bool
+    public function holdsCompleteRole(string $teamId, User $actor): bool
     {
         $role = $this->adminRole($teamId);
 
@@ -22,7 +22,7 @@ final class TeamAdministratorGuard
     }
 
     /** Call inside a transaction with the affected team row locked. */
-    public function hasSystemAdminRole(Team $team, int $userId): bool
+    public function hasSystemAdminRole(Team $team, string $userId): bool
     {
         $role = $this->adminRole($team->id, lock: true);
 
@@ -31,7 +31,7 @@ final class TeamAdministratorGuard
     }
 
     /** Call inside a transaction with the affected team row locked. */
-    public function requireReplacement(Team $team, int $excludedUserId): void
+    public function requireReplacement(Team $team, string $excludedUserId): void
     {
         $role = $this->adminRole($team->id, lock: true);
         if ($role !== null && $this->hasCompleteGrants($role, lock: true)) {
@@ -55,7 +55,7 @@ final class TeamAdministratorGuard
         throw new DomainException('The team must retain an active Admin with the complete catalog.');
     }
 
-    private function adminRole(int $teamId, bool $lock = false): ?Role
+    private function adminRole(string $teamId, bool $lock = false): ?Role
     {
         return Role::query()->where(config('permission.column_names.team_foreign_key'), $teamId)
             ->where('guard_name', 'web')->where('name', 'admin')->when($lock, fn ($query) => $query->lockForUpdate())->first();
@@ -70,7 +70,7 @@ final class TeamAdministratorGuard
         return array_diff(PermissionCatalog::configured()['roles']['admin'], $grants) === [];
     }
 
-    private function assignments(int $teamId, Role $role, string $morph): Builder
+    private function assignments(string $teamId, Role $role, string $morph): Builder
     {
         $columns = config('permission.column_names');
 

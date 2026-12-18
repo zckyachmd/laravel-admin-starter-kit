@@ -43,8 +43,8 @@ final readonly class EndUserSessions
     }
 
     public function handle(
-        int $actorId,
-        int $targetId,
+        string $actorId,
+        string $targetId,
         #[SensitiveParameter] string $password,
         #[SensitiveParameter] ?string $totp,
         ?string $reason,

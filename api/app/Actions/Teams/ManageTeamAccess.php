@@ -37,7 +37,7 @@ final readonly class ManageTeamAccess
         private TeamAdministratorGuard $administrators,
     ) {}
 
-    public function canReadRoles(int $teamId, User $actor): bool
+    public function canReadRoles(string $teamId, User $actor): bool
     {
         return $this->featureAvailable('role_definitions') && $this->canReadCatalog($teamId, $actor);
     }
@@ -47,7 +47,7 @@ final readonly class ManageTeamAccess
         return config('auth.access.'.$feature.'_allowed') === true && InstanceSettings::values()[$feature];
     }
 
-    private function canReadCatalog(int $teamId, User $actor): bool
+    private function canReadCatalog(string $teamId, User $actor): bool
     {
         return $this->permissions->allows($actor, $teamId, PermissionCatalog::READ_ACCESS_CATALOG)
             && $this->administrators->holdsCompleteRole($teamId, $actor);
@@ -65,7 +65,7 @@ final readonly class ManageTeamAccess
     }
 
     /** @return array<string, mixed> */
-    public function index(Team $team, User $actor, int $page, int $perPage, ?int $userId = null): array
+    public function index(Team $team, User $actor, int $page, int $perPage, ?string $userId = null): array
     {
         $this->authorize($team, $actor, $userId === null ? 'role_definitions' : 'role_assignments');
         $system = array_keys(PermissionCatalog::configured()['roles']);
@@ -100,7 +100,7 @@ final readonly class ManageTeamAccess
     /** @param list<string> $grants
      * @return array{id:int,name:string,permissions:list<string>,is_system:bool,definition_revision:int}
      */
-    public function writeRole(Team $team, int $actorId, ?int $roleId, ?int $expectedRevision, string $name, array $grants, #[SensitiveParameter] string $password, #[SensitiveParameter] ?string $code, ?string $requestId = null): array
+    public function writeRole(Team $team, string $actorId, ?int $roleId, ?int $expectedRevision, string $name, array $grants, #[SensitiveParameter] string $password, #[SensitiveParameter] ?string $code, ?string $requestId = null): array
     {
         $entry = DB::transaction(function () use ($team, $actorId, $roleId, $expectedRevision, $name, $grants, $password, $code, $requestId): array {
             $team = $this->lockTeam($team);
@@ -149,7 +149,7 @@ final readonly class ManageTeamAccess
     }
 
     /** @return array{role_id:int,assigned:bool} */
-    public function assign(Team $team, int $actorId, int $userId, int $roleId, bool $assign, #[SensitiveParameter] string $password, #[SensitiveParameter] ?string $code, ?string $requestId = null): array
+    public function assign(Team $team, string $actorId, string $userId, int $roleId, bool $assign, #[SensitiveParameter] string $password, #[SensitiveParameter] ?string $code, ?string $requestId = null): array
     {
         return DB::transaction(function () use ($team, $actorId, $userId, $roleId, $assign, $password, $code, $requestId): array {
             $team = $this->lockTeam($team);
@@ -181,7 +181,7 @@ final readonly class ManageTeamAccess
         });
     }
 
-    public function removeMember(Team $team, int $actorId, int $userId, #[SensitiveParameter] string $password, #[SensitiveParameter] ?string $code, ?string $requestId = null): void
+    public function removeMember(Team $team, string $actorId, string $userId, #[SensitiveParameter] string $password, #[SensitiveParameter] ?string $code, ?string $requestId = null): void
     {
         DB::transaction(function () use ($team, $actorId, $userId, $password, $code, $requestId): void {
             $team = $this->lockTeam($team);
@@ -205,7 +205,7 @@ final readonly class ManageTeamAccess
         return Team::query()->active()->whereKey($team->id)->lockForUpdate()->firstOrFail();
     }
 
-    private function lockedActor(Team $team, int $actorId, ?string $feature): User
+    private function lockedActor(Team $team, string $actorId, ?string $feature): User
     {
         $actor = User::query()->lockForUpdate()->find($actorId);
         abort_unless($actor !== null, 403);
@@ -228,13 +228,13 @@ final readonly class ManageTeamAccess
         return Role::query()->where($this->teamKey(), $team->id)->where('guard_name', 'web');
     }
 
-    private function assignments(Team $team, int $userId): Query
+    private function assignments(Team $team, string $userId): Query
     {
         return DB::table(config('permission.table_names.model_has_roles'))->where($this->identity($team, $userId));
     }
 
     /** @return array<string, int|string> */
-    private function identity(Team $team, int $userId): array
+    private function identity(Team $team, string $userId): array
     {
         return [$this->teamKey() => $team->id, 'model_type' => (new User)->getMorphClass(), config('permission.column_names.model_morph_key') => $userId];
     }

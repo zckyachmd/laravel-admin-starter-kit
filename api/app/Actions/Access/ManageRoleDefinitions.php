@@ -65,7 +65,7 @@ final class ManageRoleDefinitions
      * @return array{id:int,name:string,permissions:list<string>,is_system:bool,definition_revision:int}
      */
     public function write(
-        int $actorId,
+        string $actorId,
         ?int $roleId,
         ?int $expectedRevision,
         string $name,
@@ -138,7 +138,7 @@ final class ManageRoleDefinitions
         return $result;
     }
 
-    /** @return array{array<string,int>,array{permissions:list<string>,roles:array<string,list<string>>},list<string>} */
+    /** @return array{array<string,string>,array{permissions:list<string>,roles:array<string,list<string>>},list<string>} */
     private function authorize(User $actor): array
     {
         abort_unless($this->definitionsAvailable(), 404);

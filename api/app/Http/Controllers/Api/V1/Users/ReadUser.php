@@ -23,14 +23,14 @@ final class ReadUser
         $canChangeStatus = $actor->can(PermissionCatalog::CHANGE_MEMBER_STATUS);
         $query = User::query();
         $directory->project($query, $showTeams ? array_column($directory->teams($actor), 'id') : null, $canChangeStatus);
-        $entry = $query->addSelect('username')->where('public_id', $user)->firstOrFail();
+        $entry = $query->addSelect('username')->where('id', $user)->firstOrFail();
         $role = PlatformRoles::namesForAccounts([$entry->id])[$entry->id] ?? null;
 
         $teamIds = $showTeams ? $entry->teams->modelKeys() : [];
         $manageableTeams = $showTeams
-            ? $entry->teams->filter(fn (Team $team): bool => $teamAccess->canAssignRoles($team, $actor))->pluck('public_id')->all()
+            ? $entry->teams->filter(fn (Team $team): bool => $teamAccess->canAssignRoles($team, $actor))->pluck('id')->all()
             : [];
-        $visibleRoles = array_values(array_filter($teamIds, fn (int $teamId): bool => $teamAccess->canReadRoles($teamId, $actor)));
+        $visibleRoles = array_values(array_filter($teamIds, fn (string $teamId): bool => $teamAccess->canReadRoles($teamId, $actor)));
 
         $data = UserDirectoryEntry::listing($entry, $role, $showTeams, $canChangeStatus);
         if ($canChangeStatus) {
@@ -48,7 +48,7 @@ final class ReadUser
         ]]);
     }
 
-    /** @param list<int> $teamIds
+    /** @param list<string> $teamIds
      * @return list<array{team_id: string|null, roles: list<string>}>
      */
     private function teamRoles(User $entry, array $teamIds): array
@@ -72,8 +72,8 @@ final class ReadUser
             ->orderBy('roles.name')->get(['assignments.'.$teamKey.' as team_id', 'roles.name'])
             ->groupBy('team_id');
 
-        return array_map(static fn (int $teamId): array => [
-            'team_id' => $entry->teams->firstWhere('id', $teamId)?->public_id,
+        return array_map(static fn (string $teamId): array => [
+            'team_id' => $entry->teams->firstWhere('id', $teamId)?->id,
             'roles' => $roles->get($teamId, collect())->pluck('name')->unique()->values()->all(),
         ], $teamIds);
     }

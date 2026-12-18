@@ -105,7 +105,7 @@ final class UserDirectoryExportsController
         abort_unless($actor instanceof User && WriteUserDirectoryExport::allowed($actor), 403);
         $record = UserDirectoryExport::query()->where('user_id', $actor->getKey())->findOrFail($id);
         abort_unless($record->expires_at->isFuture(), 410);
-        $directory->filteredStoredExport($record->filters, $directory->teams($actor));
+        $directory->filtered($record->filters, $directory->teams($actor));
 
         return $record;
     }

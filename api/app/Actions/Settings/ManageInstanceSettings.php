@@ -58,7 +58,7 @@ final readonly class ManageInstanceSettings
 
     /** @param array<string, bool> $changes */
     public function write(
-        int $actorId,
+        string $actorId,
         string $requestId,
         array $changes,
         #[SensitiveParameter] string $password,

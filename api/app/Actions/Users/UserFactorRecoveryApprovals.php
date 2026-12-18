@@ -28,7 +28,7 @@ final readonly class UserFactorRecoveryApprovals
         private AuditLogWriter $audit,
     ) {}
 
-    public function start(int $actorId, int $targetId, UserSecurityFactor $factor, DisableUserSignInFactor $recovery, string $requestId, ?string $reason = null): UserFactorRecoveryRequest
+    public function start(string $actorId, string $targetId, UserSecurityFactor $factor, DisableUserSignInFactor $recovery, string $requestId, ?string $reason = null): UserFactorRecoveryRequest
     {
         $connection = (new User)->getConnection();
 
@@ -75,7 +75,7 @@ final readonly class UserFactorRecoveryApprovals
         }, attempts: 3);
     }
 
-    public function status(User $actor, int $targetId, UserSecurityFactor $factor, string $id, DisableUserSignInFactor $recovery): UserFactorRecoveryRequest
+    public function status(User $actor, string $targetId, UserSecurityFactor $factor, string $id, DisableUserSignInFactor $recovery): UserFactorRecoveryRequest
     {
         abort_unless($this->permissions->allows($actor, PermissionCatalog::RECOVER_USER_SIGN_IN), 403);
         abort_unless($recovery->availableFor($actor), 503);

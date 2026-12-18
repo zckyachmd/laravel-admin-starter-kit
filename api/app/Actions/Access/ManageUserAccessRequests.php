@@ -79,7 +79,7 @@ final class ManageUserAccessRequests
         return $this->teamPermissions->hasActiveRoleAssignment($user) ? 'already_assigned' : 'eligible';
     }
 
-    /** @param list<int> $teamIds
+    /** @param list<string> $teamIds
      * @return list<UserAccessRequest>
      */
     public function submit(User $user, string $reason, array $teamIds = []): array
@@ -107,13 +107,13 @@ final class ManageUserAccessRequests
                     }
                 }
 
-                $scopeKeys = $teamIds === [] ? [0] : $teamIds;
+                $scopeKeys = $teamIds === [] ? ['application'] : $teamIds;
                 abort_if(UserAccessRequest::query()->whereIn('scope_key', $scopeKeys)
                     ->where('pending_user_id', $userId)->exists(), 409);
                 $entries = [];
                 $now = now('UTC');
                 foreach ($scopeKeys as $scope) {
-                    $teamId = $scope === 0 ? null : $scope;
+                    $teamId = $scope === 'application' ? null : $scope;
                     $entry = new UserAccessRequest;
                     $entry->team_id = $teamId;
                     $entry->scope_key = $scope;
@@ -143,7 +143,7 @@ final class ManageUserAccessRequests
         }
     }
 
-    public function resolve(int $actorId, int $requestId, ?int $teamId = null): UserAccessRequest
+    public function resolve(string $actorId, int $requestId, ?string $teamId = null): UserAccessRequest
     {
         $connection = (new UserAccessRequest)->getConnection();
 
@@ -166,7 +166,7 @@ final class ManageUserAccessRequests
                 'Portal access request resolved', properties: ['access_request_id' => $entry->id], teamId: $teamId,
             );
 
-            return $entry->load($teamId === null ? ['user:id,public_id,name,email,email_verified_at'] : ['user:id,public_id,name,email,email_verified_at', 'team:id,public_id,name']);
+            return $entry->load($teamId === null ? ['user:id,name,email,email_verified_at'] : ['user:id,name,email,email_verified_at', 'team:id,name']);
         }, attempts: 3);
     }
 }

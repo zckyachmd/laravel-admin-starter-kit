@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Actions\Teams\ManageTeamLifecycle;
+use App\Support\PublicIds;
 use DomainException;
 use Illuminate\Console\Command;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -10,10 +11,10 @@ use Illuminate\Database\UniqueConstraintViolationException;
 final class ManageTeams extends Command
 {
     protected $signature = 'team:manage {action : create, appoint, or archive}
-        {--team-id= : Existing numeric team ID}
+        {--team-id= : Existing UUIDv7 team ID}
         {--slug= : New team slug}
         {--name= : New team display name}
-        {--admin-id= : Numeric user ID to appoint as Admin}';
+        {--admin-id= : UUIDv7 user ID to appoint as Admin}';
 
     protected $description = 'Manage team lifecycle from the deployment console during maintenance';
 
@@ -39,11 +40,11 @@ final class ManageTeams extends Command
         return self::SUCCESS;
     }
 
-    private function id(string $option): int
+    private function id(string $option): string
     {
-        $id = filter_var($this->option($option), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-        if (! is_int($id)) {
-            throw new DomainException('--'.$option.' must be a positive integer.');
+        $id = $this->option($option);
+        if (! is_string($id) || ! PublicIds::valid($id)) {
+            throw new DomainException('--'.$option.' must be a canonical UUIDv7.');
         }
 
         return $id;

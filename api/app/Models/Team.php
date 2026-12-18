@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 /**
  * @property string $name
- * @property string $public_id
+ * @property string $id
  */
 class Team extends Model
 {

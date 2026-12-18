@@ -24,9 +24,9 @@ final class UserAccessRequestsController
             $actor = $request->user();
             abort_unless($actor instanceof User && $review->allows($actor, $teamId), 403);
         }
-        $query = UserAccessRequest::query()->where('team_id', $teamId)->with('user:id,public_id,name,email,email_verified_at');
+        $query = UserAccessRequest::query()->where('team_id', $teamId)->with('user:id,name,email,email_verified_at');
         if ($teamId !== null) {
-            $query->with('team:id,public_id,name');
+            $query->with('team:id,name');
         }
         if (($data['status'] ?? 'pending') === 'pending') {
             $query->whereNull('resolved_at');
@@ -55,7 +55,7 @@ final class UserAccessRequestsController
         return response()->json(['data' => UserAccessRequestResource::forAdmin($entry)]);
     }
 
-    private function teamId(Request $request): ?int
+    private function teamId(Request $request): ?string
     {
         $team = $request->attributes->get(Team::class);
         abort_if($request->route('team') !== null && ! $team instanceof Team, 404);

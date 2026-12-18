@@ -29,7 +29,7 @@ final class OwnAccessRequestController
         $teams = $teamRequests
             ? $own->whereIn('id', UserAccessRequest::query()->selectRaw('MAX(id)')
                 ->where('user_id', $user->id)->whereNotNull('team_id')->groupBy('team_id'))
-                ->with('team:id,public_id,name')->latest('id')->limit(50)->get()->map(UserAccessRequestResource::own(...))->all()
+                ->with('team:id,name')->latest('id')->limit(50)->get()->map(UserAccessRequestResource::own(...))->all()
             : [];
 
         return response()->json([
@@ -78,7 +78,7 @@ final class OwnAccessRequestController
             $pattern = '%'.strtr($search, ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
             $query->whereRaw("LOWER(teams.name) LIKE LOWER(?) ESCAPE '!'", [$pattern]);
         }
-        $page = $query->orderBy('name')->orderBy('id')->paginate(25, ['id', 'public_id', 'name']);
+        $page = $query->orderBy('name')->orderBy('id')->paginate(25, ['id', 'name']);
         $pendingTeams = $page->isEmpty() ? [] : UserAccessRequest::query()
             ->where('pending_user_id', $account->id)
             ->whereIn('team_id', $page->getCollection()->modelKeys())
@@ -86,7 +86,7 @@ final class OwnAccessRequestController
 
         return response()->json([
             'data' => $page->getCollection()->map(static fn (Team $team): array => [
-                'id' => $team->public_id,
+                'id' => $team->id,
                 'name' => $team->name,
                 'has_pending_request' => in_array($team->id, $pendingTeams, true),
             ])->all(),

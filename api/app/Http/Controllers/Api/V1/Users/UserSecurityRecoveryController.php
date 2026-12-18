@@ -30,7 +30,7 @@ final class UserSecurityRecoveryController
         $mayResend = $actor->can(PermissionCatalog::RESEND_USER_VERIFICATION);
         $mayRecover = $actor->can(PermissionCatalog::RECOVER_USER_SIGN_IN);
         abort_unless($mayResend || $mayRecover, 403);
-        $target = User::query()->where('public_id', $user)->firstOrFail();
+        $target = User::query()->where('id', $user)->firstOrFail();
         $mayDisable = $mayRecover && $recovery->availableFor($actor);
 
         return response()->json(['data' => [

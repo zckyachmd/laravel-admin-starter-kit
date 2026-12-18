@@ -30,7 +30,7 @@ final readonly class ManageTeamInvitations
         private SyncSettingsCatalog $sync,
     ) {}
 
-    public function availableFor(User $actor, int $teamId): bool
+    public function availableFor(User $actor, string $teamId): bool
     {
         return $this->enabled() && $this->canIssue($actor, $teamId, false);
     }
@@ -41,8 +41,8 @@ final readonly class ManageTeamInvitations
     }
 
     public function invite(
-        int $teamId,
-        int $actorId,
+        string $teamId,
+        string $actorId,
         #[SensitiveParameter] string $email,
         string $requestId,
         #[SensitiveParameter] string $password,
@@ -117,17 +117,17 @@ final readonly class ManageTeamInvitations
         return ['team_name' => $team->name, 'expires_at' => Carbon::parse($entry->expires_at, 'UTC')->toISOString()];
     }
 
-    public function accept(int $actorId, #[SensitiveParameter] string $token, string $requestId): void
+    public function accept(string $actorId, #[SensitiveParameter] string $token, string $requestId): void
     {
         $this->decide($actorId, $token, $requestId, true);
     }
 
-    public function decline(int $actorId, #[SensitiveParameter] string $token, string $requestId): void
+    public function decline(string $actorId, #[SensitiveParameter] string $token, string $requestId): void
     {
         $this->decide($actorId, $token, $requestId, false);
     }
 
-    private function decide(int $actorId, #[SensitiveParameter] string $token, string $requestId, bool $accept): void
+    private function decide(string $actorId, #[SensitiveParameter] string $token, string $requestId, bool $accept): void
     {
         $digest = $this->tokenDigest($token);
 
@@ -208,10 +208,10 @@ final readonly class ManageTeamInvitations
         }
         $issuer = User::query()->find($entry->issuer_id);
 
-        return $issuer instanceof User && $this->canIssue($issuer, (int) $entry->team_id, (bool) $entry->issued_by_instance);
+        return $issuer instanceof User && $this->canIssue($issuer, (string) $entry->team_id, (bool) $entry->issued_by_instance);
     }
 
-    private function canIssue(User $issuer, int $teamId, bool $instanceIssuer): bool
+    private function canIssue(User $issuer, string $teamId, bool $instanceIssuer): bool
     {
         return $instanceIssuer
             ? $this->instancePermissions->allows($issuer, PermissionCatalog::INVITE_MEMBER)

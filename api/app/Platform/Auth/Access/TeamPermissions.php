@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 
 final class TeamPermissions
 {
-    public function allows(User $user, int $teamId, string $capability = PermissionCatalog::ACCESS): bool
+    public function allows(User $user, string $teamId, string $capability = PermissionCatalog::ACCESS): bool
     {
         return $user->exists
             && $this->allowedAccountIds($teamId, [$user->id], $capability) !== [];
@@ -18,12 +18,12 @@ final class TeamPermissions
     /**
      * Validate installation state once, then evaluate a bounded batch without changing Spatie's active team.
      *
-     * @param  list<int>  $candidateIds
-     * @return list<int>
+     * @param  list<string>  $candidateIds
+     * @return list<string>
      */
-    public function allowedAccountIds(int $teamId, array $candidateIds, string $capability = PermissionCatalog::ACCESS): array
+    public function allowedAccountIds(string $teamId, array $candidateIds, string $capability = PermissionCatalog::ACCESS): array
     {
-        if ($teamId < 1 || $candidateIds === [] || config('permission.teams') !== true
+        if (! \App\Support\PublicIds::valid($teamId) || $candidateIds === [] || config('permission.teams') !== true
             || ! in_array($capability, PermissionCatalog::configured()['permissions'], true)) {
             return [];
         }
@@ -47,7 +47,7 @@ final class TeamPermissions
             $accounts->whereExists(fn (Builder $query): Builder => $this->roleGrant($query, $teamId, $permission));
         }
 
-        return $accounts->orderBy('users.id')->pluck('users.id')->map(fn ($id): int => (int) $id)->all();
+        return $accounts->orderBy('users.id')->pluck('users.id')->map(fn ($id): string => (string) $id)->all();
     }
 
     public function allowsInAnyTeam(User $user, string $capability): bool
@@ -55,12 +55,12 @@ final class TeamPermissions
         return $this->eligibleTeamQuery($user, $capability)?->exists() ?? false;
     }
 
-    /** @return list<array{id: int, public_id: string, name: string}> */
+    /** @return list<array{id: string, name: string}> */
     public function eligibleTeams(User $user, string $capability = PermissionCatalog::ACCESS): array
     {
         return $this->eligibleTeamQuery($user, $capability)
-            ?->orderBy('teams.id')->get(['teams.id', 'teams.public_id', 'teams.name'])
-            ->map(fn (object $team): array => ['id' => (int) $team->id, 'public_id' => (string) $team->public_id, 'name' => (string) $team->name])->all() ?? [];
+            ?->orderBy('teams.id')->get(['teams.id', 'teams.name'])
+            ->map(fn (object $team): array => ['id' => (string) $team->id, 'name' => (string) $team->name])->all() ?? [];
     }
 
     private function eligibleTeamQuery(User $user, string $capability): ?Builder
@@ -107,7 +107,7 @@ final class TeamPermissions
             ->where('assignments.model_type', $user->getMorphClass())->exists();
     }
 
-    private function roleGrant(Builder $query, ?int $teamId, string $permission): Builder
+    private function roleGrant(Builder $query, ?string $teamId, string $permission): Builder
     {
         $tables = config('permission.table_names');
         $columns = config('permission.column_names');

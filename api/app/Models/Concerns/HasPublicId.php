@@ -9,20 +9,15 @@ trait HasPublicId
 {
     use HasUuids;
 
-    public function uniqueIds(): array
-    {
-        return ['public_id'];
-    }
-
     public function setUniqueIds(): void
     {
-        $this->public_id = $this->newUniqueId();
+        $this->id = $this->newUniqueId();
     }
 
     protected static function bootHasPublicId(): void
     {
         static::updating(function (self $model): void {
-            if ($model->isDirty('public_id')) {
+            if ($model->isDirty('id')) {
                 throw new LogicException('A public identifier cannot be changed.');
             }
         });

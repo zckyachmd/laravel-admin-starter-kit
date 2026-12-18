@@ -16,8 +16,8 @@ final class PortalPermissions
         return $user->exists && $this->allowedRecipientIds([$user->id], $capability) !== [];
     }
 
-    /** @param list<int> $ids
-     * @return list<int>
+    /** @param list<string> $ids
+     * @return list<string>
      */
     public function allowedRecipientIds(array $ids, string $capability): array
     {
@@ -37,7 +37,7 @@ final class PortalPermissions
             ->whereIn('users.id', $ids)
             ->where('users.is_disabled', false)->where('users.requires_setup', false)
             ->whereIn('assignments.role_id', $roles->select('id'))
-            ->pluck('users.id')->map(fn ($id): int => (int) $id)->all();
+            ->pluck('users.id')->map(fn ($id): string => (string) $id)->all();
     }
 
     public function isSuperAdmin(User $user): bool
@@ -75,7 +75,7 @@ final class PortalPermissions
 
         $team = DB::table('teams')->where('slug', 'default')->value('id');
 
-        return is_numeric($team) ? [(string) config('permission.column_names.team_foreign_key') => (int) $team] : null;
+        return is_string($team) ? [(string) config('permission.column_names.team_foreign_key') => $team] : null;
     }
 
     public function verifyGrantTarget(User $user): void

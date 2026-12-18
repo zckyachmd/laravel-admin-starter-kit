@@ -31,7 +31,7 @@ final class PlatformRoles
         };
     }
 
-    /** @param list<int> $accountIds
+    /** @param list<string> $accountIds
      * @return array<int, string>
      */
     public static function namesForAccounts(array $accountIds): array

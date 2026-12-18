@@ -35,7 +35,7 @@ final class ManageRoleAssignments
     }
 
     /** @return array{roles:list<array{id:int,name:string,permissions:list<string>,assigned:bool,assignable:bool}>,requires_totp:bool} */
-    public function forUser(User $actor, int $targetId): array
+    public function forUser(User $actor, string $targetId): array
     {
         [$scope, $system, $permitted] = $this->authorize($actor);
         $target = User::query()->findOrFail($targetId);
@@ -57,8 +57,8 @@ final class ManageRoleAssignments
 
     /** @return array{role_id:int,assigned:bool} */
     public function write(
-        int $actorId,
-        int $targetId,
+        string $actorId,
+        string $targetId,
         int $roleId,
         bool $assign,
         #[SensitiveParameter] string $password,
@@ -70,10 +70,10 @@ final class ManageRoleAssignments
             $actor = $accounts->get($actorId);
             $target = $accounts->get($targetId);
             abort_if($actor === null, 403);
-            abort_if($target === null, 404);
             InstallationState::read(lock: true);
 
             [$scope, $system, $permitted] = $this->authorize($actor);
+            abort_if($target === null, 404);
             [$assigned, $active] = $this->targetState($scope, $target);
             $role = $this->roles($scope)->lockForUpdate()->findOrFail($roleId);
             abort_if(in_array($role->name, $system, true), 409, __('role-definitions.immutable'));
@@ -100,7 +100,7 @@ final class ManageRoleAssignments
         });
     }
 
-    /** @return array{array<string,int>,list<string>,list<string>} */
+    /** @return array{array<string,string>,list<string>,list<string>} */
     private function authorize(User $actor): array
     {
         abort_unless(config('auth.access.role_assignments_allowed') === true && InstanceSettings::values()['role_assignments'], 404);

@@ -26,7 +26,7 @@ class ListUserHistory
 
     public function __invoke(ListUserHistoryRequest $request, string $user, UserDirectory $directory, TeamPermissions $permissions): JsonResponse
     {
-        $user = User::query()->where('public_id', $user)->firstOrFail();
+        $user = User::query()->where('id', $user)->firstOrFail();
         $actor = $request->user();
         $reviewSessionReason = $actor->can(PermissionCatalog::READ_AUDIT_TRAIL);
         $reviewStatusReason = $actor->can(PermissionCatalog::CHANGE_MEMBER_STATUS);
@@ -43,12 +43,13 @@ class ListUserHistory
         if ($directoryTeams !== []) {
             $auditTeams = array_column($permissions->eligibleTeams($actor, PermissionCatalog::READ_AUDIT_TRAIL), 'id', 'id');
             $teamNames = array_intersect_key($directoryTeams, $auditTeams);
-            ksort($teamNames, SORT_NUMERIC);
+            ksort($teamNames, SORT_STRING);
         }
         $teamIds = array_keys($teamNames);
         $type = $user->getMorphClass();
+        $actorIdExpression = $user->getConnection()->getDriverName() === 'mysql' ? 'CAST(actor.id AS CHAR)' : 'CAST(actor.id AS TEXT)';
         $history = $user->getConnection()->table('audit_log as audit')
-            ->leftJoin('users as actor', fn ($join) => $join->on('actor.id', '=', 'audit.causer_id')
+            ->leftJoin('users as actor', fn ($join) => $join->on($user->getConnection()->raw($actorIdExpression), '=', 'audit.causer_id')
                 ->where('audit.causer_type', $type))
             ->whereNotNull('audit.created_at')
             ->where('audit.subject_type', $type)->where('audit.subject_id', $user->getKey())
@@ -64,13 +65,13 @@ class ListUserHistory
                     });
                 });
                 if ($teamIds !== []) {
-                    $query->orWhere(fn ($team) => $team->whereIntegerInRaw('audit.team_id', $teamIds)
+                    $query->orWhere(fn ($team) => $team->whereIn('audit.team_id', $teamIds)
                         ->where('audit.log_name', AuditLogWriter::LOG_NAME)->where('audit.event', self::TEAM_MEMBER_ADDED)
-                        ->where('audit.causer_type', $type)->where('audit.causer_id', '>', 0));
+                        ->where('audit.causer_type', $type)->whereNotNull('audit.causer_id'));
                 }
             });
 
-        $scope = ['actor' => (int) $actor->getKey(), 'target' => (int) $user->getKey(), 'events' => $events,
+        $scope = ['actor' => (string) $actor->getKey(), 'target' => (string) $user->getKey(), 'events' => $events,
             'teams' => hash('sha256', implode(',', $teamIds))];
         if (($token = $request->validated('cursor')) !== null) {
             [$at, $id] = $this->cursor($token, $scope);
@@ -120,7 +121,7 @@ class ListUserHistory
 
         if ($record->event === self::TEAM_MEMBER_ADDED && ! $demo) {
             return [...$entry, 'event' => self::TEAM_MEMBER_ADDED, 'context' => 'teams',
-                'team_name' => $teamNames[(int) $record->team_id],
+                'team_name' => $teamNames[(string) $record->team_id],
             ];
         }
         if ($record->event === EndUserSessions::AUDIT_EVENT && ! $demo) {

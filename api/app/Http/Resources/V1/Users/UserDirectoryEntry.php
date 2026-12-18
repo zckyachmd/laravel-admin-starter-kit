@@ -12,7 +12,7 @@ final class UserDirectoryEntry
     public static function identity(User $user): array
     {
         return [
-            'id' => $user->public_id,
+            'id' => $user->id,
             'name' => $user->name,
             'email' => $user->email,
         ];
@@ -32,7 +32,7 @@ final class UserDirectoryEntry
             'last_seen_at' => $lastSeen instanceof CarbonInterface ? $lastSeen->toISOString() : null,
             'is_admin' => $user->is_admin,
             'is_disabled' => $user->is_disabled,
-            ...($showTeams ? ['teams' => $user->teams->map(static fn (Team $team): array => ['id' => $team->public_id, 'name' => $team->name])->all()] : []),
+            ...($showTeams ? ['teams' => $user->teams->map(static fn (Team $team): array => ['id' => $team->id, 'name' => $team->name])->all()] : []),
             ...($canChangeStatus ? ['status_revision' => $user->status_revision, 'security' => [
                 'email_verified' => (bool) $user->getAttribute('email_verified'),
                 'passkey_configured' => (bool) $user->getAttribute('passkeys_exists'),

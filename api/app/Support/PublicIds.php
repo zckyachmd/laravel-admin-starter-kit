@@ -3,7 +3,6 @@
 namespace App\Support;
 
 use App\Models\Team;
-use App\Models\User;
 
 final class PublicIds
 {
@@ -14,19 +13,19 @@ final class PublicIds
         return preg_match('/\A'.self::PATTERN.'\z/', $value) === 1;
     }
 
-    public static function userKey(string $value): int
+    public static function userKey(string $value): string
     {
         abort_unless(self::valid($value), 404);
 
-        return User::query()->where('public_id', $value)->firstOrFail(['id'])->id;
+        return $value;
     }
 
-    public static function teamKey(string $value): ?int
+    public static function teamKey(string $value): ?string
     {
         if (! self::valid($value) || config('permission.teams') !== true) {
             return null;
         }
 
-        return Team::query()->active()->where('public_id', $value)->first(['id'])?->id;
+        return Team::query()->active()->where('id', $value)->first(['id'])?->id;
     }
 }

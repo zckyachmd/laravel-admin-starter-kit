@@ -73,7 +73,7 @@ final class WriteUserDirectoryExport implements ShouldQueue
 
         $columns = $export->columns();
         try {
-            $query = $directory->filteredStoredExport($export->filters, $directory->teams($actor))->select('name');
+            $query = $directory->filtered($export->filters, $directory->teams($actor))->select('name');
             if (in_array(UserDirectoryExportColumn::ApplicationRole, $columns, true)) {
                 $query->addSelect('is_admin')->addSelect(['platform_role' => PlatformRoles::nameForAccountColumn('users.id')]);
             }
@@ -131,7 +131,7 @@ final class WriteUserDirectoryExport implements ShouldQueue
                 return;
             }
             try {
-                $directory->filteredStoredExport($export->filters, $directory->teams($current));
+                $directory->filtered($export->filters, $directory->teams($current));
             } catch (NotFoundHttpException) {
                 $this->markFailure($export, 'unavailable');
 
@@ -209,6 +209,6 @@ final class WriteUserDirectoryExport implements ShouldQueue
         ]);
 
         // The existing private inbox refresh signal carries no notification data.
-        NotificationCreated::dispatch($export->id, (int) $export->user_id, $type->value, false);
+        NotificationCreated::dispatch($export->id, $export->user_id, $type->value, false);
     }
 }

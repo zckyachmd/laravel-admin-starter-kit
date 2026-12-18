@@ -42,10 +42,10 @@ final class SyncAccessCatalog
             $scope = [];
             if ($teams) {
                 $teamId = DB::table('teams')->where('slug', 'default')->value('id');
-                if (! is_numeric($teamId)) {
+                if (! is_string($teamId)) {
                     throw new DomainException('The installed default team is unavailable; no team was created.');
                 }
-                $scope[$teamKey] = (int) $teamId;
+                $scope[$teamKey] = (string) $teamId;
             }
 
             $roles = Role::query()->where($scope)->where('guard_name', 'web')

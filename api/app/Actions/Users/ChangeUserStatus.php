@@ -17,7 +17,7 @@ final readonly class ChangeUserStatus
 {
     public function __construct(private AuditLogWriter $audit, private TeamAdministratorGuard $teamAdministrators) {}
 
-    public function handle(int $actorId, int $targetId, bool $disabled, int $statusRevision, string $requestId, string $reason, string $detail): User
+    public function handle(string $actorId, string $targetId, bool $disabled, int $statusRevision, string $requestId, string $reason, string $detail): User
     {
         $connection = (new User)->getConnection();
 
@@ -25,7 +25,7 @@ final readonly class ChangeUserStatus
             ? $connection->table('team_memberships')->where('user_id', $targetId)
             : null;
         // Discover outside the write transaction so the actor's permission read does not reuse a stale snapshot.
-        $teamIds = $memberships?->pluck('team_id')->map(fn ($id): int => (int) $id)->all() ?? [];
+        $teamIds = $memberships?->pluck('team_id')->map(fn ($id): string => (string) $id)->all() ?? [];
 
         return $connection->transaction(function () use ($connection, $actorId, $targetId, $disabled, $statusRevision, $requestId, $reason, $detail, $memberships, $teamIds): User {
             // Team writers take team locks before changing users or grants. Use a single stable order.
@@ -55,7 +55,7 @@ final readonly class ChangeUserStatus
             }
 
             if ($memberships !== null && ! $target->requires_setup) {
-                $currentIds = $memberships->lockForUpdate()->pluck('team_id')->map(fn ($id): int => (int) $id)->all();
+                $currentIds = $memberships->lockForUpdate()->pluck('team_id')->map(fn ($id): string => (string) $id)->all();
                 abort_if(array_diff($currentIds, $teamIds) !== [], 409, 'Team membership changed. Retry the account change.');
 
                 try {

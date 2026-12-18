@@ -16,7 +16,7 @@ final readonly class RemoveTeamMember
      * Internal mutation. A future entry point must authorize the actor and audit the write.
      * All membership, role and lifecycle writers must lock the same team row first.
      */
-    public function execute(int $teamId, int $userId): bool
+    public function execute(string $teamId, string $userId): bool
     {
         if (config('permission.teams') !== true) {
             throw new DomainException('Team membership management is not enabled.');

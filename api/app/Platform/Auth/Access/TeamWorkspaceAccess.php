@@ -12,7 +12,7 @@ final readonly class TeamWorkspaceAccess
 
     public function __construct(private TeamPermissions $teamPermissions, private PortalPermissions $portalPermissions) {}
 
-    /** @return list<array{id: int, public_id: string, name: string, read_only?: true}> */
+    /** @return list<array{id: string, name: string, read_only?: true}> */
     public function choices(User $user): array
     {
         $member = $this->teamPermissions->eligibleTeams($user);
@@ -22,9 +22,9 @@ final readonly class TeamWorkspaceAccess
 
         $teams = Team::query()->active()
             ->whereDoesntHave('members', fn ($members) => $members->whereKey($user->getKey()))
-            ->orderBy('id')->get(['id', 'public_id', 'name']);
+            ->orderBy('id')->get(['id', 'name']);
         foreach ($teams as $team) {
-            $member[] = ['id' => $team->id, 'public_id' => $team->public_id, 'name' => $team->name, 'read_only' => true];
+            $member[] = ['id' => $team->id, 'name' => $team->name, 'read_only' => true];
         }
 
         return $member;
@@ -64,14 +64,14 @@ final readonly class TeamWorkspaceAccess
         ];
     }
 
-    /** @return array{id:int,public_id:string,name:string,read_only?:true}|null */
-    public function select(User $user, ?int $id): ?array
+    /** @return array{id:string,name:string,read_only?:true}|null */
+    public function select(User $user, ?string $id): ?array
     {
         $selected = $id === null ? null : collect($this->choices($user))->firstWhere('id', '===', $id);
         abort_if($id === null ? ! $user->can('access-admin') : $selected === null, 403);
 
         return $selected === null ? null : [
-            'id' => $selected['id'], 'public_id' => $selected['public_id'],
+            'id' => $selected['id'],
             'name' => $selected['name'],
             ...(($selected['read_only'] ?? false) ? ['read_only' => true] : []),
         ];

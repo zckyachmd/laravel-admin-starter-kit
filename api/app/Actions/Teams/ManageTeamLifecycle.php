@@ -16,7 +16,7 @@ final readonly class ManageTeamLifecycle
 {
     public function __construct(private AuditLogWriter $audit) {}
 
-    public function create(string $slug, string $name, int $adminId): int
+    public function create(string $slug, string $name, string $adminId): string
     {
         $this->requireOperator();
         $name = trim($name);
@@ -25,7 +25,7 @@ final readonly class ManageTeamLifecycle
             throw new DomainException('Provide a new team slug and name.');
         }
 
-        return DB::transaction(function () use ($slug, $name, $adminId): int {
+        return DB::transaction(function () use ($slug, $name, $adminId): string {
             $this->requireInstallation();
             if (Team::query()->where('slug', $slug)->exists()) {
                 throw new DomainException('The team slug already exists.');
@@ -37,13 +37,13 @@ final readonly class ManageTeamLifecycle
             }
             $this->appointLocked($team, $adminId);
             $this->audit->record(DB::connection(), null, $adminId, 'team_created', 'Team created by deployment operator',
-                properties: ['team_id' => (int) $team->getKey()], teamId: null);
+                properties: ['team_id' => (string) $team->getKey()], teamId: null);
 
-            return (int) $team->getKey();
+            return (string) $team->getKey();
         });
     }
 
-    public function appoint(int $teamId, int $adminId): void
+    public function appoint(string $teamId, string $adminId): void
     {
         $this->requireOperator();
         DB::transaction(function () use ($teamId, $adminId): void {
@@ -57,7 +57,7 @@ final readonly class ManageTeamLifecycle
         });
     }
 
-    public function archive(int $teamId): void
+    public function archive(string $teamId): void
     {
         $this->requireOperator();
         DB::transaction(function () use ($teamId): void {
@@ -74,7 +74,7 @@ final readonly class ManageTeamLifecycle
         });
     }
 
-    private function appointLocked(Team $team, int $adminId): void
+    private function appointLocked(Team $team, string $adminId): void
     {
         $user = User::query()->whereKey($adminId)->where('is_disabled', false)->where('requires_setup', false)
             ->whereNotNull('password')->lockForUpdate()->first();
@@ -85,7 +85,7 @@ final readonly class ManageTeamLifecycle
         $tables = config('permission.table_names');
         $columns = config('permission.column_names');
         $teamKey = $columns['team_foreign_key'];
-        $teamId = (int) $team->getKey();
+        $teamId = (string) $team->getKey();
         $grants = PermissionCatalog::configured()['roles']['admin'];
         $permissions = DB::table($tables['permissions'])->where('guard_name', 'web')->whereIn('name', $grants)->get(['id']);
         if ($permissions->count() !== count($grants)) {
@@ -121,7 +121,7 @@ final readonly class ManageTeamLifecycle
         }
     }
 
-    private function lockTeam(int $teamId): Team
+    private function lockTeam(string $teamId): Team
     {
         $team = Team::query()->active()->whereKey($teamId)->lockForUpdate()->first();
         if ($team === null) {

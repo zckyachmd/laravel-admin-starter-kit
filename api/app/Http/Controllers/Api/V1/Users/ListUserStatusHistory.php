@@ -19,8 +19,10 @@ class ListUserStatusHistory
         $target = User::query()->select('id')->findOrFail($targetId);
 
         $canReviewReasons = $request->user()->can(PermissionCatalog::CHANGE_MEMBER_STATUS);
+        $actorIdExpression = $target->getConnection()->getDriverName() === 'mysql' ? 'CAST(actor.id AS CHAR)' : 'CAST(actor.id AS TEXT)';
         $history = $target->getConnection()->table('audit_log as audit')
-            ->leftJoin('users as actor', 'actor.id', '=', 'audit.causer_id')
+            ->leftJoin('users as actor', fn ($join) => $join->on($target->getConnection()->raw($actorIdExpression), '=', 'audit.causer_id')
+                ->where('audit.causer_type', $target->getMorphClass()))
             ->whereNull('audit.team_id')->where(function ($events): void {
                 $events->where(fn ($real) => $real->where('audit.log_name', 'portal_audit')->where('audit.event', 'user_status_changed'));
                 if (LocalUsersDemo::historyVisible()) {

@@ -26,7 +26,7 @@ final readonly class AssistUserEmailVerification
             && $this->email->canRequestInitialVerification($target);
     }
 
-    public function handle(int $actorId, int $targetId, string $requestId, ?string $reason = null): void
+    public function handle(string $actorId, string $targetId, string $requestId, ?string $reason = null): void
     {
         $connection = (new User)->getConnection();
         $connection->transaction(function () use ($connection, $actorId, $targetId, $requestId, $reason): void {

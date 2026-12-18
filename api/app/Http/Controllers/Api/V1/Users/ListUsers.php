@@ -77,7 +77,7 @@ class ListUsers
                 'can_change_status' => $canChangeStatus,
                 ...($actor->can(PermissionCatalog::EXPORT_USERS) && UserExportFiles::configured() && WriteUserDirectoryExport::queueReady()
                     ? ['can_export' => true] : []),
-                ...($showTeams ? ['teams' => array_map(static fn (array $team): array => ['id' => $team['public_id'], 'name' => $team['name']], $teams)] : []),
+                ...($showTeams ? ['teams' => array_map(static fn (array $team): array => ['id' => $team['id'], 'name' => $team['name']], $teams)] : []),
                 ...($roleAssignments->availableFor($request->user()) ? ['custom_role_assignment_available' => true] : []),
             ],
         ]);

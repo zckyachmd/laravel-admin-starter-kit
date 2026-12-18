@@ -20,7 +20,7 @@ final readonly class WorkspaceNavigation
     ) {}
 
     /** @return array<string, bool>|null */
-    public function for(User $actor, ?int $teamId, bool $observer): ?array
+    public function for(User $actor, ?string $teamId, bool $observer): ?array
     {
         if ($actor->requires_setup || $actor->is_disabled) {
             return null;

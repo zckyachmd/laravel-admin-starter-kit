@@ -10,7 +10,7 @@ final readonly class AccessRequestReview
 
     public function __construct(private TeamPermissions $teams) {}
 
-    public function allows(User $user, ?int $teamId): bool
+    public function allows(User $user, ?string $teamId): bool
     {
         return $teamId === null
             ? $user->can(self::CAPABILITY)

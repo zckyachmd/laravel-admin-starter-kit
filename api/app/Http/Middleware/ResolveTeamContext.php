@@ -27,7 +27,7 @@ final readonly class ResolveTeamContext
         abort_unless($claim?->permission_catalog_ready_at !== null
             && in_array($claim->permission_teams, [true, 1, '1'], true), 503);
 
-        $team = Team::query()->active()->where('public_id', $request->route('team'))->firstOrFail();
+        $team = Team::query()->active()->where('id', $request->route('team'))->firstOrFail();
         $teamId = $team->id;
         $observer = ! $team->members()->whereKey($user->getKey())->exists();
         // Observe only the existing directory read, not every GET (for example, export and private inbox).

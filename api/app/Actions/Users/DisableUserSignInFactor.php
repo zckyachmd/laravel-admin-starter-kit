@@ -58,8 +58,8 @@ final readonly class DisableUserSignInFactor
     }
 
     public function handle(
-        int $actorId,
-        int $targetId,
+        string $actorId,
+        string $targetId,
         UserSecurityFactor $factor,
         string $approvalId,
         #[SensitiveParameter] string $password,
