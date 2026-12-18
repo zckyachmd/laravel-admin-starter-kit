@@ -28,8 +28,8 @@ for (const [width, mode, theme] of [[1024, 'cursor', 'dark'], [1100, 'page', 'li
       await expect(first.getByRole('rowheader')).toContainText('Demo Operator 1');
       const scroll = () => viewport.evaluate(el => ({ x: el.scrollLeft, y: el.scrollTop, max: el.scrollWidth - el.clientWidth }));
       expect((await scroll()).max).toBe(0);
-      const widths = () => table.locator('thead th').evaluateAll(headers => Object.fromEntries(headers.map(header => [
-        header.getAttribute('data-column'), header.getBoundingClientRect().width,
+      const widths = (): Promise<Record<string, number>> => table.locator('thead th').evaluateAll(headers => Object.fromEntries(headers.map(header => [
+        header.getAttribute('data-column') ?? '', header.getBoundingClientRect().width,
       ])));
       const original = await widths();
       await page.getByRole('button', { name: 'Table columns' }).click();
