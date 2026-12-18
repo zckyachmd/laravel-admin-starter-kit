@@ -25,8 +25,9 @@ class UserHistoryTest extends TestCase
         $status = $this->entry($admin, $target, 'user_status_changed', ['reason' => 'security', 'reason_detail' => 'Review complete.'], $change);
         $sessions = $this->entry($admin, $target, EndUserSessions::AUDIT_EVENT, ['request_id' => 'not returned', 'reason' => 'Operator note.', 'sessions_ended' => 0]);
         $verification = $this->entry($admin, $target, AssistUserEmailVerification::AUDIT_EVENT, ['request_id' => 'not returned']);
-        $this->entry($admin, $target, 'team_member_added', ['unrelated' => 'not returned'], team: 7);
-        $this->entry($admin, $target, 'user_status_changed', [], $change, team: 7);
+        $team = (string) \Illuminate\Support\Str::uuid7();
+        $this->entry($admin, $target, 'team_member_added', ['unrelated' => 'not returned'], team: $team);
+        $this->entry($admin, $target, 'user_status_changed', [], $change, team: $team);
         $this->entry($admin, $unrelated, 'user_status_changed', [], $change);
         $this->entry($admin, $target, 'unsupported_event', ['unrelated' => 'not returned']);
 

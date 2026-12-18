@@ -5,6 +5,7 @@ namespace Tests\Feature\Api\V1\Roles;
 use App\Models\User;
 use App\Platform\Installation\InstallationState;
 use Database\Seeders\PermissionCatalogSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\RequestsDirectoryExports;
@@ -14,11 +15,18 @@ final class PortalPermissionCutoverTest extends TestCase
 {
     use RequestsDirectoryExports;
 
+    protected function tearDown(): void
+    {
+        // This suite builds different Teams schemas; the next RefreshDatabase test must migrate again.
+        RefreshDatabaseState::$migrated = false;
+        parent::tearDown();
+    }
+
     #[DataProvider('modes')]
     public function test_portal_requires_reconciled_roles_without_expanding_legacy_eligibility(bool $teams): void
     {
         config(['permission.teams' => $teams]);
-        $this->artisan('migrate')->assertSuccessful();
+        $this->artisan('migrate:fresh')->assertSuccessful();
         InstallationState::create($teams);
 
         $admin = User::factory()->create(['is_admin' => true]);
@@ -68,7 +76,7 @@ final class PortalPermissionCutoverTest extends TestCase
     public function test_existing_routes_require_the_exact_action_permission(bool $teams): void
     {
         config(['permission.teams' => $teams]);
-        $this->artisan('migrate')->assertSuccessful();
+        $this->artisan('migrate:fresh')->assertSuccessful();
         InstallationState::create($teams);
         $admin = User::factory()->create(['is_admin' => true]);
         $this->seed(PermissionCatalogSeeder::class);
@@ -100,7 +108,7 @@ final class PortalPermissionCutoverTest extends TestCase
     public function test_installer_finishes_catalog_setup_for_a_claim_with_recorded_mode(bool $teams): void
     {
         config(['permission.teams' => $teams]);
-        $this->artisan('migrate')->assertSuccessful();
+        $this->artisan('migrate:fresh')->assertSuccessful();
         InstallationState::create($teams);
         $password = 'fictional-portal-install-proof';
         $admin = User::factory()->create(['is_admin' => true, 'password' => $password]);

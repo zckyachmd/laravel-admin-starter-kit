@@ -116,7 +116,8 @@ final class TeamPermissionsTest extends TestCase
             InstallationState::query()->update(['payload->permission_catalog_ready_at' => $malformed]);
             $this->assertFalse($permissions->allows($account, $design));
         }
-        InstallationState::query()->update(['payload->permission_teams' => 1, 'payload->permission_catalog_ready_at' => '2026-12-16 02:30:00']);
+        InstallationState::query()->update(['payload->permission_teams' => 1]);
+        InstallationState::query()->update(['payload->permission_catalog_ready_at' => '2026-12-16 02:30:00']);
         $this->assertFalse($permissions->allows($account, $design));
         InstallationState::query()->update(['payload->permission_teams' => true, 'locked' => false]);
         $this->assertFalse($permissions->allows($account, $design));
