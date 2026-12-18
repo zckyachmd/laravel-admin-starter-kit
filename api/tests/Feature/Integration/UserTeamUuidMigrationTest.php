@@ -34,6 +34,9 @@ final class UserTeamUuidMigrationTest extends TestCase
             'user_id' => 10, 'email' => 'pending@example.test', 'digest' => str_repeat('a', 64), 'identity_version' => str_repeat('b', 64),
             'expires_at' => now()->addDay(),
         ]);
+        $credential = '{"credentialId":"fixture","userHandle":"legacy-handle","signCount":4}';
+        DB::table('passkeys')->insert(['user_id' => 10, 'name' => 'Fixture key', 'credential_id' => 'fixture', 'credential' => $credential]);
+        DB::table('sessions')->insert(['id' => 'fixture-session', 'user_id' => 10, 'payload' => 'opaque-session', 'last_activity' => 1]);
         if ($teams) {
             DB::table('teams')->insert(['id' => 20, 'name' => 'Synthetic team', 'slug' => 'synthetic-team']);
             DB::table('team_memberships')->insert(['user_id' => 10, 'team_id' => 20]);
@@ -64,6 +67,17 @@ final class UserTeamUuidMigrationTest extends TestCase
         $this->assertSame($user, DB::table('model_has_roles')->where('model_type', User::class)->value('model_id'));
         $this->assertSame((string) $role, DB::table('model_has_roles')->where('model_type', Role::class)->value('model_id'));
         $this->assertSame($user, DB::table('account_email_verifications')->value('user_id'));
+        $this->assertSame($user, DB::table('passkeys')->value('user_id'));
+        $this->assertSame($credential, DB::table('passkeys')->value('credential'));
+        $this->assertSame($user, DB::table('sessions')->value('user_id'));
+        $this->assertSame('opaque-session', DB::table('sessions')->value('payload'));
+        if (DB::connection()->getDriverName() === 'pgsql') {
+            $this->assertSame('uuid', Schema::getColumnType('users', 'id'));
+            $this->assertSame('uuid', Schema::getColumnType('passkeys', 'user_id'));
+            if ($teams) {
+                $this->assertSame('uuid', Schema::getColumnType('teams', 'id'));
+            }
+        }
         $this->assertSame($user, DB::table('user_access_requests')->find($request)->pending_user_id);
         $this->assertSame($team ?? 'application', DB::table('user_access_requests')->find($request)->scope_key);
         $entry = DB::table('audit_log')->find($audit);
@@ -83,8 +97,14 @@ final class UserTeamUuidMigrationTest extends TestCase
         }
         $this->assertTrue(Schema::hasIndex('user_access_requests', ['scope_key', 'pending_user_id'], 'unique'));
         $this->assertTrue(Schema::hasIndex('users', ['id'], 'primary'));
-        $this->expectException(QueryException::class);
-        DB::table('user_preferences')->insert(['user_id' => '00000000-0000-7000-8000-000000000002']);
+        try {
+            DB::table('user_preferences')->insert([
+                'user_id' => '00000000-0000-7000-8000-000000000002', 'locale' => 'en', 'theme' => 'system',
+            ]);
+            $this->fail('An invalid UUID relationship was accepted.');
+        } catch (QueryException $error) {
+            $this->assertStringContainsString('foreign key', strtolower($error->getMessage()));
+        }
     }
 
     public function test_queue_preflight_preserves_old_schema_and_rows(): void
