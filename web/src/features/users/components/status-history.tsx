@@ -1,8 +1,8 @@
-import { ArrowRightIcon, ChevronDownIcon, ChevronRightIcon, CircleAlertIcon, KeyRoundIcon, UserRoundIcon, UsersRoundIcon, XIcon } from 'lucide-react';
+import { ChevronRightIcon, CircleAlertIcon, KeyRoundIcon, UserRoundIcon, UsersRoundIcon } from 'lucide-react';
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { HistoryEventChanges, HistoryEventDialog, HistoryEventSection } from '@/components/history-event-dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ApiHttpError } from '@/lib/api/errors';
 import { useDisplayTimeZone } from '@/lib/display-time-zone';
@@ -233,48 +233,21 @@ function History({ id, user, locale, expireSession, onDetailOpenChange }: Props)
         : state.failed === 'failed' ? <Button variant="secondary" onClick={() => load(next)}>{t.retry}</Button>
         : next && <Button variant="ghost" disabled={state.pending} onClick={() => load(next)}>{t.load}</Button>}
     </div>
-    <Dialog open={Boolean(selected)} onOpenChange={(open) => { if (!open) closeEvent(); }}>
-      {selected && <DialogContent layer="above-drawer" className="status-history-dialog" onCloseAutoFocus={(event) => {
-        event.preventDefault();
-        if (opener.current?.isConnected) opener.current.focus({ preventScroll: true });
-      }}>
-        <header className="ui-dialog-header status-history-dialog-heading">
-          <div><DialogDescription>{contextLabel(selected)}</DialogDescription>
-            <DialogTitle className="ui-dialog-title">{eventTitle(selected)}</DialogTitle></div>
-          <DialogClose className="ui-dialog-icon" type="button" aria-label={t.closeDetails}><XIcon aria-hidden="true" /></DialogClose>
-        </header>
-        <div className="status-history-dialog-body" data-dialog-scroll-body="">
-          <dl className="status-history-facts">
-            <div><dt>{t.when}</dt><dd><time dateTime={selected.occurred_at}>{date.format(new Date(selected.occurred_at))}</time></dd></div>
-            <div><dt>{t.actor}</dt><dd>{selected.actor_name ?? t.unknownActor}</dd></div>
-            <div><dt>{t.account}</dt><dd>{user.name}</dd></div>
-            {user.email && <div><dt>{t.email}</dt><dd>{user.email}</dd></div>}
-          </dl>
-          {selected.reason_detail && <section className="status-history-dialog-section">
-            <h4>{t.reason}{reason ? ' · ' + ui.reasons[reason] : ''}</h4>
-            <p>{selected.reason_detail}</p>
-          </section>}
-          {selected.sessions_ended !== undefined && <section className="status-history-dialog-section">
-            <h4>{t.outcome}</h4><p>{t.sessionCount(selected.sessions_ended)}</p>
-          </section>}
-          {!!selected.changes?.length && <details className="status-history-dialog-section status-history-changes">
-            <summary><span>{t.changes}</span><span className="status-history-count">{selected.changes.length}</span><ChevronDownIcon size={14} aria-hidden="true" /></summary>
-            <div className="status-history-change-list">
-              {selected.changes.map((change) => <div className="status-history-change" key={change.field}>
-                <h5>{t.accountStatus}</h5>
-                <dl className="status-history-transition">
-                  <div><dt>{t.before}</dt><dd>{label(change.before)}</dd></div>
-                  <ArrowRightIcon size={14} aria-hidden="true" />
-                  <div><dt>{t.after}</dt><dd>{label(change.after)}</dd></div>
-                </dl>
-              </div>)}
-            </div>
-          </details>}
-        </div>
-        <footer className="status-history-dialog-footer">
-          <DialogClose asChild><Button variant="secondary">{t.close}</Button></DialogClose>
-        </footer>
-      </DialogContent>}
-    </Dialog>
+    <HistoryEventDialog open={Boolean(selected)} onClose={closeEvent} opener={opener} layer="above-drawer"
+      context={selected ? contextLabel(selected) : ""} title={selected ? eventTitle(selected) : ""} detailsLabel={t.closeDetails} closeLabel={t.close} facts={selected ? [
+        { label: t.when, value: <time dateTime={selected.occurred_at}>{date.format(new Date(selected.occurred_at))}</time> },
+        { label: t.actor, value: selected.actor_name ?? t.unknownActor },
+        { label: t.account, value: user.name },
+        ...(user.email ? [{ label: t.email, value: user.email }] : []),
+      ] : []}>
+      {selected?.reason_detail && <HistoryEventSection label={t.reason + (reason ? ' · ' + ui.reasons[reason] : '')}>
+        {selected.reason_detail}
+      </HistoryEventSection>}
+      {selected?.sessions_ended !== undefined && <HistoryEventSection label={t.outcome}>
+        {t.sessionCount(selected.sessions_ended)}
+      </HistoryEventSection>}
+      <HistoryEventChanges label={t.changes} beforeLabel={t.before} afterLabel={t.after}
+        changes={selected?.changes?.map((change) => ({label: t.accountStatus, before: label(change.before), after: label(change.after)})) ?? []} />
+    </HistoryEventDialog>
   </section></>;
 }
