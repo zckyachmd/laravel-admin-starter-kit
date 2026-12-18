@@ -105,7 +105,11 @@ the effective direction to assistive technology. A compact trailing action
 track may omit the visible heading if its accessible name and button target
 remain. Wide header labels stay on one line. Unknown, no matches, no data,
 out-of-range page, loading and errors are distinct. Retain sticky header,
-expanded mobile rows, and vertical scroll handoff.
+expanded mobile rows, and vertical scroll handoff. In the compact table,
+keep a 64 px row floor, allow names two 17 px lines before truncating,
+and keep the separate status column and both 44 px touch targets. The
+full email stays available in the expanded row. Below 360 px the
+directory uses a 12 px page gutter rather than squeezing its controls.
 
 ## 5. Review gate
 

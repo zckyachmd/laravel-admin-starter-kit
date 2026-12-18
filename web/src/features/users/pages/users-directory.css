@@ -256,7 +256,23 @@
   .users-panel .data-table tbody [data-column=status] { font-size: .75rem; }
   .users-panel .data-table [data-column=actions] { padding-inline: 0; }
   .users-panel .users-row-expand { margin-inline-start: -.42rem; margin-inline-end: -.3rem; }
-  .data-table tbody > tr:not(.data-table-expanded) > :is(th, td) { padding-block: .22rem; }
+  .users-panel .data-table tbody > tr:not(.data-table-expanded) {
+    min-block-size: 64px;
+  }
+  .data-table tbody > tr:not(.data-table-expanded) > :is(th, td) { padding-block: 6px; }
+  .users-panel .data-table .users-identity-label {
+    gap: 2px;
+  }
+  .users-panel .data-table .users-identity-label strong {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 17px;
+    font-weight: 700;
+  }
+  .users-panel .data-table .users-identity-meta { line-height: 15px; }
   .data-table-expanded > td {
     display: block;
     box-sizing: border-box;
@@ -284,6 +300,10 @@
   .users-panel .data-table tbody [data-column=name] { padding-inline-end: 1px; }
   .users-panel .data-table .users-identity { gap: 4px; }
   .users-panel .data-table .users-avatar { width: 28px; height: 28px; }
+}
+@media (max-width: 359px) {
+  /* Recover room from the page gutters, not the two 44px row actions. */
+  .users-directory { margin-inline: -4px; }
 }
 @media (max-width: 600px) {
   .users-dialog-actions > button { flex: 1; }
@@ -533,6 +553,7 @@
 .ui-dialog-overlay:has(+ .users-status-confirmation) { z-index: 71; }
 
 @container users-directory (max-width: 42rem) {
+  .users-table-controls { row-gap: 10px; }
   .users-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
   .users-toolbar:not(:has(.users-export-trigger)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .users-toolbar > form { grid-column: 1 / -1; min-inline-size: 0; }

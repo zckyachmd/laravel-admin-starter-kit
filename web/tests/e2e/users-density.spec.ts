@@ -49,8 +49,19 @@ for (const width of [1440, 768, 390, 320]) {
     const first = region.getByRole('row').nth(1);
     const indicator = first.getByText(longName, { exact: true });
     await expect(indicator).toHaveCSS('text-overflow', 'ellipsis');
-    await expect(indicator).toHaveCSS('white-space', 'nowrap');
-    expect(await indicator.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
+    if (await first.locator('.users-row-expand').isVisible()) {
+      await expect(indicator).toHaveCSS('white-space', 'normal');
+      await expect(indicator).toHaveCSS('-webkit-line-clamp', '2');
+      await expect(indicator).toHaveCSS('line-height', '17px');
+      expect((await indicator.boundingBox())?.height).toBe(34);
+      expect(rowHeights[0]).toBeGreaterThanOrEqual(64);
+      const nameCell = (await first.locator('[data-column=name]').boundingBox())!;
+      const status = (await first.locator('[data-column=status]').boundingBox())!;
+      expect(nameCell.x + nameCell.width).toBeLessThanOrEqual(status.x + 1);
+    } else {
+      await expect(indicator).toHaveCSS('white-space', 'nowrap');
+      expect(await indicator.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
+    }
     await expect(first.getByText(longEmail, { exact: true })).toHaveCSS('text-overflow', 'ellipsis');
     const disabledIdentity = region.getByRole('rowheader', { name: /Pengguna Demo 7/ });
     await expect(disabledIdentity).toBeVisible();
@@ -65,12 +76,23 @@ for (const width of [1440, 768, 390, 320]) {
     await capture('directory-dense');
 
     const filter = page.getByRole('button', { name: 'Filter', exact: true });
-    await filter.click();
-    await expect(filter).toHaveAttribute('aria-expanded', 'true');
-    if (width >= 768) {
-      const search = await page.getByRole('search').locator('.ui-input-group').boundingBox();
-      const control = await filter.boundingBox();
-      expect(search?.y).toBe(control?.y);
+    const search = (await page.getByRole('search').locator('.ui-input-group').boundingBox())!;
+    const filterFields = page.locator('.users-inline-filters [data-slot=select-trigger]');
+    const compactToolbar = await filter.isVisible();
+    expect(compactToolbar).toBe(width < 1440);
+    if (compactToolbar) {
+      await filter.click();
+      await expect(filter).toHaveAttribute('aria-expanded', 'true');
+      const control = (await filter.boundingBox())!;
+      expect(control.y).toBeGreaterThanOrEqual(search.y + search.height);
+    }
+    await expect(filterFields).toHaveCount(2);
+    for (const field of await filterFields.all()) {
+      await expect(field).toBeVisible();
+      const box = (await field.boundingBox())!;
+      expect(box.height).toBe(44);
+      if (compactToolbar) expect(box.y).toBeGreaterThan(search.y + search.height);
+      else expect(Math.abs(box.y - search.y)).toBeLessThanOrEqual(1);
     }
     await capture('directory-filters');
 
@@ -171,7 +193,7 @@ test.describe('rightward drawer motion', () => {
       await expect(html).toHaveAttribute('data-drawer-animation-route', '/users/1');
       await expect(page).toHaveURL(/\/users\?q=Nara&lang=en$/);
       await expect(drawer).toHaveCount(0);
-      await expect(page.getByRole('button', { name: 'Filter', exact: true })).not.toBeFocused();
+      await expect(page.locator('.users-toolbar :is(button, input):focus')).toHaveCount(0);
     });
   }
 });
