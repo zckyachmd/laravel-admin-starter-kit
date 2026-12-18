@@ -222,6 +222,26 @@ class AuthTest extends TestCase
         }
     }
 
+    public function test_legacy_numeric_identity_expires_the_session_instead_of_rewriting_it(): void
+    {
+        config(['session.driver' => 'database', 'session.secure' => true]);
+        $cookieName = config('session.cookie');
+        $guest = $this->requestAuth('GET', '/csrf')->assertNoContent();
+        $sessionId = $guest->getCookie($cookieName)->getValue();
+        $session = DB::table('sessions')->where('id', $sessionId);
+        $payload = json_decode(base64_decode($session->value('payload')), true, flags: JSON_THROW_ON_ERROR);
+        $payload[Auth::guard('web')->getName()] = 1;
+        $session->update(['payload' => base64_encode(json_encode($payload, JSON_THROW_ON_ERROR))]);
+
+        $expired = $this->requestAuth('GET', '/session', $this->cookiesFrom($guest))->assertUnauthorized();
+
+        $this->assertDatabaseMissing('sessions', ['id' => $sessionId]);
+        $newId = $expired->getCookie($cookieName)->getValue();
+        $this->assertNotSame($sessionId, $newId);
+        $this->assertDatabaseHas('sessions', ['id' => $newId, 'user_id' => null]);
+        $this->requestAuth('GET', '/session', $this->cookiesFrom($expired))->assertUnauthorized();
+    }
+
     public function test_only_explicit_opt_in_makes_the_same_revocable_session_persistent(): void
     {
         $this->provision(self::PASSWORD)->assertSuccessful();
