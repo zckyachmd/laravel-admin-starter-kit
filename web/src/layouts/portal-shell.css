@@ -284,6 +284,13 @@ body:has(.portal-drawer) [data-sonner-toaster]:not(.portal-drawer [data-sonner-t
   .portal-nav-item[aria-expanded]:not(.portal-nav-rail-group) svg:last-child { transition: rotate 150ms ease-out; }
   @keyframes portal-menu-in { from { opacity: 0; translate: 0 -3px; } }
 }
+.portal-content :is(h1.ui-title, .dashboard-page-heading h1) {
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 700;
+  letter-spacing: -.035em;
+}
+
 /* Keep the mobile shell edge-to-edge; desktop uses the legacy inset workspace frame. */
 @media (min-width: 1024px) {
   .portal-workspace {
@@ -293,7 +300,6 @@ body:has(.portal-drawer) [data-sonner-toaster]:not(.portal-drawer [data-sonner-t
     --panel: var(--workspace-panel);
     --line: var(--workspace-border);
     --portal-card-shadow: var(--shadow-workspace);
-    --portal-heading-size: 2.125rem;
     --portal-sidebar-panel: var(--portal-surround);
     background: var(--portal-surround);
   }
@@ -308,10 +314,8 @@ body:has(.portal-drawer) [data-sonner-toaster]:not(.portal-drawer [data-sonner-t
   .portal-content :is(.ui-panel:not(dialog), .dashboard-overview-card) { box-shadow: var(--portal-card-shadow); }
   .portal-content .ui-panel:not(dialog) { padding: 20px; }
   .portal-content :is(h1.ui-title, .dashboard-page-heading h1) {
-    font-size: var(--portal-heading-size);
-    line-height: 1.18;
-    font-weight: 720;
-    letter-spacing: -.035em;
+    font-size: 30px;
+    line-height: 36px;
   }
   .portal-topbar { flex-shrink: 0; border-radius: 19px 19px 0 0; }
   .portal-footer { flex-shrink: 0; border-radius: 0 0 19px 19px; }

@@ -4,7 +4,7 @@ import { prefersReducedMotion } from '@/lib/motion-preference';
 import { AccountAvatar } from '@/components/account-avatar';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { PortalLink, usePortalLocation } from '@/lib/portal-routing';
-import { BellIcon, BellOffIcon, LogOutIcon } from 'lucide-react';
+import { BellIcon, BellOffIcon, HouseIcon, LogOutIcon } from 'lucide-react';
 import { AppLoadingScreen } from '@/components/app-loading-screen';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
@@ -253,7 +253,10 @@ export function PortalLayout({ avatar,
               <ol>
                 {breadcrumbParents.map(({ label, path }, index) => <li key={path ?? label}>
                   {index > 0 && <span aria-hidden="true">›</span>}
-                  {path ? <PortalLink to={portalHref(path, languageQuery)}>{label}</PortalLink> : <span>{label}</span>}
+                  {path ? <PortalLink to={portalHref(path, languageQuery)} title={index === 0 ? label : undefined}>
+                    {index === 0 && <HouseIcon className="portal-breadcrumb-home" size={16} aria-hidden="true" />}
+                    <span>{label}</span>
+                  </PortalLink> : <span>{label}</span>}
                 </li>)}
                 <li>
                   {breadcrumbParents.length > 0 && <span aria-hidden="true">›</span>}

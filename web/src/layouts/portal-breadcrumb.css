@@ -17,3 +17,23 @@
   .portal-breadcrumb li:not(:first-child, :last-child) { display: none; }
   .portal-breadcrumb ol, .portal-breadcrumb li { gap: .3rem; }
 }
+
+.portal-breadcrumb-home { display: none; }
+
+@media (max-width: 360px) {
+  .portal-breadcrumb li:first-child > a {
+    display: grid;
+    place-items: center;
+    inline-size: 24px;
+    min-block-size: 24px;
+  }
+  .portal-breadcrumb li:first-child > a > span {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .portal-breadcrumb-home { display: block; }
+  .portal-breadcrumb ol, .portal-breadcrumb li { align-items: center; }
+}
