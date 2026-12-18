@@ -32,7 +32,7 @@ final class AuditCursorTest extends TestCase
             ->assertOk()->assertJsonCount(50, 'data')->assertJsonPath('has_more', true);
         $last = $this->getJson('/api/v1/audit-trail?'.http_build_query(['cursor' => $second->json('next_cursor')]))
             ->assertOk()->assertJsonCount(2, 'data')->assertJsonPath('has_more', false)->assertJsonMissingPath('next_cursor');
-        $this->assertSame($subjects->pluck('public_id')->reverse()->values()->all(), array_merge(array_column($second->json('data'), 'subject_user_id'), array_column($last->json('data'), 'subject_user_id')));
+        $this->assertSame($subjects->pluck('id')->reverse()->values()->all(), array_merge(array_column($second->json('data'), 'subject_user_id'), array_column($last->json('data'), 'subject_user_id')));
         $this->getJson('/api/v1/audit-trail?cursor[]=invalid')->assertUnprocessable();
         $this->getJson('/api/v1/audit-trail?cursor=invalid')->assertUnprocessable();
     }

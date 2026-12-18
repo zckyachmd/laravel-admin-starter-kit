@@ -15,6 +15,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 final class TeamHistoryScopeTest extends TestCase
@@ -27,8 +28,9 @@ final class TeamHistoryScopeTest extends TestCase
         $team = Team::query()->where('slug', 'default')->firstOrFail();
         $recorder = app(ActivityRecorder::class);
         $id = str_repeat('a', 32);
+        $otherTeam = (string) Str::uuid7();
         $recorder->moduleVisited($admin, VisitModule::Dashboard, $id, teamId: $team->id);
-        $recorder->moduleVisited($admin, VisitModule::Dashboard, $id, teamId: 21);
+        $recorder->moduleVisited($admin, VisitModule::Dashboard, $id, teamId: $otherTeam);
         $recorder->moduleVisited($admin, VisitModule::Dashboard, $id);
         $recorder->moduleVisited($admin, VisitModule::Dashboard, $id, teamId: $team->id);
 
@@ -37,8 +39,8 @@ final class TeamHistoryScopeTest extends TestCase
             ->assertOk()->assertJsonCount(1, 'data');
 
         $connection = DB::connection();
-        $connection->transaction(function () use ($admin, $connection, $team): void {
-            foreach ([null, $team->id, 21] as $teamId) {
+        $connection->transaction(function () use ($admin, $connection, $team, $otherTeam): void {
+            foreach ([null, $team->id, $otherTeam] as $teamId) {
                 app(AuditLogWriter::class)->record($connection, $admin->id, $admin->id,
                     'web_push_preference_changed', 'Synthetic change',
                     ['old' => ['web_push_enabled' => $teamId === $team->id], 'attributes' => ['web_push_enabled' => $teamId !== $team->id]], teamId: $teamId);

@@ -4,11 +4,12 @@ namespace App\Http\Resources\V1\Audit;
 
 use App\Actions\Users\AssistUserEmailVerification;
 use App\Actions\Users\DisableUserSignInFactor;
-use App\Enums\UserSecurityFactor;
 use App\Actions\Users\EndUserSessions;
+use App\Enums\UserSecurityFactor;
 use App\Enums\UserStatusReason;
 use App\Models\AuditLog;
 use App\Platform\Activity\SettingsAudit;
+use App\Support\PublicIds;
 
 final class AuditTrailEntry
 {
@@ -46,7 +47,8 @@ final class AuditTrailEntry
     public function project(AuditLog $entry, string $userClass, bool $mayReadUserStatusReason = false, bool $mayReadUserRecoveryReason = false, bool $mayReadSessionEndReason = false): ?array
     {
         $event = $entry->event;
-        if (in_array($event, self::TEAM_EVENTS, true) && filter_var($entry->getAttribute('team_id'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) === false) {
+        $teamId = $entry->getAttribute('team_id');
+        if (in_array($event, self::TEAM_EVENTS, true) && (! is_string($teamId) || ! PublicIds::valid($teamId))) {
             return null;
         }
         $actor = self::userId($entry->causer_type, $entry->causer_id, $userClass);
@@ -116,15 +118,9 @@ final class AuditTrailEntry
         ] + $more;
     }
 
-    private static function userId(?string $type, mixed $id, string $userClass): ?int
+    private static function userId(?string $type, mixed $id, string $userClass): ?string
     {
-        if ($type !== $userClass || (! is_int($id) && ! is_string($id))) {
-            return null;
-        }
-
-        $number = filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-
-        return $number === false ? null : $number;
+        return $type === $userClass && is_string($id) && PublicIds::valid($id) ? $id : null;
     }
 
     /** @param list<string> $fields
@@ -181,7 +177,7 @@ final class AuditTrailEntry
     }
 
     /** @return array{first_admin: bool}|null */
-    private function consoleCreation(AuditLog $entry, ?int $actor): ?array
+    private function consoleCreation(AuditLog $entry, ?string $actor): ?array
     {
         $first = $entry->getProperty('first_admin');
 

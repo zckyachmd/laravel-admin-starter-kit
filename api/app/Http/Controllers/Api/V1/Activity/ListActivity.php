@@ -10,6 +10,7 @@ use App\Platform\Activity\HistoryTeam;
 use App\Platform\Activity\VisitModule;
 use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Auth\Access\TeamPermissions;
+use App\Support\PublicIds;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\JsonResponse;
@@ -69,22 +70,17 @@ final class ListActivity
             }
         }
 
-        if ($teamId === null && $data !== [] && Gate::allows(PermissionCatalog::READ_USERS)) {
-            $ids = array_values(array_unique(array_column($data, 'actor_id')));
-            $names = User::query()->whereIntegerInRaw('id', $ids)->where('is_disabled', false)->pluck('name', 'id');
+        $ids = array_values(array_unique(array_filter(array_column($data, 'actor_id'))));
+        if ($ids !== []) {
+            $mayReadActorNames = $teamId === null && Gate::allows(PermissionCatalog::READ_USERS);
+            $actors = User::query()->whereIn('id', $ids)
+                ->get($mayReadActorNames ? ['id', 'name', 'is_disabled'] : ['id'])->keyBy('id');
             foreach ($data as &$entry) {
-                $name = $names[$entry['actor_id']] ?? '';
-                if (trim($name) !== '') {
-                    $entry['actor_name'] = $name;
+                $actor = $entry['actor_id'] === null ? null : $actors->get($entry['actor_id']);
+                $entry['actor_id'] = $actor?->id;
+                if ($mayReadActorNames && $actor !== null && ! $actor->is_disabled && trim($actor->name) !== '') {
+                    $entry['actor_name'] = $actor->name;
                 }
-            }
-            unset($entry);
-        }
-
-        if ($data !== []) {
-            $publicIds = User::query()->whereIntegerInRaw('id', array_column($data, 'actor_id'))->pluck('public_id', 'id');
-            foreach ($data as &$entry) {
-                $entry['actor_id'] = $publicIds[$entry['actor_id']] ?? null;
             }
             unset($entry);
         }
@@ -124,7 +120,7 @@ final class ListActivity
             ->map(static fn (stdClass $row): array => [$source, $row])->values()->all();
     }
 
-    /** @return array{actor_id:int,event:string,occurred_at:string,module?:string}|null */
+    /** @return array{actor_id:?string,event:string,occurred_at:string,module?:string}|null */
     private function project(string $source, stdClass $row): ?array
     {
         $event = $row->event;
@@ -146,7 +142,7 @@ final class ListActivity
         }
 
         return [
-            'actor_id' => (int) $row->causer_id,
+            'actor_id' => is_string($row->causer_id) && PublicIds::valid($row->causer_id) ? $row->causer_id : null,
             'event' => $event,
             'occurred_at' => Carbon::parse((string) $row->created_at, 'UTC')->format('Y-m-d\TH:i:s\Z'),
             ...($module === null ? [] : ['module' => $module]),
@@ -154,7 +150,7 @@ final class ListActivity
     }
 
     /** @return array{source:string,time:string,id:int}|null */
-    private function cursor(?string $value, ?int $teamId, string $kind): ?array
+    private function cursor(?string $value, ?string $teamId, string $kind): ?array
     {
         if ($value === null) {
             return null;

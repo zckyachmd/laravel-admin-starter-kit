@@ -19,7 +19,7 @@ final class ActivityRecorder
 
     public const string MODULE_VISITED = 'module_visited';
 
-    public function moduleVisited(User $actor, VisitModule $module, string $requestId, ?int $teamId = null): void
+    public function moduleVisited(User $actor, VisitModule $module, string $requestId, ?string $teamId = null): void
     {
         if (! Cache::add('portal-activity:visit:'.($teamId ?? 'instance').':'.$actor->getKey().':'.$module->value, true, 300)) {
             return;
@@ -46,7 +46,7 @@ final class ActivityRecorder
         }
     }
 
-    public function directoryExported(User $actor, string $requestId, ?int $teamId = null): void
+    public function directoryExported(User $actor, string $requestId, ?string $teamId = null): void
     {
         activity(self::ACTIVITY)
             ->causedBy($actor)

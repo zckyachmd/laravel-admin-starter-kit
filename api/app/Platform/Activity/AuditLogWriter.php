@@ -22,13 +22,13 @@ final readonly class AuditLogWriter
      */
     public function record(
         Connection $connection,
-        ?int $actorId,
-        ?int $subjectUserId,
+        ?string $actorId,
+        ?string $subjectUserId,
         string $event,
         string $description,
         array $attributeChanges = [],
         array $properties = [],
-        ?int $teamId = null,
+        ?string $teamId = null,
     ): AuditLog {
         if ($connection->transactionLevel() < 1) {
             throw new LogicException('Portal audit must be written inside the business transaction.');

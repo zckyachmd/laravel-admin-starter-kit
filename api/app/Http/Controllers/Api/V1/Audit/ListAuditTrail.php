@@ -50,9 +50,6 @@ final class ListAuditTrail
             });
         }
         $entries = $query->limit(self::SCAN_LIMIT + 1)->get();
-        $ids = $entries->pluck('causer_id')->merge($entries->pluck('subject_id'))->filter()->unique()->values()->all();
-        $publicIds = User::query()->whereIntegerInRaw('id', $ids)->pluck('public_id', 'id');
-
         $data = [];
         $last = null;
         $processed = 0;
@@ -66,12 +63,21 @@ final class ListAuditTrail
             if ($row === null) {
                 continue;
             }
-            foreach (['actor_id', 'subject_user_id'] as $field) {
-                if (isset($row[$field])) {
-                    $row[$field] = $publicIds[$row[$field]] ?? null;
+            $data[] = $row;
+        }
+
+        // A deleted account does not become linkable through a retained audit record.
+        $ids = collect($data)->pluck('actor_id')->merge(collect($data)->pluck('subject_user_id'))->filter()->unique()->values();
+        if ($ids->isNotEmpty()) {
+            $visibleIds = array_fill_keys(User::query()->whereIn('id', $ids)->pluck('id')->all(), true);
+            foreach ($data as &$row) {
+                foreach (['actor_id', 'subject_user_id'] as $field) {
+                    if (isset($row[$field]) && ! isset($visibleIds[$row[$field]])) {
+                        $row[$field] = null;
+                    }
                 }
             }
-            $data[] = $row;
+            unset($row);
         }
 
         $hasMore = $last !== null && $processed < $entries->count();
@@ -86,7 +92,7 @@ final class ListAuditTrail
     }
 
     /** @return array{string, int}|null */
-    private function cursor(Request $request, ?int $teamId): ?array
+    private function cursor(Request $request, ?string $teamId): ?array
     {
         $value = $request->query('cursor');
         if ($value === null && ! $request->query->has('cursor')) {

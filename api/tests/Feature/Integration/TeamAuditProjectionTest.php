@@ -10,6 +10,7 @@ use App\Platform\Auth\Access\TeamPermissions;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 final class TeamAuditProjectionTest extends TestCase
@@ -34,7 +35,7 @@ final class TeamAuditProjectionTest extends TestCase
             ], $where, $team->id);
             $write->record($db, $admin->id, $subject, 'team_role_assignment_changed', 'Assigned',
                 ['old' => ['assigned' => false], 'attributes' => ['assigned' => true]], $where, $team->id);
-            foreach ([$team->id, 21, null] as $teamId) {
+            foreach ([$team->id, (string) Str::uuid7(), null] as $teamId) {
                 $write->record($db, $admin->id, $subject, 'team_member_removed', 'Removed',
                     ['old' => ['member' => true], 'attributes' => ['member' => false]], teamId: $teamId);
             }
@@ -43,7 +44,7 @@ final class TeamAuditProjectionTest extends TestCase
         });
 
         $this->actingAs($admin)->getJson('/api/v1/audit-trail')->assertOk()->assertJsonCount(0, 'data');
-        $request = Request::create("/api/v1/teams/{$team->public_id}/audit-trail?team_id=21");
+        $request = Request::create("/api/v1/teams/{$team->id}/audit-trail?team_id=21");
         $request->setUserResolver(fn () => $admin);
         $request->attributes->set(Team::class, $team);
         $rows = app(ListAuditTrail::class)(app(AuditTrailEntry::class), $request, app(TeamPermissions::class))->getData(true)['data'];
@@ -68,6 +69,8 @@ final class TeamAuditProjectionTest extends TestCase
         $team = Team::query()->where('slug', 'default')->firstOrFail();
         $db = DB::connection();
         $db->transaction(function () use ($admin, $db, $team): void {
+            $otherTeam = (string) Str::uuid7();
+            $deletedId = (string) Str::uuid7();
             $writer = app(AuditLogWriter::class);
             $id = $admin->id;
             $extra = ['request_id' => str_repeat('a', 32), 'token_digest' => 'secret', 'recipient_email' => 'private@example.test'];
@@ -76,26 +79,26 @@ final class TeamAuditProjectionTest extends TestCase
                 ['team_invitation_issued', $id, null, ['issuer_scope' => 'instance'], $team->id],
                 ['team_invitation_accepted', $id, $id, [], $team->id],
                 ['team_invitation_declined', null, null, [], $team->id],
-                ['team_member_added', $id, 41, [], $team->id],
-                ['team_invitation_accepted', $id, 41, [], $team->id],
+                ['team_member_added', $id, $deletedId, [], $team->id],
+                ['team_invitation_accepted', $id, $deletedId, [], $team->id],
                 ['team_invitation_declined', $id, null, [], $team->id],
                 ['team_invitation_issued', $id, null, ['issuer_scope' => 'unknown'], $team->id],
-                ['team_member_added', $id, 41, [], 21],
-                ['team_member_added', $id, 41, [], null],
+                ['team_member_added', $id, $deletedId, [], $otherTeam],
+                ['team_member_added', $id, $deletedId, [], null],
             ] as [$event, $actor, $subject, $properties, $teamId]) {
                 $writer->record($db, $actor, $subject, $event, 'Test admission', properties: $properties + $extra, teamId: $teamId);
             }
         });
 
         $this->actingAs($admin)->getJson('/api/v1/audit-trail')->assertOk()->assertJsonCount(0, 'data');
-        $request = Request::create("/api/v1/teams/{$team->public_id}/audit-trail?team_id=21");
+        $request = Request::create("/api/v1/teams/{$team->id}/audit-trail?team_id=21");
         $request->setUserResolver(fn () => $admin);
         $request->attributes->set(Team::class, $team);
         $rows = app(ListAuditTrail::class)(app(AuditTrailEntry::class), $request, app(TeamPermissions::class))->getData(true)['data'];
 
         $this->assertSame(['team_member_added', 'team_invitation_declined', 'team_invitation_accepted', 'team_invitation_issued'], array_column($rows, 'event'));
-        $this->assertSame([$admin->public_id, null, $admin->public_id, $admin->public_id], array_column($rows, 'actor_id'));
-        $this->assertSame([null, null, $admin->public_id, null], array_column($rows, 'subject_user_id'));
+        $this->assertSame([$admin->id, null, $admin->id, $admin->id], array_column($rows, 'actor_id'));
+        $this->assertSame([null, null, $admin->id, null], array_column($rows, 'subject_user_id'));
         $this->assertSame('instance', $rows[3]['issuer_scope']);
         $this->assertStringNotContainsString('private', json_encode($rows, JSON_THROW_ON_ERROR));
         $this->assertStringNotContainsString('secret', json_encode($rows, JSON_THROW_ON_ERROR));
