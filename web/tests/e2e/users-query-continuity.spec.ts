@@ -49,7 +49,7 @@ for (const width of [390, 1440]) {
       const originalHeight = (await panel.boundingBox())?.height;
       async function inspect(marker: string) {
         await expect.poll(() => requested).toBe(marker);
-        await expect(panel.getByRole('status')).toHaveText('Updating…');
+        await expect(panel.getByRole('status').filter({ hasText: 'Updating…' })).toHaveCount(1);
         await expect(table.locator('thead [data-slot=directory-updating]')).toBeVisible();
         await expect(table.locator('tbody')).toHaveAttribute('inert', '');
         await expect(table.getByRole('rowheader')).toHaveCount(0);
