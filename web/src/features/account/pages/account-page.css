@@ -124,10 +124,9 @@
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .account-profile-hero .account-actions > button { min-height: 44px; padding-inline: 6px; }
+  .account-profile-hero .account-actions > button { min-inline-size: 0; padding-inline: 6px; white-space: normal; }
   .account-email-row { display: grid; grid-template-columns: 34px minmax(0, 1fr); align-items: start; }
   .account-email-actions { grid-column: 2; justify-content: start; }
-  .account-email-actions > button, .account-authenticator-row > button { min-height: 44px; }
 }
 
 .ui-dialog-content.account-email-dialog { width: min(32rem, calc(100vw - 24px)); }
@@ -165,7 +164,8 @@
 }
 .account-profile-hero .portal-avatar { background: var(--auth-hero-muted); color: var(--account-hero-action-text); }
 .account-identity, .account-related, .account-preferences, .account-signin-methods, .account-sessions {
-  padding: clamp(.875rem, 2vw, 1.25rem);
+  padding: 16px;
+  border-radius: 16px;
 }
 .account-card-heading {
   display: flex;
@@ -192,20 +192,18 @@
 .account-sessions .account-row-copy strong { font-size: .9rem; }
 .account-sessions .account-row-copy time { font-variant-numeric: tabular-nums; }
 @media (max-width: 540px) {
-  .account-tabs { flex-wrap: nowrap; gap: clamp(.625rem, 3vw, 1rem); }
-  .account-tabs > a { font-size: .825rem; min-block-size: 42px; }
+  .account-tabs { gap: 0 clamp(.625rem, 3vw, 1rem); }
+  .account-tabs > a { font-size: .825rem; }
   .account-profile-hero { gap: .75rem; }
   .account-profile-hero .portal-avatar { width: 48px; height: 48px; flex-basis: 48px; }
   .account-profile-intro { flex-basis: 9rem; }
   .account-profile-intro h2 { line-height: 1.2; margin-block: .15rem; }
   .account-profile-intro > p:last-child { font-size: .8rem; }
   .account-email-actions { column-gap: .375rem; }
-  .account-preferences .account-language-select,
-  .account-preferences .account-row > button { min-block-size: 44px; }
-  .account-sessions-refresh { inline-size: 44px; min-block-size: 44px; padding: 0; }
+  .account-sessions-refresh { inline-size: 44px; padding: 0; }
   .account-sessions-refresh span, .account-session-last-label { display: none; }
   .account-sessions .account-row { gap: .5rem; }
-  .account-sessions .account-row button { min-block-size: 44px; padding-inline: .65rem; font-size: .8125rem; white-space: nowrap; }
+  .account-sessions .account-row button { padding-inline: .65rem; font-size: .8125rem; }
 }
 
 .account-profile-details { display: grid; gap: 14px; }
@@ -298,4 +296,40 @@
   .account-method-menu-trigger svg { inline-size: 12px; }
   .account-signin-methods .account-row-icon { inline-size: 30px; block-size: 30px; }
   :is(.account-signin-methods > .account-row > button, .account-method-menu-trigger) { min-block-size: 50px; font-size: .8rem; }
+}
+
+.ui-dialog-content.account-session-confirm { width: min(25rem, calc(100vw - 24px)); }
+
+@media (max-width: 767px), (any-pointer: coarse) {
+  .portal-account-page :is(
+    .account-tabs > a,
+    .account-profile-hero .account-actions > button,
+    .account-email-actions > button,
+    .account-preferences .account-language-select,
+    .account-preferences .account-row > button,
+    .account-preferences fieldset > label > span,
+    .account-preferences .account-dialog-footer > button,
+    .account-signin-methods > .account-row > button,
+    .account-method-menu-trigger,
+    .account-sessions button
+  ),
+  .ui-dialog-content:has(> .account-dialog-body) :is(.ui-dialog-icon, .ui-input, .account-dialog-footer > button) {
+    min-block-size: 44px;
+    min-inline-size: 44px;
+  }
+  .account-tabs > a { justify-content: center; }
+  .account-preferences fieldset > label > span { display: flex; align-items: center; justify-content: center; }
+  .ui-dialog-content:has(> .account-dialog-body) .ui-input { font-size: 16px; }
+}
+
+@media (max-width: 359px) {
+  .account-signin-methods > .account-row { grid-template-columns: 30px minmax(0, 1fr); }
+  .account-signin-methods > .account-row > :is(button, .account-method-actions) {
+    grid-column: 2;
+    justify-self: start;
+    inline-size: auto;
+    max-inline-size: 100%;
+  }
+  .account-signin-methods > .account-row > button, .account-method-menu-trigger { padding-inline: .75rem; }
+  .account-preferences form > .account-dialog-footer { flex-direction: column; }
 }

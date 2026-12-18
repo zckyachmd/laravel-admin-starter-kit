@@ -134,7 +134,7 @@ export function SessionsPanel({ locale, expireSession, controlsDisabled, revokin
     </ul>}
     {!loading && !loadError && sessions?.length === 1 && sessions[0]?.is_current && <p className="account-session-empty ui-muted">{layout.noOtherSessions}</p>}
     <Dialog open={!!selected} onOpenChange={(open) => { if (!open && !revoking) setSelected(undefined); }}>
-      <DialogContent role="alertdialog" aria-describedby={description}
+      <DialogContent className="account-session-confirm" role="alertdialog" aria-describedby={description}
         onOpenAutoFocus={(event) => { event.preventDefault(); cancel.current?.focus(); }}
         onCloseAutoFocus={(event) => { event.preventDefault(); (trigger.current?.isConnected ? trigger.current : title.current)?.focus(); }}>
         <DialogHeader title={selected ? layout.sessionEndTitle(selected.device_label || t.unknown) : t.revoke} closeLabel={layout.close} />
