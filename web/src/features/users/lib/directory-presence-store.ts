@@ -32,7 +32,7 @@ export function createDirectoryPresenceStore() {
 
   function write({ id, presence, last_seen_at }: PresenceRecord, refreshed: boolean) {
     const previous = entries.get(id);
-    if (!refreshed && previous?.refreshed) return;
+    if (!refreshed && previous && (previous.refreshed || presence === undefined)) return;
     const until = presence ? Date.parse(presence.expires_at) : NaN;
     const known = presence && (presence.state === 'online' || presence.state === 'idle' || presence.state === 'offline')
       && Number.isFinite(until) && until > Date.now();
