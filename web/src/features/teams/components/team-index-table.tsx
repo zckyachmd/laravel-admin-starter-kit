@@ -81,9 +81,10 @@ export function TeamIndexTable({ rows, loading, sort, changeSort, access, open, 
     return <DirectoryRowMenu kind={choice.kind} label={t.actions(team.name)} visualLabel={team.name} className="teams-index-row-options"
       close={() => setMenu(undefined)} restore={() => choice.anchor.isConnected && choice.anchor.focus({ preventScroll: true })}
       items={[
-        { id: 'summary', label: t.summary, icon: <InfoIcon size={16} aria-hidden="true" />, select: () => setSummary({ team, anchor: choice.anchor }) },
         ...shortcuts,
-        ...(access(team).canOpen ? [{ id: 'copy', label: t.copyLink, separatorBefore: shortcuts.length > 0,
+        { id: 'summary', label: t.summary, separatorBefore: shortcuts.length > 0,
+          icon: <InfoIcon size={16} aria-hidden="true" />, select: () => setSummary({ team, anchor: choice.anchor }) },
+        ...(access(team).canOpen ? [{ id: 'copy', label: t.copyLink,
           icon: <Link2Icon size={16} aria-hidden="true" />, select: () => {
             choice.anchor.focus({ preventScroll: true });
             void copyLink(team);

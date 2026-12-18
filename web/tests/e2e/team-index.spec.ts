@@ -80,8 +80,9 @@ test('Teams Index uses the header slot, persists Owner/Members sorting, and open
   await expect(menu.getByRole('menuitem', { name: 'Activity' })).toBeVisible();
   await expect(menu.getByRole('menuitem', { name: 'Open team' })).toHaveCount(0);
   await expect(menu.getByRole('menuitem', { name: 'Access requests' })).toBeVisible();
-  await expect(menu.getByRole('menuitem')).toHaveText(['Team summary', 'Access requests', 'Activity', 'Audit trail', 'Copy team link']);
+  await expect(menu.getByRole('menuitem')).toHaveText(['Access requests', 'Activity', 'Audit trail', 'Team summary', 'Copy team link']);
   await expect(menu.getByRole('separator')).toHaveCount(1);
+  await expect(menu.locator('[role="separator"] + [role="menuitem"]')).toHaveText('Team summary');
   await expect(menu.locator('.users-row-options-title')).toHaveText(active.name);
   const desktopMenu = await menu.boundingBox();
   const desktopItem = await menu.getByRole('menuitem').first().boundingBox();
