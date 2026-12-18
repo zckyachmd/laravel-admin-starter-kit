@@ -93,6 +93,10 @@ for (const [width, mode, theme] of [[1024, 'cursor', 'dark'], [1100, 'page', 'li
 
       await viewport.evaluate(el => { el.scrollLeft = 0; });
       await nameHead.getByRole('button', { name: 'Name' }).focus();
+      for (const header of ['Status', 'Last login', 'Account created']) {
+        await page.keyboard.press('Tab');
+        await expect(table.getByRole('columnheader', { name: header, exact: true }).getByRole('button')).toBeFocused();
+      }
       await page.keyboard.press('Tab');
       const actions = first.getByRole('button', { name: /Actions for Demo Operator 1/ });
       await expect(actions).toBeFocused();
