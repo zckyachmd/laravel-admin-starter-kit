@@ -13,7 +13,6 @@ use Illuminate\Foundation\Bootstrap\LoadConfiguration;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 use Spatie\Permission\Models\Role;
@@ -47,12 +46,12 @@ final class TeamAdmissionHttpTest extends TestCase
     {
         $this->migratePermissionSchema();
         $admin = $this->createPortalAdmin();
-        $team = (int) DB::table('teams')->where('slug', 'default')->value('id');
+        $team = DB::table('teams')->where('slug', 'default')->value('id');
         $recipient = User::factory()->create();
-        $url = '/api/v1/teams/'.$this->teamPublicId($team).'/users/admissions';
+        $url = '/api/v1/teams/'.$team.'/users/admissions';
 
         $this->actingAs($admin);
-        $admission = '/api/v1/teams/'.$this->teamPublicId($team).'/users/admission';
+        $admission = '/api/v1/teams/'.$team.'/users/admission';
         $this->getJson($admission)->assertOk()->assertExactJson(['data' => [
             'can_invite' => true, 'can_add_directly' => false, 'requires_totp' => false,
         ]]);
@@ -83,15 +82,15 @@ final class TeamAdmissionHttpTest extends TestCase
     {
         $this->migratePermissionSchema();
         $admin = $this->createPortalAdmin(['email_verified_at' => null]);
-        $team = (int) DB::table('teams')->insertGetId(['public_id' => (string) Str::uuid7(), 'slug' => 'design', 'name' => 'Design']);
+        $team = $this->insertTeamFixture(['slug' => 'design', 'name' => 'Design']);
         $recipient = User::factory()->unverified()->create(['email' => 'actual@example.test']);
         $other = User::factory()->create();
         $passwordBefore = $recipient->getAuthPassword();
         $accountCount = User::query()->count();
         $this->artisan('sync:settings')->assertSuccessful();
         $this->actingAs($admin);
-        $this->postJson('/api/v1/teams/'.$this->teamPublicId($team).'/users/invitations', ['email' => $recipient->email, 'password' => self::PASSWORD], self::ORIGIN)->assertNotFound();
-        $operator = '/api/v1/team-administration/'.$this->teamPublicId($team).'/invitations';
+        $this->postJson('/api/v1/teams/'.$team.'/users/invitations', ['email' => $recipient->email, 'password' => self::PASSWORD], self::ORIGIN)->assertNotFound();
+        $operator = '/api/v1/team-administration/'.$team.'/invitations';
         $this->postJson($operator, ['email' => 'unknown@example.test', 'password' => self::PASSWORD], self::ORIGIN)->assertNoContent(202);
         $this->postJson($operator, ['email' => $recipient->email, 'password' => self::PASSWORD], self::ORIGIN)->assertNoContent(202);
         $this->assertDatabaseMissing('team_memberships', ['team_id' => $team, 'user_id' => $recipient->id]);
@@ -150,7 +149,7 @@ final class TeamAdmissionHttpTest extends TestCase
     {
         $this->migratePermissionSchema();
         $admin = $this->createPortalAdmin();
-        $team = (int) DB::table('teams')->where('slug', 'default')->value('id');
+        $team = DB::table('teams')->where('slug', 'default')->value('id');
         $recipient = User::factory()->create();
         $this->artisan('sync:settings')->assertSuccessful();
         $this->instance(SendTeamInvitation::class, new class implements SendTeamInvitation
@@ -163,7 +162,7 @@ final class TeamAdmissionHttpTest extends TestCase
         Log::spy();
         $requestId = '0123456789abcdef0123456789abcdef';
         $this->withServerVariables(['PORTAL_REQUEST_ID' => $requestId])->actingAs($admin)
-            ->postJson('/api/v1/team-administration/'.$this->teamPublicId($team).'/invitations', [
+            ->postJson('/api/v1/team-administration/'.$team.'/invitations', [
                 'email' => $recipient->email, 'password' => self::PASSWORD,
             ], self::ORIGIN + ['X-Request-ID' => 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'])->assertNoContent(202);
 
@@ -184,11 +183,11 @@ final class TeamAdmissionHttpTest extends TestCase
     {
         $this->migratePermissionSchema();
         $admin = $this->createPortalAdmin();
-        $team = (int) DB::table('teams')->where('slug', 'default')->value('id');
+        $team = DB::table('teams')->where('slug', 'default')->value('id');
         $recipient = User::factory()->create(['email' => 'linked@example.test']);
         $pending = User::factory()->create(['email' => 'queued@example.test']);
-        $scoped = '/api/v1/teams/'.$this->teamPublicId($team).'/users/invitations';
-        $operator = '/api/v1/team-administration/'.$this->teamPublicId($team).'/invitations';
+        $scoped = '/api/v1/teams/'.$team.'/users/invitations';
+        $operator = '/api/v1/team-administration/'.$team.'/invitations';
         $this->actingAs($admin);
         $this->artisan('sync:settings')->assertSuccessful();
         InstanceSettings::set('team_direct_add', true);
@@ -222,7 +221,7 @@ final class TeamAdmissionHttpTest extends TestCase
         $this->patchJson('/api/v1/settings', ['password' => self::PASSWORD, 'settings' => ['team_invitations' => false]], self::ORIGIN)
             ->assertOk()->assertJsonPath('data.settings.team_invitations.enabled', false)
             ->assertJsonMissingPath('data.settings.member_invitations');
-        $this->getJson('/api/v1/teams/'.$this->teamPublicId($team).'/users/admission')->assertOk()
+        $this->getJson('/api/v1/teams/'.$team.'/users/admission')->assertOk()
             ->assertJsonPath('data.can_invite', false)->assertJsonPath('data.can_add_directly', true);
         foreach ([$scoped, $operator] as $issue) {
             $this->postJson($issue, ['email' => 'new@example.test', 'password' => self::PASSWORD], self::ORIGIN)->assertNotFound();
@@ -240,7 +239,7 @@ final class TeamAdmissionHttpTest extends TestCase
 
         $this->actingAs($admin)->patchJson('/api/v1/settings', ['password' => self::PASSWORD, 'settings' => ['team_invitations' => true]], self::ORIGIN)
             ->assertOk()->assertJsonPath('data.settings.team_invitations.enabled', true);
-        $this->getJson('/api/v1/teams/'.$this->teamPublicId($team).'/users/admission')->assertOk()->assertJsonPath('data.can_invite', true);
+        $this->getJson('/api/v1/teams/'.$team.'/users/admission')->assertOk()->assertJsonPath('data.can_invite', true);
         $this->assertDatabaseEmpty('jobs');
         $this->actingAs($recipient)->postJson('/api/v1/auth/team-invitations/accept', ['token' => $token], self::ORIGIN)->assertNoContent();
         $this->assertDatabaseHas('team_memberships', ['team_id' => $team, 'user_id' => $recipient->id]);
@@ -256,7 +255,7 @@ final class TeamAdmissionHttpTest extends TestCase
     {
         $this->migratePermissionSchema();
         $admin = $this->createPortalAdmin();
-        $team = (int) DB::table('teams')->where('slug', 'default')->value('id');
+        $team = DB::table('teams')->where('slug', 'default')->value('id');
         $inviter = User::factory()->create();
         $recipient = User::factory()->create();
         $role = Role::create(['team_id' => $team, 'name' => 'inviter', 'guard_name' => 'web']);
@@ -267,7 +266,7 @@ final class TeamAdmissionHttpTest extends TestCase
         }
         $this->artisan('sync:settings')->assertSuccessful();
         InstanceSettings::set('team_direct_add', true);
-        $url = '/api/v1/teams/'.$this->teamPublicId($team).'/users/admissions';
+        $url = '/api/v1/teams/'.$team.'/users/admissions';
         $this->actingAs($inviter)->postJson($url, ['email' => $recipient->email, 'password' => self::PASSWORD], self::ORIGIN)->assertForbidden();
         $this->actingAs($admin)->postJson($url, ['email' => $recipient->email, 'password' => self::PASSWORD], self::ORIGIN)->assertConflict();
         $this->assertDatabaseMissing('team_memberships', ['team_id' => $team, 'user_id' => $recipient->id]);

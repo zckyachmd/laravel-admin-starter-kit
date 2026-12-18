@@ -4,7 +4,6 @@ namespace Tests\Feature\Integration;
 
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Tests\Support\FreshPermissionSchema;
@@ -19,8 +18,8 @@ class TeamRoleScopeTest extends TestCase
     {
         config(['permission.teams' => true]);
         $this->migratePermissionSchema();
-        $design = DB::table('teams')->insertGetId(['public_id' => (string) Str::uuid7(), 'slug' => 'design', 'name' => 'Design']);
-        $support = DB::table('teams')->insertGetId(['public_id' => (string) Str::uuid7(), 'slug' => 'support', 'name' => 'Support']);
+        $design = $this->insertTeamFixture(['slug' => 'design', 'name' => 'Design']);
+        $support = $this->insertTeamFixture(['slug' => 'support', 'name' => 'Support']);
         $account = User::factory()->create();
         $user = SpatieTeamUser::query()->findOrFail($account->id);
         DB::table('team_memberships')->insert([

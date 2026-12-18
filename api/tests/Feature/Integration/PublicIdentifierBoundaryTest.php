@@ -17,32 +17,33 @@ final class PublicIdentifierBoundaryTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_account_identifiers_are_public_at_http_boundaries_and_numeric_in_storage(): void
+    public function test_accounts_have_one_uuid_primary_key_for_storage_and_http(): void
     {
         $actor = $this->createPortalAdmin();
         $member = User::factory()->create(['name' => 'UUID fixture']);
-        $this->assertIsInt($member->id);
-        $this->assertTrue(PublicIds::valid($member->public_id));
-        $this->assertNotSame($actor->public_id, $member->public_id);
+        $this->assertIsString($member->id);
+        $this->assertFalse(\Illuminate\Support\Facades\Schema::hasColumn('users', 'public_id'));
+        $this->assertTrue(PublicIds::valid($member->id));
+        $this->assertNotSame($actor->id, $member->id);
 
-        $this->actingAs($actor)->getJson('/api/v1/auth/session')->assertOk()->assertJsonPath('data.id', $actor->public_id);
-        $this->getJson('/api/v1/users?q=UUID+fixture')->assertOk()->assertJsonPath('data.0.id', $member->public_id);
-        $this->getJson('/api/v1/users/'.$member->public_id)->assertOk()->assertJsonPath('data.id', $member->public_id);
-        $this->getJson('/api/v1/users/'.$member->id)->assertNotFound();
-        $this->getJson('/api/v1/users/status-history?user_id='.$member->id)->assertUnprocessable()->assertJsonValidationErrors('user_id');
+        $this->actingAs($actor)->getJson('/api/v1/auth/session')->assertOk()->assertJsonPath('data.id', $actor->id);
+        $this->getJson('/api/v1/users?q=UUID+fixture')->assertOk()->assertJsonPath('data.0.id', $member->id);
+        $this->getJson('/api/v1/users/'.$member->id)->assertOk()->assertJsonPath('data.id', $member->id);
+        $this->getJson('/api/v1/users/123')->assertNotFound();
+        $this->getJson('/api/v1/users/status-history?user_id=123')->assertUnprocessable()->assertJsonValidationErrors('user_id');
 
         config(['session.driver' => 'database', 'session.connection' => null]);
 
         $this->withoutMiddleware(RequireXsrfToken::class);
-        $path = '/api/v1/users/'.$member->public_id.'/status';
+        $path = '/api/v1/users/'.$member->id.'/status';
         $body = ['is_disabled' => true, 'status_revision' => 0, 'reason' => 'administrative', 'reason_detail' => 'Fixture review'];
-        $this->patchJson($path, $body, ['X-Expected-Account' => (string) $actor->id])->assertConflict();
-        $this->patchJson($path, $body, ['X-Expected-Account' => $actor->public_id])->assertOk()->assertJsonPath('data.id', $member->public_id);
-        $this->assertDatabaseHas('users', ['id' => $member->id, 'public_id' => $member->public_id, 'is_disabled' => true]);
+        $this->patchJson($path, $body, ['X-Expected-Account' => '123'])->assertConflict();
+        $this->patchJson($path, $body, ['X-Expected-Account' => $actor->id])->assertOk()->assertJsonPath('data.id', $member->id);
+        $this->assertDatabaseHas('users', ['id' => $member->id, 'is_disabled' => true]);
         $this->assertDatabaseHas('audit_log', ['causer_id' => $actor->id, 'subject_id' => $member->id, 'event' => 'user_status_changed']);
 
         $this->expectException(LogicException::class);
-        $member->forceFill(['public_id' => (string) Str::uuid7()])->save();
+        $member->forceFill(['id' => (string) Str::uuid7()])->save();
     }
 
     public function test_team_scope_still_requires_permission_and_uses_public_identifiers(): void
@@ -54,12 +55,12 @@ final class PublicIdentifierBoundaryTest extends TestCase
         // Ensure the fixture has the installed team membership used by the directory filter.
         DB::table('team_memberships')->insertOrIgnore(['team_id' => $team->id, 'user_id' => $actor->id]);
 
-        $this->actingAs($actor)->getJson('/api/v1/teams/'.$team->public_id.'/users')->assertOk()
-            ->assertJsonPath('data.0.id', $actor->public_id);
-        $this->getJson('/api/v1/teams/'.$team->id.'/users')->assertNotFound();
-        $this->getJson('/api/v1/users?team_id='.$team->public_id)->assertOk()
-            ->assertJsonPath('meta.teams.0.id', $team->public_id);
-        $this->getJson('/api/v1/users?team_id='.$team->id)->assertUnprocessable();
-        $this->actingAs(User::factory()->create())->getJson('/api/v1/teams/'.$team->public_id.'/users')->assertNotFound();
+        $this->actingAs($actor)->getJson('/api/v1/teams/'.$team->id.'/users')->assertOk()
+            ->assertJsonPath('data.0.id', $actor->id);
+        $this->getJson('/api/v1/teams/123/users')->assertNotFound();
+        $this->getJson('/api/v1/users?team_id='.$team->id)->assertOk()
+            ->assertJsonPath('meta.teams.0.id', $team->id);
+        $this->getJson('/api/v1/users?team_id=123')->assertUnprocessable();
+        $this->actingAs(User::factory()->create())->getJson('/api/v1/teams/'.$team->id.'/users')->assertNotFound();
     }
 }

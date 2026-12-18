@@ -85,7 +85,7 @@ final class ManageUsersTest extends TestCase
         $this->migratePermissionSchema();
         $this->firstAdmin()->assertSuccessful();
         $this->artisan('app:install', ['--no-interaction' => true])->assertSuccessful();
-        $defaultTeam = (int) DB::table('teams')->where('slug', 'default')->value('id');
+        $defaultTeam = DB::table('teams')->where('slug', 'default')->value('id');
         $this->maintenance(true);
         $this->member(self::PASSWORD, 'baseline@example.test', 'fixture.baseline')->assertSuccessful();
         $existing = User::query()->where('email', 'baseline@example.test')->sole();
@@ -106,8 +106,8 @@ final class ManageUsersTest extends TestCase
         $this->actingAs($member)->getJson('/api/v1/auth/access-request')
             ->assertOk()->assertJsonPath('request_eligibility', 'eligible');
         $this->getJson('/api/v1/auth/access-request/teams')
-            ->assertOk()->assertJsonPath('data.0.id', $this->teamPublicId((int) $defaultTeam));
-        $this->postJson('/api/v1/auth/access-request', ['reason' => 'Need team access for my work.', 'team_ids' => [$this->teamPublicId((int) $defaultTeam)]])
+            ->assertOk()->assertJsonPath('data.0.id', $defaultTeam);
+        $this->postJson('/api/v1/auth/access-request', ['reason' => 'Need team access for my work.', 'team_ids' => [$defaultTeam]])
             ->assertCreated()->assertJsonCount(1, 'team_requests');
         $this->assertDatabaseMissing('team_memberships', ['user_id' => $member->id]);
         $this->assertSame('waiting_for_role', app(ManageUserAccessRequests::class)->requestEligibility($existing));

@@ -10,7 +10,6 @@ use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Bootstrap\LoadConfiguration;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
@@ -38,14 +37,14 @@ final class RoleAssignmentsTest extends TestCase
         $reader = $this->role($scope, 'read-users', 'users.read');
         $activity = $this->role($scope, 'read-activity', 'activity.read');
         $unsafe = $this->role($scope, 'mutating-role', 'users.change-member-status');
-        $url = '/api/v1/users/'.$member->public_id.'/custom-roles';
+        $url = '/api/v1/users/'.$member->id.'/custom-roles';
         $proof = ['password' => self::PASSWORD];
         $before = $member->getAttributes();
 
-        $this->actingAs($admin)->withHeader('X-Expected-Account', $admin->public_id)->getJson($url)->assertOk()->assertHeader('Cache-Control', 'no-store, private')
+        $this->actingAs($admin)->withHeader('X-Expected-Account', $admin->id)->getJson($url)->assertOk()->assertHeader('Cache-Control', 'no-store, private')
             ->assertJsonCount(2, 'data.roles')->assertJsonPath('data.requires_totp', false);
         $this->getJson('/api/v1/users')->assertOk()->assertJsonPath('meta.custom_role_assignment_available', true);
-        $this->putJson($url.'/'.$reader->getKey(), $proof, ['X-Expected-Account' => $member->public_id])->assertConflict();
+        $this->putJson($url.'/'.$reader->getKey(), $proof, ['X-Expected-Account' => $member->id])->assertConflict();
         $this->getJson($url)->assertOk()->assertJsonMissing(['assigned' => true]);
         $this->putJson($url.'/'.$unsafe->getKey(), $proof)->assertConflict();
         $this->putJson($url.'/'.$reader->getKey(), $proof)->assertOk()
@@ -57,7 +56,7 @@ final class RoleAssignmentsTest extends TestCase
         $this->assertFalse($member->can('access-admin'));
         $this->assertFalse($member->can('users.read'));
         $this->actingAs($member)->getJson('/api/v1/auth/session')->assertUnauthorized();
-        $this->actingAs($admin)->withHeader('X-Expected-Account', $admin->public_id);
+        $this->actingAs($admin)->withHeader('X-Expected-Account', $admin->id);
         $member->forceFill(['is_disabled' => true])->save();
         $this->travel(61)->seconds();
         $this->deleteJson($url.'/'.$reader->getKey(), $proof)->assertOk()
@@ -75,13 +74,13 @@ final class RoleAssignmentsTest extends TestCase
     {
         [$admin, $member, $scope] = $this->install(true);
         $role = $this->role($scope, 'viewer', 'users.read');
-        $foreignId = DB::table('teams')->insertGetId(['public_id' => (string) Str::uuid7(), 'slug' => 'other-fixture', 'name' => 'Other team']);
+        $foreignId = $this->insertTeamFixture(['slug' => 'other-fixture', 'name' => 'Other team']);
         $foreign = $this->role(['team_id' => $foreignId], 'other-viewer', 'users.read');
         $reserved = Role::query()->where($scope)->where('name', 'admin')->sole();
-        $url = '/api/v1/users/'.$member->public_id.'/custom-roles';
+        $url = '/api/v1/users/'.$member->id.'/custom-roles';
         $proof = ['password' => self::PASSWORD];
         $this->getJson($url)->assertUnauthorized();
-        $this->actingAs($admin)->withHeader('X-Expected-Account', $admin->public_id)->putJson($url.'/'.$foreign->getKey(), $proof)->assertNotFound();
+        $this->actingAs($admin)->withHeader('X-Expected-Account', $admin->id)->putJson($url.'/'.$foreign->getKey(), $proof)->assertNotFound();
         $this->putJson($url.'/'.$reserved->getKey(), $proof)->assertConflict();
         $this->putJson($url.'/'.$role->getKey(), ['password' => 'incorrect fixture'])
             ->assertUnprocessable()->assertJsonValidationErrors('password');

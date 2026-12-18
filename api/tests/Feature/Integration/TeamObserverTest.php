@@ -12,7 +12,6 @@ use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Bootstrap\LoadConfiguration;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Spatie\Permission\Models\Role;
@@ -46,19 +45,19 @@ final class TeamObserverTest extends TestCase
         $actor = $this->createPortalAdmin();
         $member = User::factory()->create(['name' => 'Synthetic member']);
         $default = DB::table('teams')->where('slug', 'default')->value('id');
-        $observer = DB::table('teams')->insertGetId(['public_id' => (string) Str::uuid7(), 'slug' => 'observer-only', 'name' => 'Observer only']);
+        $observer = $this->insertTeamFixture(['slug' => 'observer-only', 'name' => 'Observer only']);
         DB::table('team_memberships')->insert([
             ['team_id' => $default, 'user_id' => $member->id],
             ['team_id' => $observer, 'user_id' => $member->id],
         ]);
 
-        $this->actingAs($actor)->getJson('/api/v1/users?team_id='.$this->teamPublicId($default).'&q=Synthetic')->assertOk()
-            ->assertJsonPath('data.0.id', $member->public_id)->assertJsonCount(1, 'data.0.teams')
-            ->assertJsonPath('data.0.teams.0.id', $this->teamPublicId($default))->assertJsonCount(1, 'meta.teams')
+        $this->actingAs($actor)->getJson('/api/v1/users?team_id='.$default.'&q=Synthetic')->assertOk()
+            ->assertJsonPath('data.0.id', $member->id)->assertJsonCount(1, 'data.0.teams')
+            ->assertJsonPath('data.0.teams.0.id', $default)->assertJsonCount(1, 'meta.teams')
             ->assertJsonPath('meta.stats.total', 2);
-        $this->getJson('/api/v1/users?team_id='.$this->teamPublicId($observer))->assertNotFound();
-        $this->requestDirectoryExport($actor, ['team_id' => $this->teamPublicId($observer), 'format' => 'xlsx'])->assertNotFound();
-        $export = $this->requestDirectoryExport($actor, ['team_id' => $this->teamPublicId($default), 'q' => 'Synthetic'])->assertAccepted()->json('data.id');
+        $this->getJson('/api/v1/users?team_id='.$observer)->assertNotFound();
+        $this->requestDirectoryExport($actor, ['team_id' => $observer, 'format' => 'xlsx'])->assertNotFound();
+        $export = $this->requestDirectoryExport($actor, ['team_id' => $default, 'q' => 'Synthetic'])->assertAccepted()->json('data.id');
         $this->runDirectoryExport($export);
         $this->get('/api/v1/users/exports/'.$export.'/download')->assertOk()
             ->assertStreamedContent("\xef\xbb\xbfName,\"Application role\",\"Account status\"\r\n\"Synthetic member\",User,Active\r\n");
@@ -69,8 +68,8 @@ final class TeamObserverTest extends TestCase
         $this->migratePermissionSchema();
         $actor = $this->createPortalAdmin();
         $member = User::factory()->create(['name' => 'Synthetic role detail']);
-        $default = (int) DB::table('teams')->where('slug', 'default')->value('id');
-        $hidden = DB::table('teams')->insertGetId(['public_id' => (string) Str::uuid7(), 'slug' => 'hidden-catalog', 'name' => 'Hidden Catalog']);
+        $default = DB::table('teams')->where('slug', 'default')->value('id');
+        $hidden = $this->insertTeamFixture(['slug' => 'hidden-catalog', 'name' => 'Hidden Catalog']);
         foreach ([$default => 'catalog-visible', $hidden => 'catalog-private'] as $teamId => $name) {
             DB::table('team_memberships')->insert(['team_id' => $teamId, 'user_id' => $member->id]);
             $role = Role::query()->create(['team_id' => $teamId, 'guard_name' => 'web', 'name' => $name]);
@@ -81,18 +80,18 @@ final class TeamObserverTest extends TestCase
         }
 
         config(['auth.access.role_definitions_allowed' => true]);
-        $this->actingAs($member)->getJson('/api/v1/users/'.$member->public_id)->assertForbidden();
+        $this->actingAs($member)->getJson('/api/v1/users/'.$member->id)->assertForbidden();
         $this->actingAs($actor)->getJson('/api/v1/users?q=Synthetic+role+detail')->assertOk()
             ->assertJsonMissingPath('data.0.team_roles');
-        $this->getJson('/api/v1/users/'.$member->public_id)->assertOk()
-            ->assertJsonPath('data.team_roles', [['team_id' => $this->teamPublicId($default), 'roles' => ['catalog-visible']]])
-            ->assertJsonPath('data.role_manageable_team_ids', [$this->teamPublicId($default)])
+        $this->getJson('/api/v1/users/'.$member->id)->assertOk()
+            ->assertJsonPath('data.team_roles', [['team_id' => $default, 'roles' => ['catalog-visible']]])
+            ->assertJsonPath('data.role_manageable_team_ids', [$default])
             ->assertDontSee('catalog-private');
         config(['auth.access.role_definitions_allowed' => false]);
-        $this->getJson('/api/v1/users/'.$member->public_id)->assertOk()->assertJsonMissingPath('data.team_roles')
-            ->assertJsonPath('data.role_manageable_team_ids', [$this->teamPublicId($default)]);
+        $this->getJson('/api/v1/users/'.$member->id)->assertOk()->assertJsonMissingPath('data.team_roles')
+            ->assertJsonPath('data.role_manageable_team_ids', [$default]);
         config(['auth.access.role_assignments_allowed' => false]);
-        $this->getJson('/api/v1/users/'.$member->public_id)->assertOk()->assertJsonMissingPath('data.role_manageable_team_ids');
+        $this->getJson('/api/v1/users/'.$member->id)->assertOk()->assertJsonMissingPath('data.role_manageable_team_ids');
     }
 
     #[DataProvider('platformRoles')]
@@ -106,15 +105,15 @@ final class TeamObserverTest extends TestCase
         }
         $resident = User::factory()->create();
         $outsider = User::factory()->create();
-        $team = DB::table('teams')->insertGetId(['public_id' => (string) Str::uuid7(), 'slug' => 'engineering', 'name' => 'Engineering']);
+        $team = $this->insertTeamFixture(['slug' => 'engineering', 'name' => 'Engineering']);
         DB::table('team_memberships')->insert(['team_id' => $team, 'user_id' => $resident->id]);
-        $path = "/api/v1/teams/{$this->teamPublicId($team)}";
+        $path = "/api/v1/teams/{$team}";
         $this->withoutMiddleware(RequireXsrfToken::class);
 
-        $this->actingAs($admin)->withHeader('X-Expected-Account', $admin->public_id)->getJson('/api/v1/auth/session')->assertOk()
-            ->assertJsonFragment(['id' => $this->teamPublicId($team), 'name' => 'Engineering', 'read_only' => true])
+        $this->actingAs($admin)->withHeader('X-Expected-Account', $admin->id)->getJson('/api/v1/auth/session')->assertOk()
+            ->assertJsonFragment(['id' => $team, 'name' => 'Engineering', 'read_only' => true])
             ->assertJsonPath('data.active_team_id', null);
-        $selected = $this->putJson('/api/v1/auth/team', ['team_id' => $this->teamPublicId($team)])->assertOk()
+        $selected = $this->putJson('/api/v1/auth/team', ['team_id' => $team])->assertOk()
             ->assertJsonPath('data.active_team_read_only', true)
             ->assertJsonPath('data.navigation.users', true)
             ->assertJsonPath('data.navigation.activity', false)
@@ -122,11 +121,11 @@ final class TeamObserverTest extends TestCase
             ->assertJsonPath('data.navigation.roles', false)
             ->assertJsonPath('data.navigation.access_requests', false);
         $this->useTeamSelection($selected);
-        $this->getJson('/api/v1/auth/session')->assertOk()->assertJsonPath('data.active_team_id', $this->teamPublicId($team));
+        $this->getJson('/api/v1/auth/session')->assertOk()->assertJsonPath('data.active_team_id', $team);
         $this->getJson($path.'/users')->assertOk()
-            ->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $resident->public_id)
+            ->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $resident->id)
             ->assertJsonPath('meta.can_manage_access', false)
-            ->assertJsonMissing(['id' => $outsider->public_id]);
+            ->assertJsonMissing(['id' => $outsider->id]);
 
         $this->assertDatabaseHas('audit_log', ['event' => 'team_directory_observed', 'team_id' => $team, 'causer_id' => $admin->id]);
         foreach (['/users/export', '/users/admission', '/roles', '/activity', '/audit-trail', '/notifications'] as $suffix) {
@@ -135,18 +134,18 @@ final class TeamObserverTest extends TestCase
         $this->postJson($path.'/users/admissions', [])->assertNotFound();
         $this->getJson('/api/v1/access/roles')->assertNotFound();
         $this->deleteJson($path.'/users/'.$resident->id)->assertNotFound();
-        $this->getJson('/api/v1/users/'.$resident->public_id.'/custom-roles')
+        $this->getJson('/api/v1/users/'.$resident->id.'/custom-roles')
             ->assertStatus($role === PlatformRoles::SUPER_ADMIN ? 404 : 403);
         $this->assertDatabaseMissing('team_memberships', ['team_id' => $team, 'user_id' => $admin->id]);
         $this->assertDatabaseMissing('model_has_roles', ['team_id' => $team, 'model_id' => $admin->id]);
 
         $this->useTeamSelection($this->putJson('/api/v1/auth/team', ['team_id' => null])->assertOk()->assertJsonPath('data.active_team_id', null));
         $this->getJson('/api/v1/auth/session')->assertOk()->assertJsonPath('data.active_team_id', null);
-        $this->useTeamSelection($this->putJson('/api/v1/auth/team', ['team_id' => $this->teamPublicId($team)])->assertOk());
+        $this->useTeamSelection($this->putJson('/api/v1/auth/team', ['team_id' => $team])->assertOk());
         DB::table('teams')->where('id', $team)->update(['archived_at' => now()]);
         $this->getJson('/api/v1/auth/session')->assertOk()->assertJsonPath('data.active_team_id', null);
         $this->getJson($path.'/users')->assertNotFound();
-        $this->putJson('/api/v1/auth/team', ['team_id' => $this->teamPublicId($team)])->assertForbidden();
+        $this->putJson('/api/v1/auth/team', ['team_id' => $team])->assertForbidden();
 
         $this->actingAs($outsider)->getJson($path.'/users')->assertNotFound();
     }
@@ -155,7 +154,7 @@ final class TeamObserverTest extends TestCase
     {
         $this->migratePermissionSchema();
         $admin = $this->createPortalAdmin();
-        $team = DB::table('teams')->insertGetId(['public_id' => (string) Str::uuid7(), 'slug' => 'limited', 'name' => 'Limited']);
+        $team = $this->insertTeamFixture(['slug' => 'limited', 'name' => 'Limited']);
         DB::table('team_memberships')->insert(['team_id' => $team, 'user_id' => $admin->id]);
         $role = Role::create(['name' => 'portal-only', 'guard_name' => 'web', 'team_id' => $team]);
         $role->givePermissionTo(PermissionCatalog::ACCESS);
@@ -163,13 +162,13 @@ final class TeamObserverTest extends TestCase
             'team_id' => $team, 'model_id' => $admin->id, 'model_type' => $admin->getMorphClass(), 'role_id' => $role->id,
         ]);
 
-        $this->actingAs($admin)->withHeader('X-Expected-Account', $admin->public_id)->getJson('/api/v1/auth/session')->assertOk()
-            ->assertJsonFragment(['id' => $this->teamPublicId($team), 'name' => 'Limited'])
+        $this->actingAs($admin)->withHeader('X-Expected-Account', $admin->id)->getJson('/api/v1/auth/session')->assertOk()
+            ->assertJsonFragment(['id' => $team, 'name' => 'Limited'])
             ->assertJsonMissingPath('data.teams.1.read_only');
-        $this->withoutMiddleware(RequireXsrfToken::class)->putJson('/api/v1/auth/team', ['team_id' => $this->teamPublicId($team)])->assertOk()
+        $this->withoutMiddleware(RequireXsrfToken::class)->putJson('/api/v1/auth/team', ['team_id' => $team])->assertOk()
             ->assertJsonPath('data.navigation.users', false)
             ->assertJsonPath('data.navigation.diagnostics', true);
-        $this->getJson("/api/v1/teams/{$this->teamPublicId($team)}/users")->assertForbidden();
+        $this->getJson("/api/v1/teams/{$team}/users")->assertForbidden();
         $this->assertDatabaseMissing('audit_log', ['event' => 'team_directory_observed', 'team_id' => $team]);
     }
 

@@ -82,7 +82,7 @@ class UserHistoryTest extends TestCase
 
     private function path(User $user): string
     {
-        return '/api/v1/users/'.$user->public_id.'/history';
+        return '/api/v1/users/'.$user->id.'/history';
     }
 
     private function visible(int $id, string $event, string $context): array
@@ -96,7 +96,7 @@ class UserHistoryTest extends TestCase
         app(PermissionRegistrar::class)->forgetCachedPermissions();
     }
 
-    private function entry(User $actor, User $target, string $event, array $properties = [], array $changes = [], ?int $team = null): int
+    private function entry(User $actor, User $target, string $event, array $properties = [], array $changes = [], ?string $team = null): int
     {
         return DB::table('audit_log')->insertGetId([
             'log_name' => 'portal_audit', 'event' => $event, 'description' => 'not returned', 'team_id' => $team,

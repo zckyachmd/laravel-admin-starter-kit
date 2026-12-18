@@ -34,7 +34,7 @@ final class AsyncUserExportTest extends TestCase
     /** @return array<string,string> */
     private function headers(User $actor): array
     {
-        return ['X-Expected-Account' => $actor->public_id, 'X-CSRF-TOKEN' => 'export-fixture-csrf'];
+        return ['X-Expected-Account' => $actor->id, 'X-CSRF-TOKEN' => 'export-fixture-csrf'];
     }
 
     private function queue(User $actor, array $filter): string
@@ -297,7 +297,7 @@ final class AsyncUserExportTest extends TestCase
         $operator = $this->createPortalAdmin(['name' => 'Fixture Admin']);
         foreach (array_chunk(range(1, 999), 100) as $batch) {
             DB::table('users')->insert(array_map(static fn (int $i): array => [
-                'public_id' => (string) Str::uuid7(),
+                'id' => (string) Str::uuid7(),
                 'name' => 'Fixture', 'email' => "synthetic{$i}@example.test", 'password' => 'unused',
             ], $batch));
         }

@@ -7,7 +7,6 @@ use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Auth\Access\TeamPermissions;
 use App\Platform\Installation\InstallationState;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Tests\Support\FreshPermissionSchema;
@@ -140,12 +139,12 @@ final class TeamPermissionsTest extends TestCase
         $this->createPortalAdmin();
 
         return [
-            DB::table('teams')->insertGetId(['public_id' => (string) Str::uuid7(), 'slug' => 'design', 'name' => 'Design']),
-            DB::table('teams')->insertGetId(['public_id' => (string) Str::uuid7(), 'slug' => 'support', 'name' => 'Support']),
+            $this->insertTeamFixture(['slug' => 'design', 'name' => 'Design']),
+            $this->insertTeamFixture(['slug' => 'support', 'name' => 'Support']),
         ];
     }
 
-    private function role(?int $teamId, string $name, string ...$grants): Role
+    private function role(?string $teamId, string $name, string ...$grants): Role
     {
         $role = Role::query()->create(['team_id' => $teamId, 'name' => $name, 'guard_name' => 'web']);
         $role->givePermissionTo($grants);
@@ -153,13 +152,13 @@ final class TeamPermissionsTest extends TestCase
         return $role;
     }
 
-    private function enroll(User $user, int $teamId, Role $role): void
+    private function enroll(User $user, string $teamId, Role $role): void
     {
         DB::table('team_memberships')->insert(['team_id' => $teamId, 'user_id' => $user->id]);
         $this->assign($user, $teamId, $role);
     }
 
-    private function assign(User $user, int $teamId, Role $role): void
+    private function assign(User $user, string $teamId, Role $role): void
     {
         DB::table('model_has_roles')->insert([
             'role_id' => $role->id,

@@ -37,7 +37,7 @@ final class AccessDemoSeeder
         return array_column(self::teams($cohort), 'slug');
     }
 
-    /** @return array{teams: array<string, int>, roles: array<string, array<string, int>>} */
+    /** @return array{teams: array<string, string>, roles: array<string, array<string, int>>} */
     public function create(string $cohort): array
     {
         LocalUsersDemo::assertCanSeed();
@@ -54,12 +54,12 @@ final class AccessDemoSeeder
             ])->exists()) {
                 throw new RuntimeException('The default team is missing or its reserved Users demo role already exists. Nothing was changed.');
             }
-            $teams['default'] = (int) $default->getKey();
+            $teams['default'] = $default->id;
             $roles['default']['users-demo-member'] = $this->role($teams['default'], 'users-demo-member', self::OWN);
         }
         foreach (self::teams($cohort) as $name => ['slug' => $slug, 'roles' => $definitions]) {
             $team = TeamFactory::new()->create(compact('slug', 'name'));
-            $teams[$slug] = (int) $team->getKey();
+            $teams[$slug] = $team->id;
             foreach ($definitions as $roleName => $permissions) {
                 $roles[$slug][$roleName] = $this->role($teams[$slug], $roleName, $permissions);
             }
@@ -69,7 +69,7 @@ final class AccessDemoSeeder
     }
 
     /** @param list<string> $permissions */
-    private function role(int $team, string $name, array $permissions): int
+    private function role(string $team, string $name, array $permissions): int
     {
         if (array_diff($permissions, self::OWN) !== []) {
             throw new RuntimeException('Users demo roles may only grant Portal and own-account access.');

@@ -27,9 +27,9 @@ final class TeamUserExportTest extends TestCase
         $this->migratePermissionSchema();
         InstallationState::create(true);
         InstallationState::markCatalogReady(now('UTC')->toDateTimeString());
-        $design = DB::table('teams')->insertGetId(['public_id' => (string) Str::uuid7(), 'slug' => 'design', 'name' => 'Design']);
-        $support = DB::table('teams')->insertGetId(['public_id' => (string) Str::uuid7(), 'slug' => 'support', 'name' => 'Support']);
-        $other = DB::table('teams')->insertGetId(['public_id' => (string) Str::uuid7(), 'slug' => 'other', 'name' => 'Other']);
+        $design = $this->insertTeamFixture(['slug' => 'design', 'name' => 'Design']);
+        $support = $this->insertTeamFixture(['slug' => 'support', 'name' => 'Support']);
+        $other = $this->insertTeamFixture(['slug' => 'other', 'name' => 'Other']);
         $actor = User::factory()->create(['name' => 'Zebra Actor', 'is_admin' => false]);
         $designer = User::factory()->create(['name' => '=Design', 'email' => 'designer@example.test', 'is_disabled' => true]);
         $supporter = User::factory()->create(['name' => 'Hidden Support', 'email' => 'supporter@example.test', 'is_admin' => true]);
@@ -55,7 +55,7 @@ final class TeamUserExportTest extends TestCase
         }
 
         Route::get('/api/fixture/teams/{team}/users/export', ExportTeamUsers::class)->middleware(ResolveTeamContext::class);
-        $url = "/api/fixture/teams/{$this->teamPublicId($design)}/users/export";
+        $url = "/api/fixture/teams/{$design}/users/export";
         $this->getJson($url)->assertUnauthorized();
         $this->actingAs($actor);
         $this->travelTo(now('UTC')->setDate(2026, 12, 16)->setTime(1, 2, 3));
@@ -78,14 +78,14 @@ final class TeamUserExportTest extends TestCase
                 ->assertJsonValidationErrors('status');
         }
         $this->getJson($url.'?status%5B%5D=active')->assertUnprocessable()->assertJsonValidationErrors('status');
-        $this->getJson("/api/fixture/teams/{$this->teamPublicId($support)}/users/export?status=active")->assertForbidden();
-        $this->getJson("/api/fixture/teams/{$this->teamPublicId($support)}/users/export?status=invalid")->assertUnprocessable()->assertJsonValidationErrors('status');
-        $this->getJson("/api/fixture/teams/{$this->teamPublicId($support)}/users/export")->assertForbidden()->assertHeaderMissing('Content-Disposition');
-        $this->getJson("/api/fixture/teams/{$this->teamPublicId($other)}/users/export")->assertNotFound();
+        $this->getJson("/api/fixture/teams/{$support}/users/export?status=active")->assertForbidden();
+        $this->getJson("/api/fixture/teams/{$support}/users/export?status=invalid")->assertUnprocessable()->assertJsonValidationErrors('status');
+        $this->getJson("/api/fixture/teams/{$support}/users/export")->assertForbidden()->assertHeaderMissing('Content-Disposition');
+        $this->getJson("/api/fixture/teams/{$other}/users/export")->assertNotFound();
 
         foreach (array_chunk(range(1, 999), 100) as $batch) {
             DB::table('users')->insert(array_map(static fn (int $index): array => [
-                'public_id' => (string) Str::uuid7(),
+                'id' => (string) Str::uuid7(),
                 'name' => 'Team Export Sample',
                 'email' => "team-export-{$index}@example.test",
                 'password' => 'unused-test-fixture',
@@ -93,7 +93,7 @@ final class TeamUserExportTest extends TestCase
         }
         $samples = DB::table('users')->where('name', 'Team Export Sample')->pluck('id')->all();
         foreach (array_chunk($samples, 100) as $batch) {
-            DB::table('team_memberships')->insert(array_map(static fn (int $userId): array => [
+            DB::table('team_memberships')->insert(array_map(static fn (string $userId): array => [
                 'team_id' => $design,
                 'user_id' => $userId,
             ], $batch));

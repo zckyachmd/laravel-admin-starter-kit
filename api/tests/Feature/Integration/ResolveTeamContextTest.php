@@ -10,7 +10,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Str;
 use RuntimeException;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\Support\FreshPermissionSchema;
@@ -28,35 +27,35 @@ class ResolveTeamContextTest extends TestCase
         $permissions = app(PermissionRegistrar::class);
         $permissions->setPermissionsTeamId($support);
 
-        $this->getJson("/api/fixture/teams/{$this->teamPublicId($design)}?team={$support}")
+        $this->getJson("/api/fixture/teams/{$design}?team={$support}")
             ->assertOk()->assertExactJson(['team' => $design, 'spatie_team' => $design, 'cached_roles' => false]);
         $this->assertSame($support, $permissions->getPermissionsTeamId());
         $this->assertFalse($actor->relationLoaded('roles'));
 
         try {
-            $this->withoutExceptionHandling()->getJson("/api/fixture/teams/{$this->teamPublicId($design)}?fail=1");
+            $this->withoutExceptionHandling()->getJson("/api/fixture/teams/{$design}?fail=1");
             $this->fail('Expected the fixture route to throw.');
         } catch (RuntimeException $exception) {
             $this->assertSame('Fixture action failed.', $exception->getMessage());
         }
         $this->assertSame($support, $permissions->getPermissionsTeamId());
 
-        $this->getJson("/api/fixture/teams/{$this->teamPublicId($support)}")
+        $this->getJson("/api/fixture/teams/{$support}")
             ->assertOk()->assertJsonPath('team', $support);
     }
 
     public function test_membership_revocation_and_archival_take_effect_without_a_new_session(): void
     {
         [$actor, $design, $support] = $this->twoTeams();
-        $this->getJson("/api/fixture/teams/{$this->teamPublicId($design)}")->assertUnauthorized();
+        $this->getJson("/api/fixture/teams/{$design}")->assertUnauthorized();
         $this->actingAs($actor);
-        $this->getJson("/api/fixture/teams/{$this->teamPublicId($design)}")->assertOk();
+        $this->getJson("/api/fixture/teams/{$design}")->assertOk();
 
         DB::table('team_memberships')->where('team_id', $design)->where('user_id', $actor->id)->delete();
-        $this->getJson("/api/fixture/teams/{$this->teamPublicId($design)}")->assertNotFound();
-        $this->getJson("/api/fixture/teams/{$this->teamPublicId($support)}")->assertOk();
+        $this->getJson("/api/fixture/teams/{$design}")->assertNotFound();
+        $this->getJson("/api/fixture/teams/{$support}")->assertOk();
         DB::table('teams')->where('id', $support)->update(['archived_at' => now('UTC')]);
-        $this->getJson("/api/fixture/teams/{$this->teamPublicId($support)}")->assertNotFound();
+        $this->getJson("/api/fixture/teams/{$support}")->assertNotFound();
         $this->assertNull(app(PermissionRegistrar::class)->getPermissionsTeamId());
     }
 
@@ -66,10 +65,10 @@ class ResolveTeamContextTest extends TestCase
         $this->actingAs($actor);
 
         config(['permission.teams' => false]);
-        $this->getJson("/api/fixture/teams/{$this->teamPublicId($design)}")->assertNotFound();
+        $this->getJson("/api/fixture/teams/{$design}")->assertNotFound();
         config(['permission.teams' => true]);
         $this->clearInstallationReadiness();
-        $this->getJson("/api/fixture/teams/{$this->teamPublicId($design)}")->assertServiceUnavailable();
+        $this->getJson("/api/fixture/teams/{$design}")->assertServiceUnavailable();
     }
 
     /** @return array{User, int, int} */
@@ -80,8 +79,8 @@ class ResolveTeamContextTest extends TestCase
         $actor = User::factory()->create();
         InstallationState::create(true);
         InstallationState::markCatalogReady(now('UTC')->toDateTimeString());
-        $design = DB::table('teams')->insertGetId(['public_id' => (string) Str::uuid7(), 'slug' => 'design', 'name' => 'Design']);
-        $support = DB::table('teams')->insertGetId(['public_id' => (string) Str::uuid7(), 'slug' => 'support', 'name' => 'Support']);
+        $design = $this->insertTeamFixture(['slug' => 'design', 'name' => 'Design']);
+        $support = $this->insertTeamFixture(['slug' => 'support', 'name' => 'Support']);
         DB::table('team_memberships')->insert([
             ['team_id' => $design, 'user_id' => $actor->id],
             ['team_id' => $support, 'user_id' => $actor->id],

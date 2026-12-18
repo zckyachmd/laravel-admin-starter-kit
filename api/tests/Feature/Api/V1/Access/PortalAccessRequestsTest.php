@@ -60,15 +60,15 @@ final class PortalAccessRequestsTest extends TestCase
             ->assertCreated()->assertJsonPath('data.reason', 'Tugas operasional Portal.')
             ->assertJsonPath('data.status', 'pending')->assertJsonMissingPath('data.user');
         $id = $created->json('data.id');
-        $this->browser('GET', self::OWN.'?user_id='.$other->public_id, $memberCookies)->assertJsonPath('data.id', $id);
-        $this->browser('GET', self::OWN.'?user_id='.$member->public_id, $otherCookies)->assertExactJson(['data' => null, 'can_request_team' => false]);
+        $this->browser('GET', self::OWN.'?user_id='.$other->id, $memberCookies)->assertJsonPath('data.id', $id);
+        $this->browser('GET', self::OWN.'?user_id='.$member->id, $otherCookies)->assertExactJson(['data' => null, 'can_request_team' => false]);
         $this->browser('POST', self::OWN, $memberCookies, ['reason' => 'another reason'])->assertConflict();
 
         $resolve = self::ADMIN.'/'.$id.'/resolve';
         $this->browser('GET', self::ADMIN, $memberCookies)->assertForbidden();
         $this->browser('POST', $resolve, $otherCookies)->assertForbidden();
         $this->browser('GET', self::ADMIN, $adminCookies)->assertOk()
-            ->assertJsonCount(1, 'data')->assertJsonPath('data.0.user.id', $member->public_id)
+            ->assertJsonCount(1, 'data')->assertJsonPath('data.0.user.id', $member->id)
             ->assertJsonPath('data.0.user.email_verified', false)->assertJsonMissingPath('data.0.user.email_verified_at')
             ->assertJsonPath('meta.total', 1);
         $this->browser('GET', self::ADMIN.'?status=all', $adminCookies)->assertUnprocessable();
@@ -305,7 +305,7 @@ final class PortalAccessRequestsTest extends TestCase
         // A different session for the same account submits after the search.
         $this->browser('POST', self::OWN, $this->login($requester), ['team_ids' => [$teamPublicId], 'reason' => 'Pending request'])->assertCreated();
         for ($index = 0; $index < 51; $index++) {
-            $newer = DB::table('teams')->insertGetId(['public_id' => (string) Str::uuid7(), 'slug' => 'recent-'.$index, 'name' => 'Recent '.$index]);
+            $newer = $this->insertTeamFixture(['slug' => 'recent-'.$index, 'name' => 'Recent '.$index]);
             UserAccessRequest::query()->insert([
                 'user_id' => $requester->id, 'team_id' => $newer, 'scope_key' => $newer,
                 'reason' => 'Recent resolved request', 'requested_at' => now(), 'resolved_at' => now(),
@@ -434,7 +434,7 @@ final class PortalAccessRequestsTest extends TestCase
             'email' => $user->email, 'password' => self::PASSWORD,
         ])->assertOk()->assertJsonPath('two_factor', false));
 
-        return $cookies + ['test_expected_account' => $user->public_id];
+        return $cookies + ['test_expected_account' => $user->id];
     }
 
     private function cookies(TestResponse $response): array

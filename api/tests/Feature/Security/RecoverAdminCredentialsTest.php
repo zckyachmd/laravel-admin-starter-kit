@@ -135,7 +135,7 @@ class RecoverAdminCredentialsTest extends TestCase
         };
 
         $signedIn = $signIn($oldPassword);
-        $identity = ['data' => ['id' => $admin->public_id, ...$admin->only(['name', 'email']), 'active_team_name' => 'Default team']];
+        $identity = ['data' => ['id' => $admin->id, ...$admin->only(['name', 'email']), 'active_team_name' => 'Default team']];
         $session = $request('GET', '/session', $signedIn)->assertOk()->assertJson($identity)->assertJsonPath('data.navigation.users', true);
 
         $recovery = new RecoverAdminCredentials;

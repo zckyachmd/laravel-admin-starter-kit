@@ -8,7 +8,6 @@ use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Auth\Access\TeamPermissions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Str;
 use Spatie\Permission\Models\Role;
 use Tests\Support\FreshPermissionSchema;
 use Tests\TestCase;
@@ -23,9 +22,9 @@ final class TeamAccessManagementTest extends TestCase
     {
         [$admin, $member, $design, $support] = $this->fixtures();
 
-        $this->actingAs($admin)->withHeader('X-Expected-Account', $admin->public_id)->withServerVariables(['PORTAL_REQUEST_ID' => str_repeat('a', 32)]);
-        $designUrl = "/api/fixture/teams/{$this->teamPublicId($design)}";
-        $supportUrl = "/api/fixture/teams/{$this->teamPublicId($support)}";
+        $this->actingAs($admin)->withHeader('X-Expected-Account', $admin->id)->withServerVariables(['PORTAL_REQUEST_ID' => str_repeat('a', 32)]);
+        $designUrl = "/api/fixture/teams/{$design}";
+        $supportUrl = "/api/fixture/teams/{$support}";
         $this->getJson($designUrl.'/users')->assertOk()->assertJsonPath('meta.can_manage_access', true);
         $this->postJson($designUrl.'/roles', $this->rolePayload('editor', [PermissionCatalog::ACCESS]) + ['team_id' => $support])
             ->assertUnprocessable();
@@ -42,9 +41,9 @@ final class TeamAccessManagementTest extends TestCase
             ->assertUnprocessable()->assertJsonValidationErrors('permissions');
         $this->postJson($designUrl.'/roles', $this->rolePayload('editor', []))->assertUnprocessable()->assertJsonValidationErrors('name');
 
-        $destination = $designUrl."/users/{$member->public_id}/role-assignment";
+        $destination = $designUrl."/users/{$member->id}/role-assignment";
         $this->putJson($destination, ['role_id' => $designRole, 'assigned' => true, 'password' => self::PASSWORD],
-            ['X-Expected-Account' => $member->public_id])->assertConflict();
+            ['X-Expected-Account' => $member->id])->assertConflict();
         $this->putJson($destination, ['role_id' => $supportRole, 'assigned' => true, 'password' => self::PASSWORD])->assertNotFound();
         $this->putJson($destination, ['role_id' => $designRole, 'assigned' => true, 'password' => 'incorrect'])
             ->assertUnprocessable()->assertJsonValidationErrors('password');
@@ -71,34 +70,34 @@ final class TeamAccessManagementTest extends TestCase
     {
         [$admin, $member, $design, $support] = $this->fixtures();
 
-        $this->actingAs($admin)->withHeader('X-Expected-Account', $admin->public_id)->withServerVariables(['PORTAL_REQUEST_ID' => str_repeat('a', 32)]);
-        $url = "/api/fixture/teams/{$this->teamPublicId($design)}";
+        $this->actingAs($admin)->withHeader('X-Expected-Account', $admin->id)->withServerVariables(['PORTAL_REQUEST_ID' => str_repeat('a', 32)]);
+        $url = "/api/fixture/teams/{$design}";
         $role = Role::query()->where('team_id', $design)->where('name', 'admin')->sole();
 
         $this->patchJson($url."/roles/{$role->id}", $this->rolePayload('admin', []), ['If-Match' => '"0"'])->assertConflict();
-        $this->putJson($url."/users/{$member->public_id}/role-assignment", ['role_id' => $role->id, 'assigned' => true, 'password' => self::PASSWORD])
+        $this->putJson($url."/users/{$member->id}/role-assignment", ['role_id' => $role->id, 'assigned' => true, 'password' => self::PASSWORD])
             ->assertConflict();
-        $this->deleteJson($url."/users/{$admin->public_id}", ['password' => self::PASSWORD])->assertConflict();
-        $this->deleteJson($url."/users/{$member->public_id}", ['password' => self::PASSWORD])->assertNoContent();
+        $this->deleteJson($url."/users/{$admin->id}", ['password' => self::PASSWORD])->assertConflict();
+        $this->deleteJson($url."/users/{$member->id}", ['password' => self::PASSWORD])->assertNoContent();
         $this->assertDatabaseMissing('team_memberships', ['team_id' => $design, 'user_id' => $member->id]);
         $this->assertDatabaseHas('team_memberships', ['team_id' => $support, 'user_id' => $member->id]);
         $this->assertDatabaseHas('users', ['id' => $member->id, 'is_disabled' => false]);
         $this->assertDatabaseHas('audit_log', ['event' => 'team_member_removed', 'subject_id' => $member->id, 'team_id' => $design,
             'properties->request_id' => str_repeat('a', 32)]);
-        $this->getJson($url."/users/{$member->public_id}/role-assignment")->assertNotFound();
+        $this->getJson($url."/users/{$member->id}/role-assignment")->assertNotFound();
     }
 
     public function test_team_catalog_grant_does_not_make_a_member_a_role_manager(): void
     {
         [$admin, $member, $design] = $this->fixtures();
-        $url = "/api/fixture/teams/{$this->teamPublicId($design)}";
-        $permission = $this->actingAs($admin)->withHeader('X-Expected-Account', $admin->public_id)->postJson($url.'/roles',
+        $url = "/api/fixture/teams/{$design}";
+        $permission = $this->actingAs($admin)->withHeader('X-Expected-Account', $admin->id)->postJson($url.'/roles',
             $this->rolePayload('reader', [PermissionCatalog::ACCESS, PermissionCatalog::READ_ACCESS_CATALOG]))
             ->assertCreated()->json('data.id');
-        $this->putJson($url."/users/{$member->public_id}/role-assignment",
+        $this->putJson($url."/users/{$member->id}/role-assignment",
             ['role_id' => $permission, 'assigned' => true, 'password' => self::PASSWORD])->assertOk();
 
-        $this->actingAs($member)->withHeader('X-Expected-Account', $member->public_id)->getJson($url.'/roles')->assertForbidden();
+        $this->actingAs($member)->withHeader('X-Expected-Account', $member->id)->getJson($url.'/roles')->assertForbidden();
         $this->postJson($url.'/roles', $this->rolePayload('unexpected', []))->assertForbidden();
         $this->assertDatabaseMissing('roles', ['team_id' => $design, 'name' => 'unexpected']);
     }
@@ -109,20 +108,20 @@ final class TeamAccessManagementTest extends TestCase
         Role::query()->where('team_id', $design)->where('name', 'admin')->sole()
             ->revokePermissionTo(PermissionCatalog::READ_DIAGNOSTICS);
 
-        $this->actingAs($admin)->withHeader('X-Expected-Account', $admin->public_id)->getJson("/api/fixture/teams/{$this->teamPublicId($design)}/roles")->assertForbidden();
-        $this->getJson("/api/fixture/teams/{$this->teamPublicId($support)}/roles")->assertOk();
+        $this->actingAs($admin)->withHeader('X-Expected-Account', $admin->id)->getJson("/api/fixture/teams/{$design}/roles")->assertForbidden();
+        $this->getJson("/api/fixture/teams/{$support}/roles")->assertOk();
     }
 
     public function test_team_role_editor_rejects_old_revision_and_wrong_account(): void
     {
         [$admin, $member, $design] = $this->fixtures();
-        $url = "/api/fixture/teams/{$this->teamPublicId($design)}/roles";
-        $this->actingAs($admin)->withHeader('X-Expected-Account', $admin->public_id);
+        $url = "/api/fixture/teams/{$design}/roles";
+        $this->actingAs($admin)->withHeader('X-Expected-Account', $admin->id);
         $id = $this->postJson($url, $this->rolePayload('editor', []))->assertCreated()
             ->assertJsonPath('data.definition_revision', 0)->json('data.id');
         $url .= '/'.$id;
         $this->patchJson($url, $this->rolePayload('wrong-actor', []), [
-            'If-Match' => '"0"', 'X-Expected-Account' => $member->public_id,
+            'If-Match' => '"0"', 'X-Expected-Account' => $member->id,
         ])->assertConflict();
         $this->patchJson($url, $this->rolePayload('new-editor', []), ['If-Match' => '"0"'])
             ->assertOk()->assertJsonPath('data.definition_revision', 1);
@@ -144,8 +143,8 @@ final class TeamAccessManagementTest extends TestCase
         $this->migratePermissionSchema();
         $admin = $this->createPortalAdmin(['password' => self::PASSWORD]);
         $member = User::factory()->create();
-        $design = (int) DB::table('teams')->where('slug', 'default')->value('id');
-        $support = DB::table('teams')->insertGetId(['public_id' => (string) Str::uuid7(), 'slug' => 'support', 'name' => 'Support']);
+        $design = DB::table('teams')->where('slug', 'default')->value('id');
+        $support = $this->insertTeamFixture(['slug' => 'support', 'name' => 'Support']);
         $supportAdmin = Role::query()->create(['team_id' => $support, 'name' => 'admin', 'guard_name' => 'web']);
         $supportAdmin->givePermissionTo(PermissionCatalog::configured()['roles']['admin']);
         DB::table('team_memberships')->insert([

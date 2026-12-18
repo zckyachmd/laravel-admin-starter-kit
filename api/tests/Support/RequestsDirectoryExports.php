@@ -15,7 +15,7 @@ trait RequestsDirectoryExports
         Storage::fake('s3');
 
         return $this->actingAs($user, 'web')->postJson('/api/v1/users/exports', $filters, $headers + [
-            'X-Expected-Account' => $user->public_id,
+            'X-Expected-Account' => $user->id,
         ]);
     }
 

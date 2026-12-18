@@ -39,9 +39,13 @@ abstract class TestCase extends BaseTestCase
         }
     }
 
-    protected function teamPublicId(int $teamId): string
+    /** @param array<string, mixed> $attributes */
+    protected function insertTeamFixture(array $attributes): string
     {
-        return (string) DB::table('teams')->where('id', $teamId)->value('public_id');
+        $id = (string) \Illuminate\Support\Str::uuid7();
+        DB::table('teams')->insert($attributes + ['id' => $id]);
+
+        return $id;
     }
 
     protected function clearInstallationReadiness(): void

@@ -55,14 +55,14 @@ final class PermissionCatalogSeeder extends Seeder
                 if ($teams) {
                     if (! DB::table('teams')->where('slug', 'default')->exists()) {
                         DB::table('teams')->insertOrIgnore([
-                            'public_id' => (string) Str::uuid7(), 'slug' => 'default', 'name' => InstallationDefaults::teamName(), 'created_at' => now(), 'updated_at' => now(),
+                            'id' => (string) Str::uuid7(), 'slug' => 'default', 'name' => InstallationDefaults::teamName(), 'created_at' => now(), 'updated_at' => now(),
                         ]);
                     }
                     $teamId = DB::table('teams')->where('slug', 'default')->value('id');
-                    if (! is_numeric($teamId)) {
+                    if (! is_string($teamId)) {
                         throw new LogicException('The default team could not be initialized.');
                     }
-                    $scope[(string) config('permission.column_names.team_foreign_key')] = (int) $teamId;
+                    $scope[(string) config('permission.column_names.team_foreign_key')] = $teamId;
                 }
 
                 $admin = Role::query()->firstOrCreate($scope + ['name' => 'admin', 'guard_name' => self::GUARD]);

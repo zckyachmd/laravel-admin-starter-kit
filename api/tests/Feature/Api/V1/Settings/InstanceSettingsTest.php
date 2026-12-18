@@ -83,18 +83,18 @@ final class InstanceSettingsTest extends TestCase
         $this->assertSame(['request_id' => $saved->headers->get('X-Request-ID')], $audit->properties?->all());
         $this->assertSame(['old' => ['role_definitions' => true], 'attributes' => ['role_definitions' => false]], $audit->attribute_changes?->all());
         $this->getJson('/api/v1/audit-trail')->assertOk()
-            ->assertJsonCount(1, 'data')->assertJsonPath('data.0.actor_id', $admin->public_id)
+            ->assertJsonCount(1, 'data')->assertJsonPath('data.0.actor_id', $admin->id)
             ->assertJsonPath('data.0.subject_user_id', null)->assertJsonPath('data.0.event', 'portal_setting_changed')
             ->assertJsonPath('data.0.field', 'role_definitions')
             ->assertJsonPath('data.0.before', true)->assertJsonPath('data.0.after', false)
             ->assertJsonMissingPath('data.0.request_id');
         $this->getJson('/api/v1/activity')->assertOk()->assertJsonCount(0, 'data');
 
-        $this->putJson('/api/v1/account/preferences', ['web_push_enabled' => false, 'locale' => 'en', 'theme' => 'system'], ['X-Expected-Account' => $admin->public_id])
+        $this->putJson('/api/v1/account/preferences', ['web_push_enabled' => false, 'locale' => 'en', 'theme' => 'system'], ['X-Expected-Account' => $admin->id])
             ->assertOk();
         $this->getJson('/api/v1/audit-trail')->assertOk()->assertJsonCount(2, 'data')
             ->assertJsonPath('data.0.event', 'web_push_preference_changed')
-            ->assertJsonPath('data.0.subject_user_id', $admin->public_id)
+            ->assertJsonPath('data.0.subject_user_id', $admin->id)
             ->assertJsonPath('data.1.event', 'portal_setting_changed');
         $this->assertDatabaseCount('activity_log', 0);
     }
@@ -115,7 +115,7 @@ final class InstanceSettingsTest extends TestCase
         $this->travel(1)->seconds();
         $this->putJson('/api/v1/account/preferences', [
             'web_push_enabled' => false, 'locale' => 'id', 'theme' => 'dark',
-        ], ['X-Expected-Account' => $admin->public_id])->assertOk();
+        ], ['X-Expected-Account' => $admin->id])->assertOk();
 
         $this->assertDatabaseCount('activity_log', 2);
         $this->assertDatabaseCount('audit_log', 2);
@@ -124,7 +124,7 @@ final class InstanceSettingsTest extends TestCase
         $this->getJson('/api/v1/activity?kind=actions')->assertOk()->assertHeader('Cache-Control', 'no-store, private')
             ->assertExactJson([
                 'data' => [[
-                    'actor_id' => $admin->public_id, 'actor_name' => $admin->name,
+                    'actor_id' => $admin->id, 'actor_name' => $admin->name,
                     'event' => 'user_directory_exported', 'occurred_at' => '2026-12-16T07:00:01Z',
                 ]],
                 'has_more' => false,
@@ -132,7 +132,7 @@ final class InstanceSettingsTest extends TestCase
         $this->getJson('/api/v1/activity?kind=visits')->assertOk()->assertHeader('Cache-Control', 'no-store, private')
             ->assertExactJson([
                 'data' => [[
-                    'actor_id' => $admin->public_id, 'actor_name' => $admin->name, 'event' => 'module_visited',
+                    'actor_id' => $admin->id, 'actor_name' => $admin->name, 'event' => 'module_visited',
                     'module' => 'dashboard', 'occurred_at' => '2026-12-16T07:00:00Z',
                 ]],
                 'has_more' => false,
@@ -140,11 +140,11 @@ final class InstanceSettingsTest extends TestCase
         $this->getJson('/api/v1/audit-trail')->assertOk()->assertHeader('Cache-Control', 'no-store, private')
             ->assertExactJson([
                 'data' => [[
-                    'actor_id' => $admin->public_id, 'subject_user_id' => $admin->public_id,
+                    'actor_id' => $admin->id, 'subject_user_id' => $admin->id,
                     'event' => 'web_push_preference_changed', 'field' => 'web_push_enabled',
                     'before' => true, 'after' => false, 'occurred_at' => '2026-12-16T07:00:03Z',
                 ], [
-                    'actor_id' => $admin->public_id, 'subject_user_id' => null,
+                    'actor_id' => $admin->id, 'subject_user_id' => null,
                     'event' => 'portal_setting_changed', 'field' => 'role_definitions',
                     'before' => true, 'after' => false, 'occurred_at' => '2026-12-16T07:00:02Z',
                 ]],

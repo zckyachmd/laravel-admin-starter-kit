@@ -6,7 +6,6 @@ use App\Models\Team;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Str;
 use Tests\Support\FreshPermissionSchema;
 use Tests\TestCase;
 
@@ -28,8 +27,8 @@ final class TeamLifecycleTest extends TestCase
         $this->migratePermissionSchema();
 
         $user = User::factory()->create();
-        $active = DB::table('teams')->insertGetId(['public_id' => (string) Str::uuid7(), 'slug' => 'design', 'name' => 'Design']);
-        $archive = DB::table('teams')->insertGetId(['public_id' => (string) Str::uuid7(), 'slug' => 'support', 'name' => 'Support']);
+        $active = $this->insertTeamFixture(['slug' => 'design', 'name' => 'Design']);
+        $archive = $this->insertTeamFixture(['slug' => 'support', 'name' => 'Support']);
         $user->teams()->attach([$active, $archive]);
 
         $this->assertEqualsCanonicalizing([$active, $archive], Team::query()->active()->get()->modelKeys());
