@@ -125,6 +125,7 @@ final class TeamObserverTest extends TestCase
         $this->getJson($path.'/users')->assertOk()
             ->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $resident->id)
             ->assertJsonPath('meta.can_manage_access', false)
+            ->assertJsonMissingPath('data.0.is_owner')->assertJsonMissingPath('data.0.is_team_admin')
             ->assertJsonMissing(['id' => $outsider->id]);
 
         $this->assertDatabaseHas('audit_log', ['event' => 'team_directory_observed', 'team_id' => $team, 'causer_id' => $admin->id]);

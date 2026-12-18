@@ -4423,6 +4423,12 @@ paths:
                         id: { $ref: '#/components/schemas/PublicEntityId' }
                         name: { type: string }
                         email: { type: string, format: email }
+                        is_owner:
+                          type: boolean
+                          description: Explicit owner of the selected team. No legacy owner is inferred; omitted for observers.
+                        is_team_admin:
+                          type: boolean
+                          description: Explicit system Admin role assignment for the selected team; omitted for observers.
                         presence:
                           anyOf:
                             - $ref: '#/components/schemas/DirectoryPresenceState'

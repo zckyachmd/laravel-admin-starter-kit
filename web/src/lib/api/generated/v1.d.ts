@@ -10413,6 +10413,10 @@ export interface operations {
                             name: string;
                             /** Format: email */
                             email: string;
+                            /** @description Explicit owner of the selected team. No legacy owner is inferred; omitted for observers. */
+                            is_owner?: boolean;
+                            /** @description Explicit system Admin role assignment for the selected team; omitted for observers. */
+                            is_team_admin?: boolean;
                             presence?: components["schemas"]["DirectoryPresenceState"] | null;
                             /** Format: date-time */
                             last_seen_at?: string | null;

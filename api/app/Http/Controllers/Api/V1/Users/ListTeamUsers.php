@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1\Users;
 
 use App\Actions\Teams\ManageTeamAccess;
+use App\Actions\Teams\TeamAdministratorGuard;
 use App\Http\Requests\V1\Users\ListTeamUsersRequest;
 use App\Http\Resources\V1\Users\UserDirectoryEntry;
 use App\Listeners\TraceApiRequest;
@@ -18,7 +19,7 @@ use Illuminate\Support\Facades\DB;
 
 final class ListTeamUsers
 {
-    public function __invoke(ListTeamUsersRequest $request, TeamPermissions $permissions, TeamWorkspaceAccess $workspace, AuditLogWriter $audit, ManageTeamAccess $access, DirectoryPresence $presence): JsonResponse
+    public function __invoke(ListTeamUsersRequest $request, TeamPermissions $permissions, TeamWorkspaceAccess $workspace, AuditLogWriter $audit, ManageTeamAccess $access, DirectoryPresence $presence, TeamAdministratorGuard $administrators): JsonResponse
     {
         $team = $request->attributes->get(Team::class);
         abort_unless($team instanceof Team, 404);
@@ -45,10 +46,15 @@ final class ListTeamUsers
                 properties: ['request_id' => TraceApiRequest::requestId($request)], teamId: $team->id));
         }
 
-        $presenceEntries = $showPresence ? $presence->entries($users->getCollection()) : [];
+        $members = $users->getCollection();
+        $presenceEntries = $showPresence ? $presence->entries($members) : [];
+        $ownerId = $observer ? null : $team->getAttribute('owner_user_id');
+        $adminIds = $observer ? [] : array_fill_keys($administrators->assignedAdminIds($team, $members->pluck('id')->all()), true);
 
         return response()->json([
-            'data' => $users->getCollection()->map(static fn (User $user): array => UserDirectoryEntry::identity($user) + ($presenceEntries[$user->id] ?? [])),
+            'data' => $members->map(static fn (User $user): array => UserDirectoryEntry::identity($user)
+                + ($presenceEntries[$user->id] ?? [])
+                + ($observer ? [] : ['is_owner' => $user->id === $ownerId, 'is_team_admin' => isset($adminIds[$user->id])])),
             'meta' => [
                 'current_page' => $users->currentPage(),
                 'last_page' => $users->lastPage(),

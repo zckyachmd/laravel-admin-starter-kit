@@ -57,7 +57,7 @@ class TeamUserDirectoryTest extends TestCase
         $url = "/api/fixture/teams/{$design}/users";
         $this->getJson($url.'?per_page=1')->assertOk()
             ->assertExactJson([
-                'data' => [['id' => $designer->id, 'name' => 'Alex Shared', 'email' => 'designer@example.test']],
+                'data' => [['id' => $designer->id, 'name' => 'Alex Shared', 'email' => 'designer@example.test', 'is_owner' => false, 'is_team_admin' => false]],
                 'meta' => ['current_page' => 1, 'last_page' => 2, 'per_page' => 1, 'total' => 2, 'can_manage_access' => false],
             ]);
         $this->getJson($url.'?per_page=1&page=2')->assertOk()->assertJsonPath('data.0.id', $actor->id);
@@ -110,6 +110,13 @@ class TeamUserDirectoryTest extends TestCase
         DB::table('model_has_roles')->insert([
             'team_id' => $team, 'role_id' => $role->id, 'model_id' => $viewer->id, 'model_type' => $viewer->getMorphClass(),
         ]);
+        $scopedRole = Role::create(['team_id' => $team, 'name' => 'admin', 'guard_name' => 'web']);
+        $otherRole = Role::create(['team_id' => $other, 'name' => 'admin', 'guard_name' => 'web']);
+        DB::table('model_has_roles')->insert([
+            ['team_id' => $team, 'role_id' => $scopedRole->id, 'model_id' => $inside->id, 'model_type' => $inside->getMorphClass()],
+            ['team_id' => $other, 'role_id' => $otherRole->id, 'model_id' => $viewer->id, 'model_type' => $viewer->getMorphClass()],
+        ]);
+        DB::table('teams')->where('id', $team)->update(['owner_user_id' => $inside->id]);
         app(DirectoryPresence::class)->renew($inside->id, 'fixture-session', 'fixture-tab', true);
         app(DirectoryPresence::class)->recordLastSeen($inside->id, now()->timestamp);
         Route::get('/api/fixture/teams/{team}/users', ListTeamUsers::class)->middleware(ResolveTeamContext::class);
@@ -121,6 +128,8 @@ class TeamUserDirectoryTest extends TestCase
         $this->getJson($url)->assertOk()
             ->assertJsonPath('meta.realtime_presence_channel', 'private-'.DirectoryPresence::teamChannel($team))
             ->assertJsonPath('data.0.is_disabled', null);
+        $this->getJson($url)->assertOk()->assertJsonFragment(['id' => $inside->id, 'is_owner' => true, 'is_team_admin' => true])
+            ->assertJsonFragment(['id' => $viewer->id, 'is_owner' => false, 'is_team_admin' => false]);
         $this->getJson($url.'/presence?'.http_build_query(['ids' => [$outside->id, $inside->id, $viewer->id]]))
             ->assertOk()->assertJsonCount(2, 'data')->assertJsonPath('data.0.id', $inside->id)
             ->assertJsonPath('data.0.presence.state', 'online')->assertJsonPath('data.1.presence', null);

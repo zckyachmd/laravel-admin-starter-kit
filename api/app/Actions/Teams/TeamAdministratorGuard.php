@@ -4,8 +4,8 @@ namespace App\Actions\Teams;
 
 use App\Models\Team;
 use App\Models\User;
-use App\Support\PublicIds;
 use App\Platform\Auth\Access\PermissionCatalog;
+use App\Support\PublicIds;
 use DomainException;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -20,6 +20,33 @@ final class TeamAdministratorGuard
         return $role !== null && $this->hasCompleteGrants($role)
             && $this->assignments($teamId, $role, $actor->getMorphClass())
                 ->where(config('permission.column_names.model_morph_key'), $actor->id)->exists();
+    }
+
+    /**
+     * This is a display projection of explicit scoped role assignments, not an authorization check.
+     *
+     * @param  list<string>  $memberIds
+     * @return list<string>
+     */
+    public function assignedAdminIds(Team $team, array $memberIds): array
+    {
+        if ($memberIds === []) {
+            return [];
+        }
+
+        $columns = config('permission.column_names');
+        $teamColumn = $columns['team_foreign_key'];
+        $memberColumn = $columns['model_morph_key'];
+        $roleColumn = $columns['role_pivot_key'] ?? 'role_id';
+
+        return DB::table(config('permission.table_names.model_has_roles').' as assignment')
+            ->join(config('permission.table_names.roles').' as role', 'role.id', '=', 'assignment.'.$roleColumn)
+            ->where('role.'.$teamColumn, $team->id)
+            ->where('role.guard_name', 'web')->where('role.name', 'admin')
+            ->where('assignment.'.$teamColumn, $team->id)
+            ->where('assignment.model_type', (new User)->getMorphClass())
+            ->whereIn('assignment.'.$memberColumn, $memberIds)
+            ->distinct()->pluck('assignment.'.$memberColumn)->all();
     }
 
     /** Call inside a transaction with the affected team row locked. */
