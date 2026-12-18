@@ -57,17 +57,19 @@ class TeamUserDirectoryTest extends TestCase
         $url = "/api/fixture/teams/{$design}/users";
         $this->getJson($url.'?per_page=1')->assertOk()
             ->assertExactJson([
-                'data' => [['id' => $designer->id, 'name' => 'Alex Shared', 'email' => 'designer@example.test', 'is_owner' => false, 'is_team_admin' => false]],
-                'meta' => ['current_page' => 1, 'last_page' => 2, 'per_page' => 1, 'total' => 2, 'can_manage_access' => false],
+                'data' => [['id' => $designer->id, 'name' => 'Alex Shared', 'email' => 'designer@example.test', 'account_status' => 'setup', 'is_owner' => false, 'is_team_admin' => false]],
+                'meta' => ['current_page' => 1, 'last_page' => 2, 'per_page' => 1, 'total' => 2, 'can_filter_member_details' => true, 'can_manage_access' => false],
             ]);
         $this->getJson($url.'?per_page=1&page=2')->assertOk()->assertJsonPath('data.0.id', $actor->id);
         $this->getJson($url.'?q=alEX')->assertOk()->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.id', $designer->id);
         $this->getJson($url.'?per_page=51')->assertUnprocessable()->assertJsonValidationErrors('per_page');
         $this->getJson($url.'?q=supporter')->assertOk()->assertJsonPath('meta.total', 0)->assertJsonCount(0, 'data');
-        foreach (['active', 'disabled'] as $status) {
-            $this->getJson($url.'?status='.$status)->assertUnprocessable()
-                ->assertJsonValidationErrors(['status' => __('validation.prohibited', ['attribute' => 'status'])]);
-        }
+        $this->getJson($url.'?status=setup')->assertOk()->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $designer->id)->assertJsonPath('data.0.account_status', 'setup');
+        $this->getJson($url.'?status=disabled')->assertOk()->assertJsonCount(0, 'data');
+        $this->getJson($url.'?role=owner')->assertOk()->assertJsonCount(0, 'data');
+        $this->getJson($url.'?sort=status_desc')->assertOk()->assertJsonPath('data.0.id', $designer->id);
+        $this->getJson($url.'?sort=role_desc')->assertOk()->assertJsonPath('data.0.id', $designer->id);
         foreach (['pending', ''] as $status) {
             $this->getJson($url.'?status='.$status)->assertUnprocessable()
                 ->assertJsonValidationErrors('status');

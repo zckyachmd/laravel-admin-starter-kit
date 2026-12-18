@@ -10640,6 +10640,9 @@ export interface operations {
         parameters: {
             query?: {
                 q?: string;
+                status?: "active" | "disabled" | "setup";
+                role?: "owner" | "admin" | "member";
+                sort?: "name_asc" | "name_desc" | "status_asc" | "status_desc" | "role_asc" | "role_desc";
                 page?: number;
                 per_page?: number;
             };
@@ -10663,6 +10666,8 @@ export interface operations {
                             name: string;
                             /** Format: email */
                             email: string;
+                            /** @enum {string} */
+                            account_status?: "active" | "disabled" | "setup";
                             /** @description Explicit owner of the selected team. No legacy owner is inferred; omitted for observers. */
                             is_owner?: boolean;
                             /** @description Explicit system Admin role assignment for the selected team; omitted for observers. */
@@ -10680,6 +10685,8 @@ export interface operations {
                             can_export?: boolean;
                             /** @description A private subscription channel for this team, never exposed to observers. */
                             realtime_presence_channel?: string;
+                            /** @description Only same-team readers may filter account status and team role. */
+                            can_filter_member_details?: boolean;
                             /** @description Same team role assignment eligibility as the management endpoint; false for observers. */
                             can_manage_access: boolean;
                         };

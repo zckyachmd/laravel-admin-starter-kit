@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1\Users;
 
 use App\Actions\Teams\ManageTeamAccess;
 use App\Actions\Teams\TeamAdministratorGuard;
+use App\Actions\Teams\TeamRosterQuery;
 use App\Http\Requests\V1\Users\ListTeamUsersRequest;
 use App\Http\Resources\V1\Users\UserDirectoryEntry;
 use App\Listeners\TraceApiRequest;
@@ -28,16 +29,19 @@ final class ListTeamUsers
         abort_unless($actor instanceof User && ($observer ? $workspace->canObserve($actor) : $permissions->allows($actor, $team->id, PermissionCatalog::READ_USERS)), 403);
 
         $showPresence = ! $observer && DirectoryPresence::available($request);
-        $filters = $request->teamFilters();
+        $filters = $request->teamFilters(memberMetadata: ! $observer);
 
-        $users = User::query()
-            ->whereHas('teams', fn ($teams) => $teams->active()->whereKey($team->id))
-            ->forUserDirectory($filters['q'] ?? '', null)
-            ->paginate(
-                perPage: (int) ($filters['per_page'] ?? 25),
-                columns: $showPresence ? ['id', 'name', 'email', 'is_disabled', 'requires_setup', 'last_seen_at'] : ['id', 'name', 'email'],
-                page: (int) ($filters['page'] ?? 1),
-            );
+        $query = User::query();
+        TeamRosterQuery::apply($query, $team, $administrators, $filters);
+        $columns = $observer ? ['id', 'name', 'email'] : ['id', 'name', 'email', 'is_disabled', 'requires_setup'];
+        if ($showPresence) {
+            $columns[] = 'last_seen_at';
+        }
+        $users = $query->paginate(
+            perPage: (int) ($filters['per_page'] ?? 25),
+            columns: $columns,
+            page: (int) ($filters['page'] ?? 1),
+        );
 
         if ($observer) {
             $connection = DB::connection();
@@ -54,14 +58,15 @@ final class ListTeamUsers
         return response()->json([
             'data' => $members->map(static fn (User $user): array => UserDirectoryEntry::identity($user)
                 + ($presenceEntries[$user->id] ?? [])
-                + ($observer ? [] : ['is_owner' => $user->id === $ownerId, 'is_team_admin' => isset($adminIds[$user->id])])),
+                + ($observer ? [] : ['account_status' => TeamRosterQuery::accountStatus($user), 'is_owner' => $user->id === $ownerId, 'is_team_admin' => isset($adminIds[$user->id])])),
             'meta' => [
                 'current_page' => $users->currentPage(),
                 'last_page' => $users->lastPage(),
                 'per_page' => $users->perPage(),
                 'total' => $users->total(),
                 ...($showPresence ? ['realtime_presence_channel' => 'private-'.DirectoryPresence::teamChannel($team->id)] : []),
-                ...(! $observer && $permissions->allows($actor, $team->id, PermissionCatalog::EXPORT_USERS) ? ['can_export' => true] : []),
+                ...(! $observer && $permissions->allows($actor, $team->id, PermissionCatalog::EXPORT_USERS) ? ['can_export' => true, 'can_export_xlsx' => true] : []),
+                ...(! $observer ? ['can_filter_member_details' => true] : []),
                 'can_manage_access' => ! $observer && $access->canAssignRoles($team, $actor),
             ],
         ]);

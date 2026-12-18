@@ -4478,6 +4478,15 @@ paths:
           name: q
           schema: { type: string, maxLength: 100 }
         - in: query
+          name: status
+          schema: { type: string, enum: [active, disabled, setup] }
+        - in: query
+          name: role
+          schema: { type: string, enum: [owner, admin, member] }
+        - in: query
+          name: sort
+          schema: { type: string, enum: [name_asc, name_desc, status_asc, status_desc, role_asc, role_desc] }
+        - in: query
           name: page
           schema: { type: integer, minimum: 1, maximum: 10000 }
         - in: query
@@ -4501,6 +4510,7 @@ paths:
                         id: { $ref: '#/components/schemas/PublicEntityId' }
                         name: { type: string }
                         email: { type: string, format: email }
+                        account_status: { type: string, enum: [active, disabled, setup] }
                         is_owner:
                           type: boolean
                           description: Explicit owner of the selected team. No legacy owner is inferred; omitted for observers.
@@ -4527,6 +4537,9 @@ paths:
                       realtime_presence_channel:
                         type: string
                         description: A private subscription channel for this team, never exposed to observers.
+                      can_filter_member_details:
+                        type: boolean
+                        description: Only same-team readers may filter account status and team role.
                       can_manage_access:
                         type: boolean
                         description: Same team role assignment eligibility as the management endpoint; false for observers.
