@@ -4,6 +4,7 @@ namespace App\Platform\Auth;
 
 use App\Http\Middleware\TrustDevelopmentTls;
 use App\Models\User;
+use App\Support\PublicIds;
 use Illuminate\Http\Request;
 
 final class TotpContext
@@ -82,7 +83,7 @@ final class TotpContext
     {
         $pending = $request->session()->get('auth.totp');
         $id = $request->session()->get('login.id');
-        if (! is_int($id) || ! is_array($pending) || ! is_int($pending['expires_at'] ?? null)
+        if (! is_string($id) || ! PublicIds::valid($id) || ! is_array($pending) || ! is_int($pending['expires_at'] ?? null)
             || $pending['expires_at'] <= now()->timestamp || ! is_string($pending['fingerprint'] ?? null)) {
             return null;
         }

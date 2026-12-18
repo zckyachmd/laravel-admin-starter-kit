@@ -5,6 +5,7 @@ namespace App\Actions\Account;
 use App\Models\User;
 use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Auth\TotpContext;
+use App\Support\PublicIds;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Hash;
@@ -47,7 +48,7 @@ final class ManageTotpRecoveryCodes
     {
         $pending = $session->get('auth.totp');
         $id = $session->get('login.id');
-        if (! is_int($id) || ! is_array($pending) || ! is_int($pending['expires_at'] ?? null)
+        if (! is_string($id) || ! PublicIds::valid($id) || ! is_array($pending) || ! is_int($pending['expires_at'] ?? null)
             || ! is_string($pending['fingerprint'] ?? null)
             || preg_match('/\A[A-Za-z0-9]{10}-[A-Za-z0-9]{10}\z/', $recoveryCode) !== 1) {
             return null;

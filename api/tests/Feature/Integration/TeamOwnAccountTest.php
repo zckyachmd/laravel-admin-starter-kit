@@ -21,7 +21,7 @@ final class TeamOwnAccountTest extends TestCase
     {
         [$actor, $design, $support, $admin] = $this->fixtures();
         $this->actingAs($actor)->withSession(['active_team_id' => $support]);
-        $this->getJson('/api/v1/account/preferences', ['X-Expected-Account' => $actor->public_id])->assertOk();
+        $this->getJson('/api/v1/account/preferences', ['X-Expected-Account' => $actor->id])->assertOk();
         $this->getJson('/api/v1/account/sessions')->assertOk();
         $this->getJson('/api/v1/auth/session', ['Prefer' => 'include-account-preferences'])
             ->assertOk()->assertJsonPath('meta.account_preferences.locale', 'en');
@@ -38,15 +38,15 @@ final class TeamOwnAccountTest extends TestCase
         $this->postJson('/api/v1/push/subscriptions', [
             'endpoint' => $endpoint,
             'expirationTime' => null,
-            'user_id' => $admin->public_id,
+            'user_id' => $admin->id,
             'keys' => ['p256dh' => VAPID::createVapidKeys()['publicKey'], 'auth' => rtrim(strtr(base64_encode(random_bytes(16)), '+/', '-_'), '=')],
-        ], ['X-Expected-Account' => $actor->public_id])->assertNoContent();
+        ], ['X-Expected-Account' => $actor->id])->assertNoContent();
         $this->assertDatabaseHas('web_push_subscriptions', ['user_id' => $actor->id, 'endpoint_hash' => hash('sha256', $endpoint)]);
-        $this->deleteJson('/api/v1/push/subscriptions', ['endpoint' => $endpoint], ['X-Expected-Account' => $actor->public_id])->assertNoContent();
+        $this->deleteJson('/api/v1/push/subscriptions', ['endpoint' => $endpoint], ['X-Expected-Account' => $actor->id])->assertNoContent();
         $this->assertDatabaseEmpty('web_push_subscriptions');
         $this->getJson('/api/v1/users')->assertForbidden();
         $this->getJson('/api/v1/notifications')->assertForbidden();
-        $this->patchJson('/api/v1/account/profile', ['name' => 'Updated Name'], ['X-Expected-Account' => $actor->public_id])
+        $this->patchJson('/api/v1/account/profile', ['name' => 'Updated Name'], ['X-Expected-Account' => $actor->id])
             ->assertOk();
         $this->assertSame('Updated Name', $actor->refresh()->name);
         $this->assertNotSame('Updated Name', $admin->refresh()->name);
@@ -57,7 +57,7 @@ final class TeamOwnAccountTest extends TestCase
         $this->getJson('/api/v1/auth/session', ['Prefer' => 'include-account-preferences'])
             ->assertOk()->assertJsonMissingPath('meta.account_preferences');
 
-        $this->actingAs($admin)->getJson('/api/v1/account/preferences', ['X-Expected-Account' => $admin->public_id])->assertOk();
+        $this->actingAs($admin)->getJson('/api/v1/account/preferences', ['X-Expected-Account' => $admin->id])->assertOk();
         $this->getJson('/api/v1/push/config')->assertOk();
     }
 
@@ -67,12 +67,12 @@ final class TeamOwnAccountTest extends TestCase
         $unassigned = User::factory()->create(['is_admin' => false]);
         $this->actingAs($unassigned);
         $denied = $this->getJson('/api/v1/auth/session', ['Prefer' => 'include-account-preferences'])
-            ->assertForbidden()->assertExactJson(['account_id' => $unassigned->public_id]);
+            ->assertForbidden()->assertExactJson(['account_id' => $unassigned->id]);
         $this->assertStringContainsString('no-store', (string) $denied->headers->get('Cache-Control'));
         $this->assertStringContainsString('private', (string) $denied->headers->get('Cache-Control'));
         $this->getJson('/api/v1/auth/session', ['Sec-Fetch-Site' => 'cross-site'])
             ->assertForbidden()->assertJsonMissingPath('account_id');
-        $this->postJson('/api/v1/auth/logout', [], ['X-Expected-Account' => $unassigned->public_id])->assertNoContent();
+        $this->postJson('/api/v1/auth/logout', [], ['X-Expected-Account' => $unassigned->id])->assertNoContent();
         $this->getJson('/api/v1/auth/session')->assertUnauthorized()->assertJsonMissingPath('account_id');
     }
 
@@ -86,16 +86,16 @@ final class TeamOwnAccountTest extends TestCase
         $this->getJson('/api/v1/push/config')->assertForbidden();
 
         $role->givePermissionTo(PermissionCatalog::ACCESS);
-        $this->getJson('/api/v1/account/preferences', ['X-Expected-Account' => $actor->public_id])->assertOk();
+        $this->getJson('/api/v1/account/preferences', ['X-Expected-Account' => $actor->id])->assertOk();
         config(['auth.access.team_workspace_enabled' => false]);
         $this->getJson('/api/v1/account/preferences')->assertForbidden();
         $this->getJson('/api/v1/push/config')->assertForbidden();
-        $this->actingAs($admin)->getJson('/api/v1/account/preferences', ['X-Expected-Account' => $admin->public_id])->assertOk();
+        $this->actingAs($admin)->getJson('/api/v1/account/preferences', ['X-Expected-Account' => $admin->id])->assertOk();
         $this->getJson('/api/v1/push/config')->assertOk();
         $this->assertNotSame($support, $design);
     }
 
-    /** @return array{User,int,int,User} */
+    /** @return array{User,string,string,User} */
     private function fixtures(): array
     {
         config(['permission.teams' => true, 'auth.access.team_workspace_enabled' => true, 'session.driver' => 'database']);
@@ -103,8 +103,10 @@ final class TeamOwnAccountTest extends TestCase
         Route::prefix('api/v1/auth')->middleware(['web', ApplySessionApiPolicy::class])->group(base_path('routes/api/v1/auth.php'));
         $admin = $this->createPortalAdmin();
         $actor = User::factory()->create(['is_admin' => false]);
-        $design = DB::table('teams')->insertGetId(['public_id' => (string) Str::uuid7(), 'slug' => 'design', 'name' => 'Design']);
-        $support = DB::table('teams')->insertGetId(['public_id' => (string) Str::uuid7(), 'slug' => 'support', 'name' => 'Support']);
+        $design = (string) Str::uuid7();
+        DB::table('teams')->insert(['id' => $design, 'slug' => 'design', 'name' => 'Design']);
+        $support = (string) Str::uuid7();
+        DB::table('teams')->insert(['id' => $support, 'slug' => 'support', 'name' => 'Support']);
         foreach ([$design, $support] as $id) {
             DB::table('team_memberships')->insert(['team_id' => $id, 'user_id' => $actor->id]);
             $role = Role::query()->create(['team_id' => $id, 'guard_name' => 'web', 'name' => 'participant']);

@@ -3,11 +3,25 @@
 namespace App\Platform\Auth;
 
 use App\Models\User;
+use App\Support\PublicIds;
 use Illuminate\Auth\EloquentUserProvider;
 use Illuminate\Contracts\Auth\Authenticatable;
 
 class EnabledUserProvider extends EloquentUserProvider
 {
+    public function retrieveById($identifier)
+    {
+        // A session from before the UUID cutover is no longer an authenticated session.
+        return is_string($identifier) && PublicIds::valid($identifier)
+            ? parent::retrieveById($identifier) : null;
+    }
+
+    public function retrieveByToken($identifier, #[\SensitiveParameter] $token)
+    {
+        return is_string($identifier) && PublicIds::valid($identifier)
+            ? parent::retrieveByToken($identifier, $token) : null;
+    }
+
     public function retrieveByCredentials(#[\SensitiveParameter] array $credentials)
     {
         // A missing username alias is sent through Fortify as an identifier without an @.

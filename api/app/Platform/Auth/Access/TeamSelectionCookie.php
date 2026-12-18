@@ -3,6 +3,7 @@
 namespace App\Platform\Auth\Access;
 
 use App\Models\User;
+use App\Support\PublicIds;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Cookie;
 
@@ -10,7 +11,7 @@ final class TeamSelectionCookie
 {
     public const NAME = 'portal_team_selection';
 
-    public static function issue(Request $request, User $user, ?int $teamId): Cookie
+    public static function issue(Request $request, User $user, ?string $teamId): Cookie
     {
         $expiresAt = now()->addMinutes((int) config('session.lifetime'))->timestamp;
 
@@ -28,7 +29,7 @@ final class TeamSelectionCookie
         );
     }
 
-    public static function read(Request $request, User $user): ?int
+    public static function read(Request $request, User $user): ?string
     {
         $cookie = $request->cookie(self::NAME);
         if (! is_string($cookie) || strlen($cookie) > 160) {
@@ -46,7 +47,7 @@ final class TeamSelectionCookie
             return null;
         }
 
-        return is_int($teamId) && $teamId > 0 ? $teamId : null;
+        return is_string($teamId) && PublicIds::valid($teamId) ? $teamId : null;
     }
 
     private static function binding(Request $request, User $user): string

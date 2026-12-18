@@ -88,6 +88,20 @@ class AuthTest extends TestCase
         $this->assertFalse(User::query()->sole()->is_admin);
     }
 
+    public function test_uuid_provider_does_not_accept_a_legacy_numeric_session_identity(): void
+    {
+        $user = $this->createPortalAdmin();
+        $user->setRememberToken('disposable-fixture-token');
+        $user->saveOrFail();
+
+        $provider = Auth::guard('web')->getProvider();
+        $this->assertSame($user->id, $provider->retrieveById($user->id)?->getAuthIdentifier());
+        $this->assertSame($user->id, $provider->retrieveByToken($user->id, 'disposable-fixture-token')?->getAuthIdentifier());
+        $this->assertNull($provider->retrieveById(1));
+        $this->assertNull($provider->retrieveById('1'));
+        $this->assertNull($provider->retrieveByToken('1', 'disposable-fixture-token'));
+    }
+
     public function test_real_csrf_and_cookie_session_login_expiry_and_logout(): void
     {
         $this->provision(self::PASSWORD)->assertSuccessful();
@@ -131,7 +145,7 @@ class AuthTest extends TestCase
 
         $this->requestAuth('GET', '/session', $anonymous)->assertUnauthorized();
         $reopened = $this->requestAuth('GET', '/session', $signedIn)->assertExactJson(['data' => [
-            'id' => User::query()->sole()->public_id, 'name' => 'Test Admin', 'email' => 'admin@example.test',
+            'id' => User::query()->sole()->id, 'name' => 'Test Admin', 'email' => 'admin@example.test',
             'active_team_name' => 'Default team',
             'navigation' => [
                 'users' => true, 'roles' => false, 'access_requests' => true, 'activity' => true,
@@ -161,7 +175,7 @@ class AuthTest extends TestCase
         $this->requestBrowser('PATCH', $profileUrl, $signedIn, $profile, $signedIn['XSRF-TOKEN'])
             ->assertOk()->assertHeader('Cache-Control', 'no-store, private');
         $this->requestAuth('GET', '/session', $signedIn)->assertExactJson(['data' => [
-            'id' => User::query()->sole()->public_id, 'name' => 'Updated Admin', 'email' => 'admin@example.test',
+            'id' => User::query()->sole()->id, 'name' => 'Updated Admin', 'email' => 'admin@example.test',
             'navigation' => $reopened->json('data.navigation'),
             'active_team_name' => 'Default team',
         ]]);
@@ -173,7 +187,7 @@ class AuthTest extends TestCase
 
         $bootstrap = $this->cookiesFrom($this->requestAuth('GET', '/csrf')->assertNoContent());
         $signedIn = $this->cookiesFrom($this->requestAuth('POST', '/login', $bootstrap, $credentials, $bootstrap['XSRF-TOKEN'])->assertOk());
-        $expectedAccount = User::query()->sole()->public_id;
+        $expectedAccount = User::query()->sole()->id;
         $logout = $this->requestAuth('POST', '/logout', $signedIn, token: $signedIn['XSRF-TOKEN'], expectedAccount: $expectedAccount)->assertNoContent();
         $this->requestAuth('GET', '/session', $signedIn)->assertUnauthorized();
         $this->assertSame(0, $logout->getCookie(config('session.cookie'))->getExpiresTime());
@@ -273,7 +287,7 @@ class AuthTest extends TestCase
         $expected = Auth::guard('web')->hashPasswordForCookie($currentHash);
         $this->assertTrue($expected === ($attributes['password_hash_web'] ?? null), 'Login must persist the rehashed guard fingerprint.');
 
-        $this->requestAuth('GET', '/session', $this->cookiesFrom($login))->assertOk()->assertJsonPath('data.id', $admin->public_id);
+        $this->requestAuth('GET', '/session', $this->cookiesFrom($login))->assertOk()->assertJsonPath('data.id', $admin->id);
     }
 
     public function test_password_change_requires_csrf_and_revokes_both_browser_sessions(): void

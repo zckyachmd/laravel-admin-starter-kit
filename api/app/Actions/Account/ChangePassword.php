@@ -12,7 +12,7 @@ use Illuminate\Validation\ValidationException;
 
 class ChangePassword
 {
-    public function __invoke(int|string $userId, string $currentPassword, string $password, ?string $currentSession = null): void
+    public function __invoke(string $userId, string $currentPassword, string $password, ?string $currentSession = null): void
     {
         $connection = DB::connection();
         $connection->transaction(function () use ($connection, $userId, $currentPassword, $password, $currentSession): void {

@@ -28,7 +28,7 @@ final class DeliverAccountEmailVerification implements ShouldBeEncrypted, Should
     public bool $failOnTimeout = true;
 
     public function __construct(
-        private readonly int $userId,
+        private readonly string $userId,
         #[SensitiveParameter] private readonly string $token,
         private readonly string $origin,
         private readonly string $requestId,

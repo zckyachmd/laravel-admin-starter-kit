@@ -13,6 +13,7 @@ use App\Platform\Auth\Access\TeamPermissions;
 use App\Platform\Auth\EnabledUserProvider;
 use App\Rules\AccountEmail;
 use App\Rules\NewAccountPassword;
+use App\Support\PublicIds;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Foundation\Application;
 use Illuminate\Http\Request;
@@ -64,12 +65,12 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('auth-factor', static function (Request $request) {
             $account = $request->session()->get('login.id');
             $expiresAt = $request->session()->get('auth.totp.expires_at');
-            if ($request->user() !== null || ! is_int($account) || ! is_int($expiresAt) || $expiresAt <= now()->timestamp) {
+            if ($request->user() !== null || ! is_string($account) || ! PublicIds::valid($account) || ! is_int($expiresAt) || $expiresAt <= now()->timestamp) {
                 return Limit::none();
             }
 
             // Both methods finish the same password-confirmed login and share its existing attempt budget.
-            return Limit::perMinute(5)->by((string) $account);
+            return Limit::perMinute(5)->by($account);
         });
 
         RateLimiter::for('local-recovery', function (Request $request): array {

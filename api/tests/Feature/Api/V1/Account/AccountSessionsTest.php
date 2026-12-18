@@ -43,7 +43,7 @@ class AccountSessionsTest extends TestCase
         $schema->dropIfExists('browser_sessions');
         $schema->create('browser_sessions', function (Blueprint $table): void {
             $table->string('id')->primary();
-            $table->foreignId('user_id')->nullable();
+            $table->uuid('user_id')->nullable();
             $table->string('ip_address')->nullable();
             $table->text('user_agent')->nullable();
             $table->text('payload');

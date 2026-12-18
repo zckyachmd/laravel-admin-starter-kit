@@ -6,6 +6,7 @@ use App\Listeners\Auth\BindVerifiedTotpChallenge;
 use App\Models\User;
 use App\Platform\Auth\RememberedSession;
 use App\Platform\Auth\TotpContext;
+use App\Support\PublicIds;
 use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -21,7 +22,7 @@ final class RememberPendingTotp
         $remember = $request->attributes->get(RememberedSession::SESSION_KEY) === true;
 
         if ($id !== null) {
-            $user = User::query()->find($id);
+            $user = is_string($id) && PublicIds::valid($id) ? User::query()->find($id) : null;
             $verified = $request->attributes->get(BindVerifiedTotpChallenge::FINGERPRINT_ATTRIBUTE);
 
             if (! is_string($verified) || $user === null

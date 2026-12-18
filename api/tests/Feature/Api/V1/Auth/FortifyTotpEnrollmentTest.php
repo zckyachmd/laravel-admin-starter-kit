@@ -222,7 +222,7 @@ class FortifyTotpEnrollmentTest extends TestCase
         $this->assertNotSame($signedIn[config('session.cookie')], $rotated[config('session.cookie')]);
         $this->assertNotSame($signedIn['XSRF-TOKEN'], $rotated['XSRF-TOKEN']);
         $this->browserAuth('GET', '/session', $rotated)->assertOk()->assertJsonPath('data.totp_enrollment', 'enrolled');
-        $this->browserAuth('POST', '/logout', $rotated, expectedAccount: $admin->public_id)->assertNoContent();
+        $this->browserAuth('POST', '/logout', $rotated, expectedAccount: $admin->id)->assertNoContent();
 
         $guest = $this->browserCookies($this->browserAuth('GET', '/csrf')->assertNoContent());
         config(['session.expire_on_close' => false]);
@@ -252,14 +252,14 @@ class FortifyTotpEnrollmentTest extends TestCase
             'Successful verification must issue a different browser session cookie.',
         );
         $this->browserAuth('GET', '/session', $signedIn)->assertJson(['data' => [
-            'id' => $admin->public_id,
+            'id' => $admin->id,
             'name' => $admin->name,
             'email' => $admin->email,
             'active_team_name' => 'Default team',
             'totp_enrollment' => 'enrolled',
             'totp_backup_codes' => true,
         ]])->assertJsonPath('data.navigation.users', true);
-        $this->browserAuth('POST', '/logout', $signedIn, expectedAccount: $admin->public_id)->assertNoContent();
+        $this->browserAuth('POST', '/logout', $signedIn, expectedAccount: $admin->id)->assertNoContent();
     }
 
     public function test_self_service_disable_requires_current_password_in_an_authenticated_session(): void
@@ -353,7 +353,7 @@ class FortifyTotpEnrollmentTest extends TestCase
         $authenticated = $this->browserCookies($this->browserAuth('POST', '/two-factor-challenge', $pending, [
             'code' => (new Google2FA)->getCurrentOtp($secret),
         ])->assertNoContent());
-        $this->browserAuth('GET', '/session', $authenticated)->assertOk()->assertJsonPath('data.id', $user->public_id);
+        $this->browserAuth('GET', '/session', $authenticated)->assertOk()->assertJsonPath('data.id', $user->id);
     }
 
     public function test_confirmed_factor_remains_required_when_enrollment_is_off(): void
@@ -381,8 +381,8 @@ class FortifyTotpEnrollmentTest extends TestCase
         $authenticated = $this->browserCookies($this->browserAuth('POST', '/two-factor-challenge', $pending, [
             'code' => (new Google2FA)->getCurrentOtp($secret),
         ])->assertNoContent());
-        $this->browserAuth('GET', '/session', $authenticated)->assertOk()->assertJsonPath('data.id', $admin->public_id);
-        $this->browserAuth('POST', '/logout', $authenticated, expectedAccount: $admin->public_id)->assertNoContent();
+        $this->browserAuth('GET', '/session', $authenticated)->assertOk()->assertJsonPath('data.id', $admin->id);
+        $this->browserAuth('POST', '/logout', $authenticated, expectedAccount: $admin->id)->assertNoContent();
     }
 
     public function test_browser_session_reports_only_live_challenge_and_can_cancel_it(): void
@@ -421,13 +421,13 @@ class FortifyTotpEnrollmentTest extends TestCase
         $signedIn = $this->browserCookies($this->browserAuth('POST', '/two-factor-challenge', $pending, [
             'code' => (new Google2FA)->getCurrentOtp($secret),
         ])->assertNoContent());
-        $this->browserAuth('GET', '/session', $signedIn)->assertOk()->assertJsonPath('data.id', $admin->public_id)->assertJsonMissingPath('two_factor');
+        $this->browserAuth('GET', '/session', $signedIn)->assertOk()->assertJsonPath('data.id', $admin->id)->assertJsonMissingPath('two_factor');
 
         // A real authenticated session must win over any challenge metadata remaining in that session.
         $this->actingAs($admin)->withSession(['login.id' => $admin->id, 'auth.totp' => [
             'expires_at' => now()->timestamp + TotpContext::LIFETIME,
             'fingerprint' => TotpContext::fingerprint($admin->refresh()),
-        ]])->getJson('/api/v1/auth/session')->assertOk()->assertJsonPath('data.id', $admin->public_id)->assertJsonMissingPath('two_factor');
+        ]])->getJson('/api/v1/auth/session')->assertOk()->assertJsonPath('data.id', $admin->id)->assertJsonMissingPath('two_factor');
     }
 
     public function test_pending_challenge_respects_native_rehash_and_requires_a_fresh_password_after_rotation(): void
@@ -462,7 +462,7 @@ class FortifyTotpEnrollmentTest extends TestCase
         $signedIn = $this->browserCookies(
             $this->browserAuth('POST', '/two-factor-challenge', $fresh, ['code' => $otp])->assertNoContent(),
         );
-        $this->browserAuth('GET', '/session', $signedIn)->assertOk()->assertJsonPath('data.id', $admin->public_id);
+        $this->browserAuth('GET', '/session', $signedIn)->assertOk()->assertJsonPath('data.id', $admin->id);
     }
 
     public function test_local_backup_code_rotation_and_password_then_recovery_sign_in(): void
@@ -549,7 +549,7 @@ class FortifyTotpEnrollmentTest extends TestCase
             'password' => $password,
         ])->assertOk()->assertHeader('Referrer-Policy', 'no-referrer')->assertJsonCount(8, 'data.codes');
         $code = $rotated->json('data.codes.0');
-        $this->browserAuth('POST', '/logout', $signedIn, expectedAccount: $admin->public_id)->assertNoContent();
+        $this->browserAuth('POST', '/logout', $signedIn, expectedAccount: $admin->id)->assertNoContent();
 
         $pending = $passwordStep(remember: true);
         $this->browserAuth('GET', '/session', $pending)->assertUnauthorized();
@@ -560,10 +560,10 @@ class FortifyTotpEnrollmentTest extends TestCase
         $authenticated = $this->browserCookies($redeemed);
         $this->assertCount(2, $authenticated);
         $this->assertTrue($authenticated[config('session.cookie')] !== $pending[config('session.cookie')]);
-        $this->browserAuth('GET', '/session', $authenticated)->assertOk()->assertJsonPath('data.id', $admin->public_id)
+        $this->browserAuth('GET', '/session', $authenticated)->assertOk()->assertJsonPath('data.id', $admin->id)
             ->assertJsonPath('data.totp_backup_codes', true);
         $this->assertCount(7, $admin->refresh()->recoveryCodes());
-        $this->browserAuth('POST', '/logout', $authenticated, expectedAccount: $admin->public_id)->assertNoContent();
+        $this->browserAuth('POST', '/logout', $authenticated, expectedAccount: $admin->id)->assertNoContent();
 
         // Pausing self-service must not strand an already enrolled user.
         config(['auth.totp.enabled' => false]);
@@ -572,7 +572,7 @@ class FortifyTotpEnrollmentTest extends TestCase
             'recovery_code' => $anotherCode,
         ])->assertNoContent());
         $this->browserAuth('GET', '/session', $signedInAfterPause)->assertOk()
-            ->assertJsonPath('data.id', $admin->public_id)
+            ->assertJsonPath('data.id', $admin->id)
             ->assertJsonMissingPath('data.totp_backup_codes');
         $this->browserAuth('POST', '/account/totp-recovery-codes', $signedInAfterPause, [
             'password' => $password,

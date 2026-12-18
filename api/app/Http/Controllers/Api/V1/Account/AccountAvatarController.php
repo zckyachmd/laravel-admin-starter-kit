@@ -39,7 +39,7 @@ final class AccountAvatarController
         /** @var User $user */
         $user = $request->user('web');
         $expected = $request->header('X-Expected-Account');
-        abort_if($expected !== null && $expected !== $user->public_id, 409);
+        abort_if($expected !== null && $expected !== $user->id, 409);
 
         return $user;
     }

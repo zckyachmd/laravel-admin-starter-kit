@@ -58,7 +58,7 @@ final class ManageAccountEmail
             ->where('email', '!=', $user->email)->doesntExist();
     }
 
-    private function enqueue(int $userId, string $requestId, #[SensitiveParameter] ?string $email = null, #[SensitiveParameter] ?string $password = null, bool $initial = false): void
+    private function enqueue(string $userId, string $requestId, #[SensitiveParameter] ?string $email = null, #[SensitiveParameter] ?string $password = null, bool $initial = false): void
     {
         $connection = AccountEmailAvailability::queueConnection();
         abort_if($connection === null, 503);
@@ -108,7 +108,7 @@ final class ManageAccountEmail
         }
     }
 
-    public function deliveryRecipient(int $userId, string $digest): ?string
+    public function deliveryRecipient(string $userId, string $digest): ?string
     {
         return DB::transaction(function () use ($userId, $digest): ?string {
             $user = User::query()->lockForUpdate()->find($userId);
@@ -127,7 +127,7 @@ final class ManageAccountEmail
         }, attempts: 3);
     }
 
-    public function finishDelivery(int $userId, string $digest, bool $accepted): void
+    public function finishDelivery(string $userId, string $digest, bool $accepted): void
     {
         DB::transaction(function () use ($userId, $digest, $accepted): void {
             $user = User::query()->lockForUpdate()->find($userId);
@@ -173,7 +173,7 @@ final class ManageAccountEmail
         }
     }
 
-    private function lockEditableAccount(int $userId, bool $initial = false): User
+    private function lockEditableAccount(string $userId, bool $initial = false): User
     {
         $user = User::query()->lockForUpdate()->findOrFail($userId);
         abort_unless($initial ? $this->initialVerification($user) : $this->editable($user), 403);
@@ -197,18 +197,18 @@ final class ManageAccountEmail
             && Carbon::parse($proof->expires_at, 'UTC')->greaterThan(now('UTC'));
     }
 
-    private function delivery(int $userId): Builder
+    private function delivery(string $userId): Builder
     {
         return DB::table('account_email_verification_deliveries')->where('user_id', $userId);
     }
 
-    private function ensureAvailable(int $userId, #[SensitiveParameter] string $email): void
+    private function ensureAvailable(string $userId, #[SensitiveParameter] string $email): void
     {
         // Do not include address-existence detail or the address itself in failures.
         abort_if(User::query()->where('email', $email)->whereKeyNot($userId)->exists(), 409);
     }
 
-    private function pending(int $userId): Builder
+    private function pending(string $userId): Builder
     {
         return DB::table('account_email_verifications')->where('user_id', $userId);
     }

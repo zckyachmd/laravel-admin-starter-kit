@@ -270,7 +270,7 @@ final class AccountEmailVerificationTest extends TestCase
     /** @return array<string, string> */
     private function headers(User $account): array
     {
-        return ['Origin' => 'https://portal.example.test', 'X-Expected-Account' => $account->public_id];
+        return ['Origin' => 'https://portal.example.test', 'X-Expected-Account' => $account->id];
     }
 
     private function token(ArrayTransport $transport): string
