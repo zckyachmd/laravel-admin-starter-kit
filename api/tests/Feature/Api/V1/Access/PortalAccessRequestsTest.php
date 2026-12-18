@@ -272,7 +272,7 @@ final class PortalAccessRequestsTest extends TestCase
         $this->createPortalAdmin(['password' => self::PASSWORD]);
         $member = $this->member();
         $cookies = $this->login($member);
-        $team = DB::table('teams')->insertGetId(['slug' => 'alpha', 'name' => 'Alpha']);
+        $team = DB::table('teams')->insertGetId(['public_id' => (string) Str::uuid7(), 'slug' => 'alpha', 'name' => 'Alpha']);
 
         $this->browser('GET', self::OWN, $cookies)->assertOk()->assertExactJson([
             'data' => null,
@@ -295,7 +295,7 @@ final class PortalAccessRequestsTest extends TestCase
         $this->createPortalAdmin(['password' => self::PASSWORD]);
         $requester = $this->member();
         $other = $this->member();
-        $team = DB::table('teams')->insertGetId(['slug' => 'old-pending', 'name' => 'Old pending']);
+        $team = DB::table('teams')->insertGetId(['public_id' => (string) Str::uuid7(), 'slug' => 'old-pending', 'name' => 'Old pending']);
         $cookies = $this->login($requester);
         $otherCookies = $this->login($other);
         $this->browser('GET', self::OWN.'/teams?q=old', $cookies)->assertOk()->assertJsonPath('data.0.has_pending_request', false);
@@ -303,7 +303,7 @@ final class PortalAccessRequestsTest extends TestCase
         // A different session for the same account submits after the search.
         $this->browser('POST', self::OWN, $this->login($requester), ['team_ids' => [$team], 'reason' => 'Pending request'])->assertCreated();
         for ($index = 0; $index < 51; $index++) {
-            $newer = DB::table('teams')->insertGetId(['slug' => 'recent-'.$index, 'name' => 'Recent '.$index]);
+            $newer = DB::table('teams')->insertGetId(['public_id' => (string) Str::uuid7(), 'slug' => 'recent-'.$index, 'name' => 'Recent '.$index]);
             UserAccessRequest::query()->insert([
                 'user_id' => $requester->id, 'team_id' => $newer, 'scope_key' => $newer,
                 'reason' => 'Recent resolved request', 'requested_at' => now(), 'resolved_at' => now(),
@@ -324,9 +324,9 @@ final class PortalAccessRequestsTest extends TestCase
         Route::middleware('api')->prefix('api')->group(base_path('routes/api.php'));
         $admin = $this->createPortalAdmin(['password' => self::PASSWORD]);
         $requester = $this->member();
-        $first = DB::table('teams')->insertGetId(['slug' => 'alpha', 'name' => 'Alpha']);
-        $second = DB::table('teams')->insertGetId(['slug' => 'beta', 'name' => 'Beta']);
-        $archived = DB::table('teams')->insertGetId(['slug' => 'archived', 'name' => 'Archive', 'archived_at' => now()]);
+        $first = DB::table('teams')->insertGetId(['public_id' => (string) Str::uuid7(), 'slug' => 'alpha', 'name' => 'Alpha']);
+        $second = DB::table('teams')->insertGetId(['public_id' => (string) Str::uuid7(), 'slug' => 'beta', 'name' => 'Beta']);
+        $archived = DB::table('teams')->insertGetId(['public_id' => (string) Str::uuid7(), 'slug' => 'archived', 'name' => 'Archive', 'archived_at' => now()]);
         $teamRole = Role::create(['name' => 'reviewer', 'guard_name' => 'web', 'team_id' => $first]);
         $teamRole->givePermissionTo(Permission::findByName(PermissionCatalog::ACCESS, 'web'),
             Permission::findByName(PermissionCatalog::CHANGE_MEMBER_STATUS, 'web'));
@@ -381,9 +381,9 @@ final class PortalAccessRequestsTest extends TestCase
         $member = $this->member();
         $roleOnly = $this->member();
         $history = $this->member();
-        $first = DB::table('teams')->insertGetId(['slug' => 'alpha', 'name' => 'Alpha']);
-        $second = DB::table('teams')->insertGetId(['slug' => 'beta', 'name' => 'Beta']);
-        $archived = DB::table('teams')->insertGetId(['slug' => 'archived', 'name' => 'Archive', 'archived_at' => now()]);
+        $first = DB::table('teams')->insertGetId(['public_id' => (string) Str::uuid7(), 'slug' => 'alpha', 'name' => 'Alpha']);
+        $second = DB::table('teams')->insertGetId(['public_id' => (string) Str::uuid7(), 'slug' => 'beta', 'name' => 'Beta']);
+        $archived = DB::table('teams')->insertGetId(['public_id' => (string) Str::uuid7(), 'slug' => 'archived', 'name' => 'Archive', 'archived_at' => now()]);
         $member->teams()->attach($first);
         $history->teams()->attach($archived);
         $role = Role::create(['name' => 'reviewer', 'guard_name' => 'web', 'team_id' => $first]);

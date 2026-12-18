@@ -215,8 +215,8 @@ final class TeamNotificationIsolationTest extends TestCase
         $this->migratePermissionSchema();
         $reviewer = $this->createPortalAdmin();
         $other = User::factory()->create();
-        $design = (int) DB::table('teams')->insertGetId(['slug' => 'design', 'name' => 'Design']);
-        $support = (int) DB::table('teams')->insertGetId(['slug' => 'support', 'name' => 'Support']);
+        $design = (int) DB::table('teams')->insertGetId(['public_id' => (string) Str::uuid7(), 'slug' => 'design', 'name' => 'Design']);
+        $support = (int) DB::table('teams')->insertGetId(['public_id' => (string) Str::uuid7(), 'slug' => 'support', 'name' => 'Support']);
         $role = Role::create(['name' => 'reviewer', 'team_id' => $design, 'guard_name' => 'web']);
         $role->givePermissionTo(PermissionCatalog::ACCESS, PermissionCatalog::CHANGE_MEMBER_STATUS);
         $siblingRole = Role::create(['name' => 'reviewer', 'team_id' => $support, 'guard_name' => 'web']);

@@ -7,6 +7,7 @@ use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Auth\Access\TeamPermissions;
 use App\Platform\Installation\InstallationState;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Tests\Support\FreshPermissionSchema;
@@ -139,8 +140,8 @@ final class TeamPermissionsTest extends TestCase
         $this->createPortalAdmin();
 
         return [
-            DB::table('teams')->insertGetId(['slug' => 'design', 'name' => 'Design']),
-            DB::table('teams')->insertGetId(['slug' => 'support', 'name' => 'Support']),
+            DB::table('teams')->insertGetId(['public_id' => (string) Str::uuid7(), 'slug' => 'design', 'name' => 'Design']),
+            DB::table('teams')->insertGetId(['public_id' => (string) Str::uuid7(), 'slug' => 'support', 'name' => 'Support']),
         ];
     }
 

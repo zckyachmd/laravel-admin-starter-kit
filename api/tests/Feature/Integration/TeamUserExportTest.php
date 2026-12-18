@@ -10,6 +10,7 @@ use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Installation\InstallationState;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
@@ -26,9 +27,9 @@ final class TeamUserExportTest extends TestCase
         $this->migratePermissionSchema();
         InstallationState::create(true);
         InstallationState::markCatalogReady(now('UTC')->toDateTimeString());
-        $design = DB::table('teams')->insertGetId(['slug' => 'design', 'name' => 'Design']);
-        $support = DB::table('teams')->insertGetId(['slug' => 'support', 'name' => 'Support']);
-        $other = DB::table('teams')->insertGetId(['slug' => 'other', 'name' => 'Other']);
+        $design = DB::table('teams')->insertGetId(['public_id' => (string) Str::uuid7(), 'slug' => 'design', 'name' => 'Design']);
+        $support = DB::table('teams')->insertGetId(['public_id' => (string) Str::uuid7(), 'slug' => 'support', 'name' => 'Support']);
+        $other = DB::table('teams')->insertGetId(['public_id' => (string) Str::uuid7(), 'slug' => 'other', 'name' => 'Other']);
         $actor = User::factory()->create(['name' => 'Zebra Actor', 'is_admin' => false]);
         $designer = User::factory()->create(['name' => '=Design', 'email' => 'designer@example.test', 'is_disabled' => true]);
         $supporter = User::factory()->create(['name' => 'Hidden Support', 'email' => 'supporter@example.test', 'is_admin' => true]);
@@ -84,6 +85,7 @@ final class TeamUserExportTest extends TestCase
 
         foreach (array_chunk(range(1, 999), 100) as $batch) {
             DB::table('users')->insert(array_map(static fn (int $index): array => [
+                'public_id' => (string) Str::uuid7(),
                 'name' => 'Team Export Sample',
                 'email' => "team-export-{$index}@example.test",
                 'password' => 'unused-test-fixture',

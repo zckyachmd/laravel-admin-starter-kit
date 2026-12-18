@@ -273,7 +273,7 @@ final class WebPushTest extends TestCase
         $admin = $this->createPortalAdmin();
         $this->asPushAccount($admin)->postJson(self::SUBSCRIPTIONS, $this->subscription())->assertNoContent();
 
-        $teamId = (int) DB::table('teams')->insertGetId(['slug' => 'private-team', 'name' => 'Private Team']);
+        $teamId = (int) DB::table('teams')->insertGetId(['public_id' => (string) Str::uuid7(), 'slug' => 'private-team', 'name' => 'Private Team']);
         $role = Role::create(['team_id' => $teamId, 'name' => 'reviewer', 'guard_name' => 'web']);
         $role->givePermissionTo(PermissionCatalog::ACCESS, PermissionCatalog::CHANGE_MEMBER_STATUS);
         DB::table('team_memberships')->insert(['team_id' => $teamId, 'user_id' => $admin->id]);
@@ -366,7 +366,7 @@ final class WebPushTest extends TestCase
         $this->postJson(self::SUBSCRIPTIONS, $this->subscription($otherEndpoint))->assertNoContent();
         $foreground = $this->makeNotification($admin);
         $foreign = $this->makeNotification($other);
-        $team = $this->makeNotification($admin, (int) DB::table('teams')->insertGetId(['slug' => 'other-scope', 'name' => 'Other scope']));
+        $team = $this->makeNotification($admin, (int) DB::table('teams')->insertGetId(['public_id' => (string) Str::uuid7(), 'slug' => 'other-scope', 'name' => 'Other scope']));
         $stale = $this->makeNotification($admin);
         DB::table('notifications')->where('id', $stale)->update(['created_at' => now()->subMinutes(2)]);
         $read = $this->makeNotification($admin);

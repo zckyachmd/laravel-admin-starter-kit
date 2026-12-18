@@ -10,6 +10,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 use RuntimeException;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\Support\FreshPermissionSchema;
@@ -79,8 +80,8 @@ class ResolveTeamContextTest extends TestCase
         $actor = User::factory()->create();
         InstallationState::create(true);
         InstallationState::markCatalogReady(now('UTC')->toDateTimeString());
-        $design = DB::table('teams')->insertGetId(['slug' => 'design', 'name' => 'Design']);
-        $support = DB::table('teams')->insertGetId(['slug' => 'support', 'name' => 'Support']);
+        $design = DB::table('teams')->insertGetId(['public_id' => (string) Str::uuid7(), 'slug' => 'design', 'name' => 'Design']);
+        $support = DB::table('teams')->insertGetId(['public_id' => (string) Str::uuid7(), 'slug' => 'support', 'name' => 'Support']);
         DB::table('team_memberships')->insert([
             ['team_id' => $design, 'user_id' => $actor->id],
             ['team_id' => $support, 'user_id' => $actor->id],

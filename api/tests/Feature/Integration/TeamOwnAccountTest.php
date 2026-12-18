@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Platform\Auth\Access\PermissionCatalog;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 use Minishlink\WebPush\VAPID;
 use Spatie\Permission\Models\Role;
 use Tests\Support\FreshPermissionSchema;
@@ -102,8 +103,8 @@ final class TeamOwnAccountTest extends TestCase
         Route::prefix('api/v1/auth')->middleware(['web', ApplySessionApiPolicy::class])->group(base_path('routes/api/v1/auth.php'));
         $admin = $this->createPortalAdmin();
         $actor = User::factory()->create(['is_admin' => false]);
-        $design = DB::table('teams')->insertGetId(['slug' => 'design', 'name' => 'Design']);
-        $support = DB::table('teams')->insertGetId(['slug' => 'support', 'name' => 'Support']);
+        $design = DB::table('teams')->insertGetId(['public_id' => (string) Str::uuid7(), 'slug' => 'design', 'name' => 'Design']);
+        $support = DB::table('teams')->insertGetId(['public_id' => (string) Str::uuid7(), 'slug' => 'support', 'name' => 'Support']);
         foreach ([$design, $support] as $id) {
             DB::table('team_memberships')->insert(['team_id' => $id, 'user_id' => $actor->id]);
             $role = Role::query()->create(['team_id' => $id, 'guard_name' => 'web', 'name' => 'participant']);

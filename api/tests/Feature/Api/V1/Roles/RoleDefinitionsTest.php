@@ -10,6 +10,7 @@ use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Bootstrap\LoadConfiguration;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Laravel\Fortify\Actions\ConfirmTwoFactorAuthentication;
 use Laravel\Fortify\Actions\EnableTwoFactorAuthentication;
 use Laravel\Fortify\Fortify;
@@ -76,7 +77,7 @@ final class RoleDefinitionsTest extends TestCase
     public function test_cross_team_api_guard_scope_and_system_roles_are_immutable(): void
     {
         $admin = $this->install(true);
-        $other = DB::table('teams')->insertGetId(['slug' => 'other', 'name' => 'Other synthetic team']);
+        $other = DB::table('teams')->insertGetId(['public_id' => (string) Str::uuid7(), 'slug' => 'other', 'name' => 'Other synthetic team']);
         $foreign = DB::table('roles')->insertGetId(['team_id' => $other, 'name' => 'foreign', 'guard_name' => 'web']);
         $team = DB::table('teams')->where('slug', 'default')->value('id');
         $nonWeb = DB::table('roles')->insertGetId(['team_id' => $team, 'name' => 'non-web', 'guard_name' => 'api']);

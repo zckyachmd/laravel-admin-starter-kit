@@ -10,6 +10,7 @@ use Database\Seeders\PermissionCatalogSeeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\FreshPermissionSchema;
@@ -27,7 +28,7 @@ class PermissionCatalogSeederTest extends TestCase
         $this->migratePermissionSchema();
         InstallationState::create($teams);
         $admin = User::factory()->create(['is_admin' => true]);
-        $scope = $teams ? ['team_id' => DB::table('teams')->insertGetId(['slug' => 'default', 'name' => 'Default'])] : [];
+        $scope = $teams ? ['team_id' => DB::table('teams')->insertGetId(['public_id' => (string) Str::uuid7(), 'slug' => 'default', 'name' => 'Default'])] : [];
         $oldRole = DB::table('roles')->insertGetId($scope + ['name' => 'reviewer', 'guard_name' => 'web']);
         $assignment = $scope + ['role_id' => $oldRole, 'model_id' => $admin->id, 'model_type' => $admin->getMorphClass()];
         DB::table('model_has_roles')->insert($assignment);

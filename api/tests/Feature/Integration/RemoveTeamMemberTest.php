@@ -8,6 +8,7 @@ use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Installation\InstallationState;
 use DomainException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Tests\Support\FreshPermissionSchema;
@@ -64,8 +65,8 @@ final class RemoveTeamMemberTest extends TestCase
         $this->migratePermissionSchema();
         InstallationState::create(true);
         InstallationState::markCatalogReady(now('UTC')->toDateTimeString());
-        $team = DB::table('teams')->insertGetId(['slug' => 'design', 'name' => 'Design']);
-        $otherTeam = DB::table('teams')->insertGetId(['slug' => 'support', 'name' => 'Support']);
+        $team = DB::table('teams')->insertGetId(['public_id' => (string) Str::uuid7(), 'slug' => 'design', 'name' => 'Design']);
+        $otherTeam = DB::table('teams')->insertGetId(['public_id' => (string) Str::uuid7(), 'slug' => 'support', 'name' => 'Support']);
         $admin = User::factory()->create();
         $member = User::factory()->create();
         $admin->teams()->attach($team);

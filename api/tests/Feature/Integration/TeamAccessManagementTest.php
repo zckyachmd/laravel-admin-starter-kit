@@ -8,6 +8,7 @@ use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Auth\Access\TeamPermissions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 use Spatie\Permission\Models\Role;
 use Tests\Support\FreshPermissionSchema;
 use Tests\TestCase;
@@ -144,7 +145,7 @@ final class TeamAccessManagementTest extends TestCase
         $admin = $this->createPortalAdmin(['password' => self::PASSWORD]);
         $member = User::factory()->create();
         $design = (int) DB::table('teams')->where('slug', 'default')->value('id');
-        $support = DB::table('teams')->insertGetId(['slug' => 'support', 'name' => 'Support']);
+        $support = DB::table('teams')->insertGetId(['public_id' => (string) Str::uuid7(), 'slug' => 'support', 'name' => 'Support']);
         $supportAdmin = Role::query()->create(['team_id' => $support, 'name' => 'admin', 'guard_name' => 'web']);
         $supportAdmin->givePermissionTo(PermissionCatalog::configured()['roles']['admin']);
         DB::table('team_memberships')->insert([

@@ -12,6 +12,7 @@ use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Bootstrap\LoadConfiguration;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Spatie\Permission\Models\Role;
@@ -45,7 +46,7 @@ final class TeamObserverTest extends TestCase
         $actor = $this->createPortalAdmin();
         $member = User::factory()->create(['name' => 'Synthetic member']);
         $default = DB::table('teams')->where('slug', 'default')->value('id');
-        $observer = DB::table('teams')->insertGetId(['slug' => 'observer-only', 'name' => 'Observer only']);
+        $observer = DB::table('teams')->insertGetId(['public_id' => (string) Str::uuid7(), 'slug' => 'observer-only', 'name' => 'Observer only']);
         DB::table('team_memberships')->insert([
             ['team_id' => $default, 'user_id' => $member->id],
             ['team_id' => $observer, 'user_id' => $member->id],
@@ -69,7 +70,7 @@ final class TeamObserverTest extends TestCase
         $actor = $this->createPortalAdmin();
         $member = User::factory()->create(['name' => 'Synthetic role detail']);
         $default = (int) DB::table('teams')->where('slug', 'default')->value('id');
-        $hidden = DB::table('teams')->insertGetId(['slug' => 'hidden-catalog', 'name' => 'Hidden Catalog']);
+        $hidden = DB::table('teams')->insertGetId(['public_id' => (string) Str::uuid7(), 'slug' => 'hidden-catalog', 'name' => 'Hidden Catalog']);
         foreach ([$default => 'catalog-visible', $hidden => 'catalog-private'] as $teamId => $name) {
             DB::table('team_memberships')->insert(['team_id' => $teamId, 'user_id' => $member->id]);
             $role = Role::query()->create(['team_id' => $teamId, 'guard_name' => 'web', 'name' => $name]);
@@ -105,7 +106,7 @@ final class TeamObserverTest extends TestCase
         }
         $resident = User::factory()->create();
         $outsider = User::factory()->create();
-        $team = DB::table('teams')->insertGetId(['slug' => 'engineering', 'name' => 'Engineering']);
+        $team = DB::table('teams')->insertGetId(['public_id' => (string) Str::uuid7(), 'slug' => 'engineering', 'name' => 'Engineering']);
         DB::table('team_memberships')->insert(['team_id' => $team, 'user_id' => $resident->id]);
         $path = "/api/v1/teams/{$team}";
         $this->withoutMiddleware(RequireXsrfToken::class);
@@ -154,7 +155,7 @@ final class TeamObserverTest extends TestCase
     {
         $this->migratePermissionSchema();
         $admin = $this->createPortalAdmin();
-        $team = DB::table('teams')->insertGetId(['slug' => 'limited', 'name' => 'Limited']);
+        $team = DB::table('teams')->insertGetId(['public_id' => (string) Str::uuid7(), 'slug' => 'limited', 'name' => 'Limited']);
         DB::table('team_memberships')->insert(['team_id' => $team, 'user_id' => $admin->id]);
         $role = Role::create(['name' => 'portal-only', 'guard_name' => 'web', 'team_id' => $team]);
         $role->givePermissionTo(PermissionCatalog::ACCESS);

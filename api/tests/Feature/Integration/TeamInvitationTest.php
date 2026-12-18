@@ -11,6 +11,7 @@ use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Installation\InstallationState;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Spatie\Activitylog\Actions\LogActivityAction;
 use Spatie\Activitylog\Models\Activity;
@@ -153,8 +154,8 @@ final class TeamInvitationTest extends TestCase
         $this->migratePermissionSchema();
         InstallationState::create(true);
         InstallationState::markCatalogReady(now('UTC')->toDateTimeString());
-        $team = DB::table('teams')->insertGetId(['slug' => 'design', 'name' => 'Design']);
-        $other = DB::table('teams')->insertGetId(['slug' => 'other', 'name' => 'Other']);
+        $team = DB::table('teams')->insertGetId(['public_id' => (string) Str::uuid7(), 'slug' => 'design', 'name' => 'Design']);
+        $other = DB::table('teams')->insertGetId(['public_id' => (string) Str::uuid7(), 'slug' => 'other', 'name' => 'Other']);
         $actor = User::factory()->create();
         DB::table('team_memberships')->insert(['team_id' => $team, 'user_id' => $actor->id]);
         $role = Role::create(['team_id' => $team, 'name' => 'recruiter', 'guard_name' => 'web']);

@@ -13,6 +13,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 use ZipArchive;
@@ -296,6 +297,7 @@ final class AsyncUserExportTest extends TestCase
         $operator = $this->createPortalAdmin(['name' => 'Fixture Admin']);
         foreach (array_chunk(range(1, 999), 100) as $batch) {
             DB::table('users')->insert(array_map(static fn (int $i): array => [
+                'public_id' => (string) Str::uuid7(),
                 'name' => 'Fixture', 'email' => "synthetic{$i}@example.test", 'password' => 'unused',
             ], $batch));
         }

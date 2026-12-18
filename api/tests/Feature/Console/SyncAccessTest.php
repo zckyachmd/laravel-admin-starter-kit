@@ -7,6 +7,7 @@ use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Installation\InstallationState;
 use Database\Seeders\PermissionCatalogSeeder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\FreshPermissionSchema;
 use Tests\Support\PermissionCatalogFixture;
@@ -30,7 +31,7 @@ final class SyncAccessTest extends TestCase
         $directBefore = DB::table('model_has_permissions')->get()->all();
         $foreignId = null;
         if ($teams) {
-            $other = DB::table('teams')->insertGetId(['name' => 'Fixture other team', 'slug' => 'other']);
+            $other = DB::table('teams')->insertGetId(['public_id' => (string) Str::uuid7(), 'name' => 'Fixture other team', 'slug' => 'other']);
             $foreignId = DB::table('roles')->insertGetId(['team_id' => $other, 'name' => 'viewer-template', 'guard_name' => 'web']);
         }
         $oldAssignments = DB::table('model_has_roles')->orderBy('role_id')->orderBy('model_id')->get()->all();

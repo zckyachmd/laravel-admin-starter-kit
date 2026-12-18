@@ -10,6 +10,7 @@ use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Bootstrap\LoadConfiguration;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
@@ -74,7 +75,7 @@ final class RoleAssignmentsTest extends TestCase
     {
         [$admin, $member, $scope] = $this->install(true);
         $role = $this->role($scope, 'viewer', 'users.read');
-        $foreignId = DB::table('teams')->insertGetId(['slug' => 'other-fixture', 'name' => 'Other team']);
+        $foreignId = DB::table('teams')->insertGetId(['public_id' => (string) Str::uuid7(), 'slug' => 'other-fixture', 'name' => 'Other team']);
         $foreign = $this->role(['team_id' => $foreignId], 'other-viewer', 'users.read');
         $reserved = Role::query()->where($scope)->where('name', 'admin')->sole();
         $url = '/api/v1/users/'.$member->id.'/custom-roles';

@@ -13,6 +13,7 @@ use Illuminate\Foundation\Bootstrap\LoadConfiguration;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 use Spatie\Permission\Models\Role;
@@ -82,7 +83,7 @@ final class TeamAdmissionHttpTest extends TestCase
     {
         $this->migratePermissionSchema();
         $admin = $this->createPortalAdmin(['email_verified_at' => null]);
-        $team = (int) DB::table('teams')->insertGetId(['slug' => 'design', 'name' => 'Design']);
+        $team = (int) DB::table('teams')->insertGetId(['public_id' => (string) Str::uuid7(), 'slug' => 'design', 'name' => 'Design']);
         $recipient = User::factory()->unverified()->create(['email' => 'actual@example.test']);
         $other = User::factory()->create();
         $passwordBefore = $recipient->getAuthPassword();
