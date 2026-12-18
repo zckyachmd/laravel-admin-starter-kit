@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\V1\Audit\ListAuditTrail;
 use App\Http\Middleware\ResolveTeamContext;
 use App\Http\Resources\V1\Audit\AuditTrailEntry;
 use App\Models\Team;
+use App\Models\User;
 use App\Platform\Activity\ActivityRecorder;
 use App\Platform\Activity\AuditLogWriter;
 use App\Platform\Activity\VisitModule;
@@ -16,6 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
+use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 final class TeamHistoryScopeTest extends TestCase
@@ -76,8 +78,53 @@ final class TeamHistoryScopeTest extends TestCase
         $first = $this->actingAs($admin)->getJson('/api/v1/activity?kind=visits')->assertOk()
             ->assertJsonCount(50, 'data')->assertJsonPath('has_more', true);
         $teamUrl = "/api/fixture/teams/{$team->id}/activity?kind=visits";
-        $this->getJson($teamUrl)->assertOk()->assertJsonCount(1, 'data')->assertJsonMissingPath('data.0.actor_name');
+        $this->getJson($teamUrl)->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.actor_name', $admin->name);
         $this->getJson($teamUrl.'&cursor='.urlencode($first->json('next_cursor')))
             ->assertUnprocessable()->assertJsonValidationErrors('cursor');
+    }
+
+    public function test_team_activity_reuses_scoped_audit_actions_without_raw_properties_or_global_rows(): void
+    {
+        $admin = $this->createPortalAdmin();
+        $team = Team::query()->where('slug', 'default')->sole();
+        $member = User::factory()->create(['name' => 'Visible Team Member']);
+        $team->members()->attach($member);
+        $outsider = User::factory()->create(['name' => 'Nonmember Operator']);
+        $role = Role::query()->create(['name' => 'activity-reviewer', 'team_id' => $team->id, 'guard_name' => 'web']);
+        $role->givePermissionTo(['portal.access', 'activity.read']);
+        DB::table('model_has_roles')->insert([
+            'team_id' => $team->id, 'role_id' => $role->id, 'model_type' => $member->getMorphClass(), 'model_id' => $member->id,
+        ]);
+        $outside = (string) Str::uuid7();
+        $connection = DB::connection();
+        $connection->transaction(function () use ($admin, $team, $member, $outsider, $outside, $connection): void {
+            $audit = app(AuditLogWriter::class);
+            foreach ([$team->id, $outside, null] as $teamId) {
+                $audit->record($connection, $admin->id, $member->id, 'team_role_assignment_changed', 'Synthetic assignment',
+                    ['old' => ['assigned' => false], 'attributes' => ['assigned' => true]],
+                    ['role_id' => 3, 'request_id' => 'not-published', 'url' => 'https://outside.example/?token=private'], teamId: $teamId);
+            }
+            $audit->record($connection, $outsider->id, $member->id, 'team_member_added', 'Synthetic nonmember action', teamId: $team->id);
+            $audit->record($connection, $admin->id, null, 'team_invitation_issued', 'Synthetic instance invite',
+                properties: ['issuer_scope' => 'instance'], teamId: $team->id);
+            $audit->record($connection, $admin->id, $member->id, 'team_ownership_transfer_requested', 'Synthetic private request',
+                teamId: $team->id);
+        });
+
+        Route::get('/api/fixture/teams/{team}/activity', ListActivity::class)
+            ->middleware(['web', 'auth:web', ResolveTeamContext::class]);
+        $endpoint = "/api/fixture/teams/{$team->id}/activity";
+        $this->actingAs($admin)->getJson($endpoint.'?kind=actions')->assertOk()->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.module', 'roles')
+            ->assertJsonPath('data.0.event', 'team_role_assignment_changed')
+            ->assertJsonPath('data.0.subject_name', 'Visible Team Member')
+            ->assertJsonPath('data.0.changes.0', ['field' => 'assigned', 'before' => false, 'after' => true])
+            ->assertJsonMissingPath('data.0.subject_user_id')
+            ->assertDontSee('not-published')->assertDontSee('outside.example')->assertDontSee('token=private');
+        $this->getJson($endpoint.'?kind=visits')->assertOk()->assertJsonCount(0, 'data');
+        $this->getJson('/api/v1/activity?kind=actions')->assertOk()->assertJsonCount(0, 'data');
+        $this->actingAs($member)->getJson($endpoint.'?kind=actions')->assertOk()->assertJsonCount(1, 'data')
+            ->assertJsonMissingPath('data.0.actor_name')->assertJsonMissingPath('data.0.subject_name')
+            ->assertDontSee('Visible Team Member');
     }
 }

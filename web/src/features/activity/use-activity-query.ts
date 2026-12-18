@@ -6,8 +6,10 @@ import { ApiHttpError, InvalidApiResponse } from '@/lib/api/errors';
 import type { operations } from '@/lib/api/generated/v1';
 
 type ListActivity = operations['listPortalActivity'];
-type ActivityPage = ListActivity['responses'][200]['content']['application/json'];
-export type ActivityRow = ActivityPage['data'][number];
+type PortalActivityPage = ListActivity['responses'][200]['content']['application/json'];
+type ActivityPage = operations['listTeamActivity']['responses'][200]['content']['application/json'];
+export type ActivityRow = PortalActivityPage['data'][number];
+export type TeamActivityRow = ActivityPage['data'][number];
 export type ActivityKind = NonNullable<NonNullable<ListActivity['parameters']['query']>['kind']>;
 
 class InvalidActivityCursor extends Error {}

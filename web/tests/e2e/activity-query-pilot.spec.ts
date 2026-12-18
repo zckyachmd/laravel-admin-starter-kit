@@ -172,7 +172,7 @@ test('a team Activity continuation returning 404 clears the previous rows withou
       active_team_id: fixtureId(11), active_team_name: 'Design', teams: [{ id: fixtureId(11), name: 'Design' }], navigation: { activity: true },
     } } });
   });
-  await page.route(/\/api\/v1\/teams\/11\/activity\?/, (route) => {
+  await page.route(`**/api/v1/teams/${fixtureId(11)}/activity?*`, (route) => {
     if (new URL(route.request().url()).searchParams.has('cursor')) return route.fulfill({ status: 404 });
     return route.fulfill({ json: { data: [row('Previous team activity')], has_more: true, next_cursor: 'old-team' } });
   });
@@ -185,4 +185,36 @@ test('a team Activity continuation returning 404 clears the previous rows withou
   await expect(oldRow).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Load more', exact: true })).toHaveCount(0);
   await expect(page).toHaveURL(/\/activity(?:\?|$)/);
+});
+
+
+test('team activity detail uses safe module context, viewer time and collapsed changes', async ({ page }) => {
+  const team = fixtureId(11);
+  await page.route('**/api/v1/auth/session', async (route) => {
+    const response = await route.fetch();
+    if (!response.ok()) return route.fulfill({ response });
+    const payload = await response.json();
+    return route.fulfill({ response, json: { ...payload, data: { ...payload.data,
+      active_team_id: team, active_team_name: 'Design', teams: [{ id: team, name: 'Design' }], navigation: { activity: true },
+    } } });
+  });
+  await page.route(`**/api/v1/teams/${team}/activity?*`, (route) => route.fulfill({ json: {
+    data: [{
+      ...row('Ada Reviewer'), event: 'team_role_assignment_changed', module: 'roles', subject_name: 'Ari Member',
+      changes: [{ field: 'assigned', before: false, after: true }],
+    }],
+    has_more: false,
+  } }));
+  await openActivity(page);
+  const event = page.getByRole('button', { name: /Roles.*Ada Reviewer.*Changed a role assignment/ });
+  await event.click();
+  const dialog = page.getByRole('dialog', { name: 'Changed a role assignment' });
+  await expect(dialog.getByText('/roles', { exact: true })).toBeVisible();
+  await expect(dialog.getByText('Ari Member', { exact: true })).toBeVisible();
+  await expect(dialog.getByText('Before', { exact: true })).toBeHidden();
+  await dialog.getByText('Changes', { exact: true }).click();
+  await expect(dialog.getByText('Before', { exact: true })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(event).toBeFocused();
 });

@@ -6,7 +6,8 @@ import { useDisplayTimeZone } from '@/lib/display-time-zone';
 import type { Locale } from '@/locales';
 import { activityCopy as copy } from '@/locales/activity';
 
-import { useActivityQuery, type ActivityKind, type ActivityRow } from './use-activity-query';
+import { TeamActivityList, teamActivityCopy } from './team-activity-list';
+import { useActivityQuery, type ActivityKind, type ActivityRow, type TeamActivityRow } from './use-activity-query';
 
 const kinds = ['all', 'actions', 'visits'] as const satisfies readonly ActivityKind[];
 
@@ -18,8 +19,9 @@ const legacyModules = {
   user_directory_exported: 'users',
 } as const satisfies Record<Exclude<ActivityRow['event'], 'module_visited'>, NonNullable<ActivityRow['module']>>;
 
-function activityModule(item: ActivityRow) {
-  return item.event === 'module_visited' ? item.module : legacyModules[item.event];
+function activityModule(item: TeamActivityRow) {
+  return item.event === 'module_visited' ? item.module : Object.hasOwn(legacyModules, item.event)
+    ? legacyModules[item.event as keyof typeof legacyModules] : undefined;
 }
 
 type ActivityPageProps = { accountId: string; locale: Locale; expireSession: () => void; teamId?: string };
@@ -47,10 +49,11 @@ function ScopedActivity({ accountId, locale, expireSession, teamId }: ActivityPa
   const timestamp = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone });
   const continuation = typeof result !== 'string' && result?.has_more ? result.next_cursor : undefined;
 
+  const team = teamId !== undefined ? teamActivityCopy[locale] : undefined;
   return <>
     <h1 className="ui-title">{t.title}</h1>
-    <p className="ui-muted">{t.description}</p>
-    <section className="ui-panel mt-5" aria-label={t.title}>
+    <p className="ui-muted">{team?.description ?? t.description}</p>
+    <section className={team ? 'mt-5' : 'ui-panel mt-5'} aria-label={team?.title ?? t.title}>
       <div role="group" aria-label={t.filter}
         className="inline-flex max-w-full flex-wrap gap-1 rounded-lg border border-[var(--line)] bg-[var(--canvas)] p-1">
         {kinds.map((value) => <Button key={value} variant={value === kind ? 'secondary' : 'ghost'}
@@ -78,6 +81,7 @@ function ScopedActivity({ accountId, locale, expireSession, teamId }: ActivityPa
       ) : result && <>
         {result.data.length === 0
           ? <p className="ui-muted mt-3" role="status">{result.has_more ? t.noEventsOnPage : t.empty[kind]}</p>
+          : team ? <TeamActivityList key={kind} items={result.data} locale={locale} />
           : (
           <div className="mt-3 overflow-x-auto">
             <table role="table" className="w-full table-fixed text-left text-sm max-sm:block" aria-label={t.title}>
@@ -90,10 +94,10 @@ function ScopedActivity({ accountId, locale, expireSession, teamId }: ActivityPa
                 </tr>
               </thead>
               <tbody role="rowgroup" className="max-sm:block">{result.data.map((item, index) => {
-                const module = activityModule(item);
+                const module = activityModule(item) as ActivityRow['module'];
                 const actor = item.actor_name?.trim() || (item.actor_id === null ? t.unavailableAccount : `${t.account} #${item.actor_id}`);
                 return <tr key={index} role="row" className="border-t border-[var(--line)] align-top max-sm:grid max-sm:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] max-sm:gap-x-3 max-sm:gap-y-1 max-sm:py-3">
-                  <th role="rowheader" scope="row" className="font-medium sm:px-2 sm:py-3">{t[item.event]}</th>
+                  <th role="rowheader" scope="row" className="font-medium sm:px-2 sm:py-3">{t[item.event as ActivityRow['event']]}</th>
                   <td role="cell" className="max-sm:text-right sm:px-2 sm:py-3">{module ? t.modules[module] : t.noModule}</td>
                   <td role="cell" className="wrap-anywhere max-sm:text-xs sm:px-2 sm:py-3">{actor}</td>
                   <td role="cell" className="max-sm:text-right max-sm:text-xs sm:px-2 sm:py-3"><time dateTime={item.occurred_at}>{timestamp.format(new Date(item.occurred_at))}</time></td>

@@ -1706,8 +1706,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List the latest redacted administrative events
-         * @description Bounded read-only overview of display-name changes, account status actions, directory exports, and Portal module visits. Requires activity.read. No target identifiers, email addresses, credentials, or field values.
+         * List member activity in the selected team
+         * @description Requires scoped activity.read. Shows recorded module visits and allowlisted team actions. Names are only available to authorized roster readers for current team members. No raw URLs, target identifiers, email addresses, or audit properties.
          */
         get: operations["listTeamActivity"];
         put?: never;
@@ -9911,12 +9911,23 @@ export interface operations {
                         next_cursor?: string;
                         data: {
                             actor_id: components["schemas"]["NullablePublicEntityId"];
-                            /** @description Reserved optional field; the team-scoped feed currently omits actor names. */
+                            /** @description Optional current team member name, when the viewer can read the roster. */
                             actor_name?: string;
                             /** @enum {string} */
-                            event: "display_name_changed" | "account_profile_updated" | "user_activated" | "user_deactivated" | "user_directory_exported" | "module_visited";
-                            /** @description Present only for module visit events. */
-                            module?: components["schemas"]["PortalActivityModule"];
+                            event: "display_name_changed" | "account_profile_updated" | "user_activated" | "user_deactivated" | "user_directory_exported" | "module_visited" | "team_ownership_transferred" | "team_member_added" | "team_member_removed" | "team_invitation_issued" | "team_invitation_accepted" | "team_role_assignment_changed" | "team_role_created" | "team_role_updated" | "portal_access_request.resolved" | "portal_access_request.approved" | "portal_access_request.rejected";
+                            /**
+                             * @description Recorded module or trusted owning module of an allowlisted action.
+                             * @enum {string}
+                             */
+                            module?: "dashboard" | "users" | "account" | "settings" | "diagnostics" | "help" | "teams" | "roles" | "accessRequests";
+                            /** @description Optional current team member name, when the viewer can read the roster. */
+                            subject_name?: string;
+                            changes?: {
+                                /** @enum {string} */
+                                field: "member" | "assigned" | "is_disabled";
+                                before: boolean;
+                                after: boolean;
+                            }[];
                             /** Format: date-time */
                             occurred_at: string;
                         }[];

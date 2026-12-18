@@ -4069,8 +4069,8 @@ paths:
     get:
       operationId: listTeamActivity
       tags: [Activity and audit]
-      summary: List the latest redacted administrative events
-      description: Bounded read-only overview of display-name changes, account status actions, directory exports, and Portal module visits. Requires activity.read. No target identifiers, email addresses, credentials, or field values.
+      summary: List member activity in the selected team
+      description: Requires scoped activity.read. Shows recorded module visits and allowlisted team actions. Names are only available to authorized roster readers for current team members. No raw URLs, target identifiers, email addresses, or audit properties.
       parameters:
         - $ref: '#/components/parameters/WorkspaceTeamId'
         - name: kind
@@ -4111,13 +4111,27 @@ paths:
                           $ref: '#/components/schemas/NullablePublicEntityId'
                         actor_name:
                           type: string
-                          description: Reserved optional field; the team-scoped feed currently omits actor names.
+                          description: Optional current team member name, when the viewer can read the roster.
                         event:
                           type: string
-                          enum: [display_name_changed, account_profile_updated, user_activated, user_deactivated, user_directory_exported, module_visited]
+                          enum: [display_name_changed, account_profile_updated, user_activated, user_deactivated, user_directory_exported, module_visited, team_ownership_transferred, team_member_added, team_member_removed, team_invitation_issued, team_invitation_accepted, team_role_assignment_changed, team_role_created, team_role_updated, portal_access_request.resolved, portal_access_request.approved, portal_access_request.rejected]
                         module:
-                          description: Present only for module visit events.
-                          $ref: '#/components/schemas/PortalActivityModule'
+                          type: string
+                          enum: [dashboard, users, account, settings, diagnostics, help, teams, roles, accessRequests]
+                          description: Recorded module or trusted owning module of an allowlisted action.
+                        subject_name:
+                          type: string
+                          description: Optional current team member name, when the viewer can read the roster.
+                        changes:
+                          type: array
+                          items:
+                            type: object
+                            required: [field, before, after]
+                            additionalProperties: false
+                            properties:
+                              field: { type: string, enum: [member, assigned, is_disabled] }
+                              before: { type: boolean }
+                              after: { type: boolean }
                         occurred_at:
                           type: string
                           format: date-time
