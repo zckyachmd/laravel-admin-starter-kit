@@ -174,6 +174,8 @@ for (const [width, touch] of [[1440, false], [768, false], [768, true], [390, tr
 
       await columnButton.press('Enter');
       const columns = page.getByRole('menu', { name: 'Table columns' });
+      await expect(columns).toBeVisible();
+      await expect(columns.getByRole('menuitemcheckbox')).toHaveCount(4);
       const columnsFrame = await items(columns, '[role=menuitemcheckbox]');
       expect(Math.abs(columnsFrame.width - exportFrame.width)).toBeLessThanOrEqual(1);
       await capture('columns-open');
