@@ -66,10 +66,11 @@ test('invalid Users pagination returns JSON field errors and its own request ID'
   const response = await invalid();
   expectJsonResponse(response, 422);
   const body: UsersValidation = await response.json();
-  expect(body).toEqual({
-    message: expect.stringMatching(/\S/),
-    errors: { page: [expect.stringMatching(/\S/)], per_page: [expect.stringMatching(/\S/)] },
-  } satisfies UsersValidation);
+  expect(Object.keys(body).sort()).toEqual(['errors', 'message']);
+  expect(body.message).toMatch(/\S/);
+  expect(Object.keys(body.errors).sort()).toEqual(['page', 'per_page']);
+  expect(body.errors.page).toEqual([expect.stringMatching(/\S/)]);
+  expect(body.errors.per_page).toEqual([expect.stringMatching(/\S/)]);
   const second = await invalid();
   expectJsonResponse(second, 422);
   expect(second.headers()['x-request-id']).not.toBe(response.headers()['x-request-id']);
