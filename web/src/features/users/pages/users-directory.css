@@ -355,21 +355,17 @@
 }
 .users-row-options[role=menu] [role=menuitem] > svg { flex: none; }
 .users-row-options[role=menu] [role=menuitem] > span { min-inline-size: 0; overflow-wrap: anywhere; }
-.users-row-options-title,
-.users-row-options-section {
+.users-row-options-title {
   color: var(--muted);
   font-size: .75rem;
   line-height: 1.3;
   padding-inline: .55rem;
-}
-.users-row-options-title {
   padding-block: .48rem .28rem;
   font-weight: 650;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.users-row-options-section { padding-block: .26rem .08rem; font-weight: 600; }
 
 .users-row-options[role=menu] [role=menuitem][data-highlighted] { background: var(--canvas); }
 .users-row-options[role=menu] [role=menuitem]:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }

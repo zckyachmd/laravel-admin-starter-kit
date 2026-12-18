@@ -87,26 +87,26 @@ export function DirectoryResults({ accountId, canManageRoles, canOpenTeams, loca
       void navigate(userDetailLink(user.id, tab, search.toString()));
     };
     const values: MenuAction[] = [
-      { id: 'detail', group: 'record', label: ui.details, icon: <UserRoundIcon size={16} aria-hidden="true" />, select: open('summary') },
-      { id: 'history', group: 'record', label: ui.accountHistory, icon: <HistoryIcon size={16} aria-hidden="true" />, select: open('history') },
+      { id: 'detail', label: ui.details, icon: <UserRoundIcon size={16} aria-hidden="true" />, select: open('summary') },
+      { id: 'history', label: ui.accountHistory, icon: <HistoryIcon size={16} aria-hidden="true" />, select: open('history') },
     ];
     if (canManageRoles) {
       const language = search.get('lang');
-      values.push({ id: 'roles', group: 'access', label: ui.manageRoles, icon: <UsersRoundIcon size={16} aria-hidden="true" />, select: () => {
+      values.push({ id: 'roles', label: ui.manageRoles, icon: <UsersRoundIcon size={16} aria-hidden="true" />, select: () => {
         void navigate(userRolesLink(user.id, language));
       } });
     }
     if (canOpenTeams) {
-      values.push({ id: 'access', group: 'access', label: ui.teamMemberships, icon: <UsersRoundIcon size={16} aria-hidden="true" />, select: () => {
+      values.push({ id: 'access', label: ui.teamMemberships, icon: <UsersRoundIcon size={16} aria-hidden="true" />, select: () => {
         void navigate(userTeamsLink(user.name, search.get('lang')));
       } });
     }
     if (user.security !== undefined) {
-      values.push({ id: 'security', group: 'assistance', label: ui.security, icon: <ShieldCheckIcon size={16} aria-hidden="true" />, select: open('security') });
+      values.push({ id: 'security', label: ui.security, icon: <ShieldCheckIcon size={16} aria-hidden="true" />, select: open('security') });
     }
     if (typeof result === 'object' && result.meta.can_change_status === true && canChangeUserStatus(user, accountId)) {
       const Icon = user.is_disabled ? UserCheckIcon : UserXIcon;
-      values.push({ id: 'status', group: 'lifecycle', label: user.is_disabled ? copy.activate : copy.deactivate,
+      values.push({ id: 'status', separatorBefore: true, label: user.is_disabled ? copy.activate : copy.deactivate,
         icon: <Icon size={16} aria-hidden="true" />, destructive: !user.is_disabled, select: () => setDialog({ user, anchor }) });
     }
     return values;
@@ -120,7 +120,6 @@ export function DirectoryResults({ accountId, canManageRoles, canOpenTeams, loca
   }
   function renderMenu(choice: NonNullable<typeof menu>) {
     return <DirectoryRowMenu kind={choice.kind} items={items(choice)} label={ui.rowLabel(choice.user.name)}
-      accessLabel={ui.accessManagement}
       close={() => closeMenu(choice)} restore={() => restore(choice.anchor)} />;
   }
 

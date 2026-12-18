@@ -64,6 +64,7 @@ for (const width of [320, 390, 1440]) {
     for (const target of [self, protectedUser, readOnlyMember]) {
       await page.getByRole('row').filter({ hasText: target.name }).locator('[data-row-actions]').click();
       await expect(page.getByRole('menu').getByRole('menuitem', { name: /activate/i })).toHaveCount(0);
+      await expect(page.getByRole('menu').getByRole('separator')).toHaveCount(0);
       await page.keyboard.press('Escape');
       await page.goto('/users/' + target.id + '?lang=en');
       await expect(drawer.getByRole('heading', { name: target.name })).toBeVisible();
@@ -74,7 +75,7 @@ for (const width of [320, 390, 1440]) {
 }
 
 for (const width of [390, 1440]) {
-  test('each row menu entry point preserves named groups, order, and confirmation at ' + width, async ({ page }, info) => {
+  test('each row menu entry point keeps regular actions together and separates the status change at ' + width, async ({ page }, info) => {
     await page.setViewportSize({ width, height: 840 });
     const name = 'Ari Wijaya';
     const email = 'ari@example.test';
@@ -112,13 +113,15 @@ for (const width of [390, 1440]) {
     async function checkMenu() {
       await expect(page.getByRole('menu')).toHaveCount(1);
       await expect(menu.getByText('Actions for ' + name, { exact: true })).toBeVisible();
-      await expect(menu.getByRole('group', { name: 'Access management' }).getByRole('menuitem'))
-        .toHaveText(['Manage roles', 'Team memberships']);
+      await expect(menu.getByText('Access management', { exact: true })).toHaveCount(0);
       await expect(menu.getByRole('menuitem', { name: 'Security', exact: true })).toBeVisible();
       await expect(menu.getByRole('menuitem')).toHaveText([
         'View details', 'Account history', 'Manage roles', 'Team memberships', 'Security', 'Deactivate',
       ]);
-      await expect(menu.getByRole('separator')).toHaveCount(3);
+      await expect(menu.getByRole('separator')).toHaveCount(1);
+      const deactivate = menu.getByRole('menuitem', { name: 'Deactivate', exact: true });
+      await expect(deactivate).toHaveAttribute('data-destructive', 'true');
+      expect(await deactivate.evaluate((item) => item.previousElementSibling?.getAttribute('role'))).toBe('separator');
       await expect.poll(() => menu.evaluate((node) => node.scrollHeight <= node.clientHeight)).toBe(true);
       await expect.poll(async () => {
         const box = await menu.boundingBox();
@@ -170,7 +173,10 @@ for (const width of [390, 1440]) {
     await page.getByRole('button', { name: 'Actions for Dea Prameswari' }).click();
     const disabledMenu = page.getByRole('menu', { name: 'Actions for Dea Prameswari' });
     await expect(disabledMenu.getByRole('menuitem', { name: 'Security', exact: true })).toHaveCount(0);
-    await expect(disabledMenu.getByRole('menuitem', { name: 'Activate', exact: true })).toBeVisible();
-    await expect(disabledMenu.getByRole('separator')).toHaveCount(2);
+    const activate = disabledMenu.getByRole('menuitem', { name: 'Activate', exact: true });
+    await expect(activate).toBeVisible();
+    await expect(activate).not.toHaveAttribute('data-destructive', 'true');
+    await expect(disabledMenu.getByRole('separator')).toHaveCount(1);
+    expect(await activate.evaluate((item) => item.previousElementSibling?.getAttribute('role'))).toBe('separator');
   });
 }

@@ -1,9 +1,7 @@
-import { useEffect, useRef, type ComponentProps, type ReactElement, type ReactNode } from 'react';
-import { ContextMenu, ContextMenuContent, ContextMenuGroup, ContextMenuItem, ContextMenuLabel, ContextMenuSeparator, ContextMenuTrigger } from '@/components/ui/context-menu';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-const groupOrder = ['record', 'access', 'assistance', 'lifecycle'] as const;
-type MenuGroup = typeof groupOrder[number];
-export type MenuAction = { id: string; group: MenuGroup; label: string; icon?: ReactNode; destructive?: boolean; select: () => void };
+import { Fragment, useEffect, useRef, type ComponentProps, type ReactElement, type ReactNode } from 'react';
+import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuLabel, ContextMenuSeparator, ContextMenuTrigger } from '@/components/ui/context-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+export type MenuAction = { id: string; label: string; icon?: ReactNode; separatorBefore?: boolean; destructive?: boolean; select: () => void };
 
 const rowControls = 'a, button, input, textarea, select, [contenteditable], [role=button]';
 
@@ -64,17 +62,14 @@ export function DirectoryRowDropdown({ open, close, choose, button, children }: 
   </DropdownMenu>;
 }
 
-export function DirectoryRowMenu({ kind, label, accessLabel, items, close, restore }: {
-  kind: 'dropdown' | 'context'; label: string; accessLabel: string;
+export function DirectoryRowMenu({ kind, label, items, close, restore }: {
+  kind: 'dropdown' | 'context'; label: string;
   items: readonly MenuAction[]; close: () => void; restore: () => void;
 }) {
   const Content = kind === 'dropdown' ? DropdownMenuContent : ContextMenuContent;
   const Item = kind === 'dropdown' ? DropdownMenuItem : ContextMenuItem;
   const Separator = kind === 'dropdown' ? DropdownMenuSeparator : ContextMenuSeparator;
-  const Group = kind === 'dropdown' ? DropdownMenuGroup : ContextMenuGroup;
   const Label = kind === 'dropdown' ? DropdownMenuLabel : ContextMenuLabel;
-  const groups = groupOrder.map((id) => ({ id, actions: items.filter((item) => item.group === id) }))
-    .filter(({ actions }) => actions.length > 0);
   const content = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
@@ -101,18 +96,11 @@ export function DirectoryRowMenu({ kind, label, accessLabel, items, close, resto
   };
   return <Content {...common} {...(kind === 'dropdown' ? { align: 'end' as const, sideOffset: 6, loop: true } : { sideOffset: 0, sticky: 'always' as const })}>
     <Label aria-hidden="true" className="users-row-options-title" title={label}>{label}</Label>
-    {groups.map(({ id, actions }, index) => {
-      const heading = id === 'access' ? accessLabel : undefined;
-      return <div role="none" key={id}>
-        {index > 0 && <Separator />}
-        <Group aria-label={heading}>
-          {heading && <Label aria-hidden="true" className="users-row-options-section">{heading}</Label>}
-          {actions.map((action) => <Item key={action.id} data-destructive={action.destructive || undefined}
-            onSelect={() => { close(); action.select(); }}>
-            {action.icon}<span>{action.label}</span>
-          </Item>)}
-        </Group>
-      </div>;
-    })}
+    {items.map((action, index) => <Fragment key={action.id}>
+      {index > 0 && action.separatorBefore && <Separator />}
+      <Item data-destructive={action.destructive || undefined} onSelect={() => { close(); action.select(); }}>
+        {action.icon}<span>{action.label}</span>
+      </Item>
+    </Fragment>)}
   </Content>;
 }
