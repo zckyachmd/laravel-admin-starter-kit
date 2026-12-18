@@ -180,24 +180,9 @@ exception, SQL, bindings, or driver error message to this log: these can
 include user data. Keep `APP_DEBUG=false` on any shared environment. API
 errors remain `private, no-store`, including failures on unmatched routes.
 
-### Public user and team identifiers
+### User and team identifiers
 
-See the [public identifier standard and cutover plan](public-identifiers.md).
-
-Users and teams keep integer primary keys and foreign keys internally. The
-web client and API use the immutable UUIDv7 stored in `public_id`. For example,
-`User.id` in JSON, `/users/{user}`, the team filter, and
-`X-Expected-Account` carry public UUIDs. They do not carry database keys. The
-API cutover intentionally does not accept old numeric references for Users or
-Teams. Role, access-request and audit-entry identifiers are separate types and
-are not changed by this rule.
-
-This is an identifier, not authorization or a secret. Scope reads and actions
-to the authenticated account and the selected team even when the caller knows
-the UUID. Invitation and verification secrets remain separate random tokens.
-
-Run the additive database migration before enabling the new web/API build in
-any environment with existing rows. Deploy web, gateway and API together so
-their routes and request shapes agree; regenerate the web client from OpenAPI
-whenever the contract changes. An old Users deep link using a numeric key no
-longer opens a user detail.
+Users and Teams use the same UUIDv7 primary key in storage, URLs, and API
+payloads. Old numeric references are not accepted by the new public contract.
+For format, authorization, migration, and rollout details, see the
+[portal identifier standard](public-identifiers.md).
