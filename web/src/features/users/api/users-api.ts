@@ -7,6 +7,11 @@ import { sessionConfirmedExpired } from '@/features/auth/api/auth-api';
 
 type ListUsers = operations['listPortalUsers'];
 export type UsersQuery = NonNullable<ListUsers['parameters']['query']>;
+export type DirectoryRole = NonNullable<UsersQuery['role']>;
+export const directoryRoles = ['super-admin', 'app-admin', 'admin', 'user'] as const satisfies readonly DirectoryRole[];
+export function parseDirectoryRole(value: string | null): DirectoryRole | undefined {
+  return directoryRoles.find((role) => role === value);
+}
 export type UsersPage = ListUsers['responses'][200]['content']['application/json'];
 export type DirectoryUser = UsersPage['data'][number];
 export type PresenceObservation = NonNullable<DirectoryUser['presence']>;
@@ -26,6 +31,7 @@ export const maxSearchLength = 100;
 export function usersQuery(search: URLSearchParams) {
   const q = Array.from(search.get('q')?.trim() ?? '').slice(0, maxSearchLength).join('');
   const status = search.get('status');
+  const role = parseDirectoryRole(search.get('role'));
   const sort = search.get('sort') === 'name_desc' ? 'name_desc' : undefined;
   const rawTeam = search.get('team_id') ?? '';
   const team = /^[1-9][0-9]*$/.test(rawTeam) ? Number(rawTeam) : 0;
@@ -34,6 +40,7 @@ export function usersQuery(search: URLSearchParams) {
 
   return {
     q: q || undefined,
+    ...(role ? { role } : {}),
     status: status === 'active' || status === 'disabled' ? status : undefined,
     page: page >= 1 && page <= maxPage ? page : 1,
     ...(sort ? { sort: sort as 'name_desc' } : {}),

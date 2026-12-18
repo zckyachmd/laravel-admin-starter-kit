@@ -4,9 +4,10 @@ import { Field, FieldLabel } from '@/components/ui/field';
 import { SelectField } from '@/components/ui/select-field';
 import type { Locale } from '@/locales';
 import { directoryUi, usersDirectoryCopy } from '@/locales/users';
-import type { DirectoryTeam, UsersQuery } from '../api/users-api';
+import { directoryRoles, parseDirectoryRole, type DirectoryTeam, type UsersQuery } from '../api/users-api';
+import { directoryRoleLabel } from './user-summary';
 
-export type DirectoryFilterDraft = Pick<UsersQuery, 'status' | 'team_id'>;
+export type DirectoryFilterDraft = Pick<UsersQuery, 'status' | 'team_id' | 'role'>;
 export const directoryDebounce = 250;
 export type DirectoryFilterHandle = { cancelDraft: () => void; takeDraft: () => DirectoryFilterDraft | undefined; focusStatus: () => boolean };
 
@@ -20,7 +21,7 @@ export function DirectoryFilters({ id, open, locale, query, teams, apply, close,
   const statusTrigger = useRef<HTMLButtonElement>(null);
   const commitTimer = useRef<number>(undefined);
   const [pending, setPending] = useState<{ key: string; filter: DirectoryFilterDraft }>();
-  const draft = pending?.key === locationKey ? pending.filter : query;
+  const draft = pending?.key === locationKey ? pending.filter : { status: query.status, team_id: query.team_id, role: query.role };
   const commit = useEffectEvent(apply);
   function cancelDraft() {
     window.clearTimeout(commitTimer.current);
@@ -42,11 +43,11 @@ export function DirectoryFilters({ id, open, locale, query, teams, apply, close,
 
   useEffect(() => {
     if (!pending || pending.key !== locationKey ||
-        (pending.filter.status === query.status && pending.filter.team_id === query.team_id)) return;
+        (pending.filter.status === query.status && pending.filter.team_id === query.team_id && pending.filter.role === query.role)) return;
     const timer = window.setTimeout(() => commit({ ...pending.filter, page: 1 }), directoryDebounce);
     commitTimer.current = timer;
     return () => window.clearTimeout(timer);
-  }, [pending, locationKey, query.status, query.team_id]);
+  }, [pending, locationKey, query.status, query.team_id, query.role]);
 
   function select(filter: DirectoryFilterDraft) {
     setPending({ key: locationKey, filter });
@@ -73,14 +74,21 @@ export function DirectoryFilters({ id, open, locale, query, teams, apply, close,
             options={[{ value: 'all', label: ui.allTeams }, ...teams.map((team) => ({ value: String(team.id), label: team.name }))]}
             renderValue={filterValue(ui.teams)}
             search={{ label: locale === 'id' ? 'Cari tim' : 'Search teams', empty: locale === 'id' ? 'Tidak ada tim.' : 'No teams found.' }}
-            onValueChange={(team) => select({ status: draft.status, team_id: team === 'all' ? undefined : Number(team) })} />
+            onValueChange={(team) => select({ ...draft, team_id: team === 'all' ? undefined : Number(team) })} />
         </Field>}
         <Field>
           <FieldLabel className="users-filter-field-label" htmlFor={id + '-status'}>{copy.status}</FieldLabel>
           <SelectField nonModal density="compact" contentClassName="users-filter-options" id={id + '-status'} triggerRef={statusTrigger} value={draft.status ?? 'all'}
             options={[{ value: 'all', label: ui.allStatuses }, { value: 'active', label: copy.active }, { value: 'disabled', label: copy.disabled }]}
             renderValue={filterValue(copy.status)}
-            onValueChange={(status) => select({ team_id: draft.team_id, status: status === 'active' || status === 'disabled' ? status : undefined })} />
+            onValueChange={(status) => select({ ...draft, status: status === 'active' || status === 'disabled' ? status : undefined })} />
+        </Field>
+        <Field>
+          <FieldLabel className="users-filter-field-label" htmlFor={id + '-role'}>{ui.applicationRole}</FieldLabel>
+          <SelectField nonModal density="compact" contentClassName="users-filter-options" id={id + '-role'} value={draft.role ?? 'all'}
+            options={[{ value: 'all', label: ui.allRoles }, ...directoryRoles.map((role) => ({ value: role, label: directoryRoleLabel(role, locale) }))]}
+            renderValue={filterValue(ui.applicationRole)}
+            onValueChange={(role) => select({ ...draft, role: parseDirectoryRole(role) })} />
         </Field>
       </div>
     </div>

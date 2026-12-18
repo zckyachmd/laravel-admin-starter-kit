@@ -3,9 +3,10 @@ import { KeyRoundIcon, MailIcon, ShieldCheckIcon } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import type { Locale } from '@/locales';
 import { directoryUi, roleAssignmentCopy, usersDirectoryCopy } from '@/locales/users';
-import type { HiddenDirectoryColumns } from '../lib/directory-columns';
-import type { DirectoryUser } from '../api/users-api';
+import { directoryColumnLabels, type HiddenDirectoryColumns } from '../lib/directory-columns';
+import type { DirectoryRole, DirectoryUser } from '../api/users-api';
 
+import { DirectoryTimestamp, useDirectoryTimestampFormat } from '../lib/directory-timestamps';
 import type { DisplayPresence } from '../hooks/use-directory-presence';
 
 export type DirectoryPresence = (id: number) => DisplayPresence | undefined;
@@ -33,10 +34,14 @@ export function UserIdentity({ user, locale, getPresence }: { user: DirectoryUse
   </span>;
 }
 
-export function roleLabel(user: DirectoryUser, locale: Locale) {
+export function directoryRoleLabel(role: DirectoryRole, locale: Locale) {
   const t = roleAssignmentCopy[locale];
-  return user.platform_role === 'super-admin' ? t.superAdmin : user.platform_role === 'app-admin' ? t.appAdmin
-    : user.is_admin ? usersDirectoryCopy[locale].admin : (locale === 'id' ? 'Pengguna' : 'User');
+  return { 'super-admin': t.superAdmin, 'app-admin': t.appAdmin,
+    admin: usersDirectoryCopy[locale].admin, user: locale === 'id' ? 'Pengguna' : 'User' }[role];
+}
+
+export function roleLabel(user: DirectoryUser, locale: Locale) {
+  return directoryRoleLabel(user.platform_role ?? (user.is_admin ? 'admin' : 'user'), locale);
 }
 
 export function AccountStatus({ user, locale }: { user: DirectoryUser; locale: Locale }) {
@@ -72,11 +77,17 @@ export function UserSecurity({ user, locale, labelled = false }: { user: Directo
 export function UserDetails({ user, locale, labelled = false, showStatus = true, hiddenColumns }: { user: DirectoryUser; locale: Locale; labelled?: boolean; showStatus?: boolean; hiddenColumns?: HiddenDirectoryColumns }) {
   const t = usersDirectoryCopy[locale];
   const ui = directoryUi[locale];
+  const format = useDirectoryTimestampFormat(locale);
+  const fields = directoryColumnLabels(locale);
   return <dl className="users-details">
     {labelled && <div><dt>{t.email}</dt><dd>{user.email}</dd></div>}
     {!hiddenColumns?.has('role') && <div><dt>{t.role}</dt><dd><span className="users-role">{roleLabel(user, locale)}</span></dd></div>}
     {!hiddenColumns?.has('teams') && user.teams !== undefined && <div><dt>{ui.teams}</dt><dd>{user.teams.map((team) => team.name).join(', ') || ui.noTeam}</dd></div>}
     {!hiddenColumns?.has('security') && <div><dt>{ui.security}</dt><dd><UserSecurity user={user} locale={locale} labelled={labelled} /></dd></div>}
+    {hiddenColumns && !hiddenColumns.has('last_login_at') && <div><dt>{fields.last_login_at}</dt>
+      <dd><DirectoryTimestamp value={user.last_login_at} {...{ locale, format }} relative /></dd></div>}
+    {hiddenColumns && !hiddenColumns.has('created_at') && <div><dt>{fields.created_at}</dt>
+      <dd><DirectoryTimestamp value={user.created_at} {...{ locale, format }} /></dd></div>}
     {showStatus && <div><dt>{t.status}</dt><dd><AccountStatus user={user} locale={locale} /></dd></div>}
   </dl>;
 }

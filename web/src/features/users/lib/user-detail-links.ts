@@ -5,7 +5,7 @@ export const detailTabs = ['summary', 'security', 'history'] as const;
 export type UserDetailTab = typeof detailTabs[number];
 export type UserDetailTarget = UserDetailTab | 'teams';
 
-const directoryKeys = new Set(['q', 'status', 'team_id', 'sort', 'page', 'per_page', 'view', 'lang']);
+const directoryKeys = new Set(['q', 'status', 'team_id', 'role', 'sort', 'page', 'per_page', 'view', 'lang']);
 const keepScroll = { resetScroll: false, hashScrollIntoView: false } as const;
 
 function rawSearch(query: URLSearchParams) {

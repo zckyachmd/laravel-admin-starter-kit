@@ -11,8 +11,9 @@ import { directoryPagingCopy, directoryUi, usersDirectoryCopy } from '@/locales/
 import { UsersExportMenu } from '../components/users-export-menu';
 import { DirectoryStats } from '../components/directory-stats';
 import { DirectoryColumnsMenu } from '../components/directory-table-controls';
-import { directoryExportColumns, type OptionalDirectoryColumn } from '../lib/directory-columns';
+import { defaultHiddenDirectoryColumns, directoryExportColumns, type OptionalDirectoryColumn } from '../lib/directory-columns';
 import { DirectoryFilters, directoryDebounce, type DirectoryFilterHandle } from '../components/directory-filters';
+import { directoryRoleLabel } from '../components/user-summary';
 import { DirectoryResults } from '../components/directory-results';
 import type { RealtimeTransport } from '@/lib/realtime/use-realtime';
 import { maxSearchLength, usersQuery, type UsersQuery } from '../api/users-api';
@@ -25,16 +26,16 @@ export function UsersDirectory({ accountId, locale, expireSession, presenceTrans
   const { state: locationState, key: locationKey } = usePortalLocation();
   const [locationSearch, setSearch] = usePortalSearchParams();
   const search = backgroundSearch ?? locationSearch;
-  const { q, status, page, sort, team_id } = usersQuery(search);
+  const { q, status, page, sort, team_id, role } = usersQuery(search);
   const mode = search.get('view') === 'page' || (search.has('page') && !search.has('view')) ? 'page' : 'cursor';
   const pageSize = tablePageSizes.find((size) => String(size) === search.get('per_page')) ?? 25;
   const labels = directoryPagingCopy[locale];
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [columnSelection, setColumnSelection] = useState<{ accountId: number; hidden: Set<OptionalDirectoryColumn> }>();
-  const hidden = columnSelection?.accountId === accountId ? columnSelection.hidden : new Set<OptionalDirectoryColumn>();
+  const hidden = columnSelection?.accountId === accountId ? columnSelection.hidden : defaultHiddenDirectoryColumns;
   function toggleColumn(id: OptionalDirectoryColumn) {
     setColumnSelection((previous) => {
-      const next = new Set(previous?.accountId === accountId ? previous.hidden : []);
+      const next = new Set(previous?.accountId === accountId ? previous.hidden : defaultHiddenDirectoryColumns);
       if (next.has(id)) next.delete(id);
       else next.add(id);
       return { accountId, hidden: next };
@@ -55,8 +56,8 @@ export function UsersDirectory({ accountId, locale, expireSession, presenceTrans
   const searchInput = useRef<HTMLInputElement>(null);
   const restoredAt = useRef<string>(null);
   const pendingNameSort = useRef<{ direction: UsersQuery['sort'] }>(null);
-  const filterCount = Number(status !== undefined) + Number(team_id !== undefined);
-  const directory = useUserDirectory(accountId, mode, { q, status, sort, team_id,
+  const filterCount = Number(status !== undefined) + Number(team_id !== undefined) + Number(role !== undefined);
+  const directory = useUserDirectory(accountId, mode, { q, status, sort, team_id, role,
     ...(mode === 'page' ? { page, per_page: pageSize } : { pagination: 'cursor', per_page: 25 }),
   }, expireSession, presenceTransport);
   const { key, result, priorMeta } = directory;
@@ -90,6 +91,8 @@ export function UsersDirectory({ accountId, locale, expireSession, presenceTrans
   const teamLabel = team_id === undefined ? undefined : priorMeta?.teams?.find(({ id }) => id === team_id)?.name ?? ui.teams;
   const statusLabel = status === 'active' ? t.active : status === 'disabled' ? t.disabled : undefined;
 
+  const roleLabel = role ? directoryRoleLabel(role, locale) : undefined;
+
   function navigate(next: UsersQuery) {
     const params = new URLSearchParams(search);
     for (const name of Object.keys(next) as Array<keyof UsersQuery>) {
@@ -105,7 +108,7 @@ export function UsersDirectory({ accountId, locale, expireSession, presenceTrans
     pendingNameSort.current = { direction };
     navigate({ sort: direction, page: 1 });
   }
-  function removeFilter(filter: 'status' | 'team_id') {
+  function removeFilter(filter: 'status' | 'team_id' | 'role') {
     navigate({ [filter]: undefined, page: 1 });
     panel.current?.focus({ preventScroll: true });
   }
@@ -140,13 +143,13 @@ export function UsersDirectory({ accountId, locale, expireSession, presenceTrans
     filterControls.current?.cancelDraft();
     resetSearchDraft();
     searchInput.current?.focus({ preventScroll: true });
-    navigate({ q: undefined, team_id: undefined, status: undefined, page: 1 });
+    navigate({ q: undefined, team_id: undefined, status: undefined, role: undefined, page: 1 });
   }
 
   function clearFilters(keyboard: boolean) {
     beginReset();
     filterControls.current?.cancelDraft();
-    navigate({ status: undefined, team_id: undefined, page: 1 });
+    navigate({ status: undefined, team_id: undefined, role: undefined, page: 1 });
     if (keyboard && !filterControls.current?.focusStatus()) filterTrigger.current?.focus({ preventScroll: true });
   }
 
@@ -197,10 +200,10 @@ export function UsersDirectory({ accountId, locale, expireSession, presenceTrans
           {filterCount > 0 && <span className="users-count">{filterCount}</span>}
           <ChevronDownIcon size={14} aria-hidden="true" className="users-toolbar-chevron" />
         </Button>
-        <DirectoryFilters ref={filterControls} open={filtersOpen} id={filtersId} locale={locale} query={{ status, sort, team_id }} teams={priorMeta?.teams}
+        <DirectoryFilters ref={filterControls} open={filtersOpen} id={filtersId} locale={locale} query={{ status, sort, team_id, role }} teams={priorMeta?.teams}
           apply={navigate} close={() => { setFiltersOpen(false); filterTrigger.current?.focus({ preventScroll: true }); }} />
         <div className="users-toolbar-actions">
-          {(meta?.can_export || retainExport) && <UsersExportMenu unavailable={!meta?.can_export} accountId={accountId} locale={locale} query={{ q, status, sort, team_id }}
+          {(meta?.can_export || retainExport) && <UsersExportMenu unavailable={!meta?.can_export} accountId={accountId} locale={locale} query={{ q, status, sort, team_id, role }}
             columns={directoryExportColumns(hidden)}
             total={meta?.total} expireSession={expireSession} />}
           <DirectoryColumnsMenu locale={locale} hidden={hidden} toggle={toggleColumn} />
@@ -208,8 +211,8 @@ export function UsersDirectory({ accountId, locale, expireSession, presenceTrans
       </div>
       <div className={filterCount || q ? 'users-toolbar-summary' : 'sr-only'}>
         <span aria-live="polite" data-slot="directory-result-count">{meta ? ui.results(number.format(meta.total), meta.total) : ''}</span>
-        {(statusLabel || teamLabel) && <Button type="button" variant="ghost" className="users-clear-filters users-clear-filters-compact" onClick={(event) => clearFilters(event.detail === 0)}>{ui.clearFilters}</Button>}
-        {(statusLabel || teamLabel) && <div className="users-filter-chips" role="group" aria-label={ui.activeFilters}>
+        {(statusLabel || teamLabel || roleLabel) && <Button type="button" variant="ghost" className="users-clear-filters users-clear-filters-compact" onClick={(event) => clearFilters(event.detail === 0)}>{ui.clearFilters}</Button>}
+        {(statusLabel || teamLabel || roleLabel) && <div className="users-filter-chips" role="group" aria-label={ui.activeFilters}>
           {statusLabel && <Badge asChild variant="outline">
             <button type="button" aria-label={ui.removeFilter(statusLabel)} onClick={() => removeFilter('status')}>
               <span>{statusLabel}</span><XIcon aria-hidden="true" />
@@ -220,12 +223,17 @@ export function UsersDirectory({ accountId, locale, expireSession, presenceTrans
               <span>{teamLabel}</span><XIcon aria-hidden="true" />
             </button>
           </Badge>}
+          {roleLabel && <Badge asChild variant="outline">
+            <button type="button" aria-label={ui.removeFilter(roleLabel)} onClick={() => removeFilter('role')}>
+              <span>{roleLabel}</span><XIcon aria-hidden="true" />
+            </button>
+          </Badge>}
           <Button type="button" variant="ghost" className="users-clear-filters users-clear-filters-wide" onClick={(event) => clearFilters(event.detail === 0)}>{ui.clearFilters}</Button>
         </div>}
       </div>
     </div>
     <section className="users-panel" ref={panel} tabIndex={-1} data-status-hidden={hidden.has('status') || undefined}>
-      <DirectoryResults key={key} hiddenColumns={hidden} accountId={accountId} canManageRoles={canManageRoles} canOpenTeams={canOpenTeams} locale={locale} query={{ q, status, page, sort, team_id }} result={result} expireSession={expireSession}
+      <DirectoryResults key={key} hiddenColumns={hidden} accountId={accountId} canManageRoles={canManageRoles} canOpenTeams={canOpenTeams} locale={locale} query={{ q, status, page, sort, team_id, role }} result={result} expireSession={expireSession}
         pendingPage={directory.pendingPage} coolingDown={directory.coolingDown}
         table={mode === 'cursor' ? { mode, state: directory.tail, loadMore: directory.loadMore, retryDisabled: directory.coolingDown,
           copy: { ...labels, retry: directory.restartRequired ? labels.restart : directory.coolingDown ? labels.waitToRetry : labels.retry } }

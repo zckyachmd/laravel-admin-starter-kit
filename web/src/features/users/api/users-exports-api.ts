@@ -8,10 +8,10 @@ import type { UsersQuery } from './users-api';
 type ExportPayload = operations['createUserDirectoryExport']['requestBody']['content']['application/json'];
 export type UserExportColumn = NonNullable<ExportPayload['columns']>[number];
 export type UserExportFormat = NonNullable<ExportPayload['format']>;
-export type UserExportFilters = Pick<UsersQuery, 'q' | 'status' | 'team_id' | 'sort'>;
+export type UserExportFilters = Pick<UsersQuery, 'q' | 'status' | 'team_id' | 'role' | 'sort'>;
 
 export async function requestDirectoryExport(
-  { q, status, team_id, sort }: UserExportFilters,
+  { q, status, team_id, role, sort }: UserExportFilters,
   format: UserExportFormat,
   locale: NonNullable<ExportPayload['locale']>,
   accountId: number,
@@ -21,7 +21,7 @@ export async function requestDirectoryExport(
   const header = { ...await csrfHeaders(signal), 'X-Expected-Account': String(accountId) };
   signal.throwIfAborted();
   const { response, data } = await api.POST('/api/v1/users/exports', {
-    params: { header }, body: { q, status, team_id, sort, format, locale, ...(columns ? { columns } : {}) }, signal,
+    params: { header }, body: { q, status, team_id, role, sort, format, locale, ...(columns ? { columns } : {}) }, signal,
   });
   if (response.status !== 202) throw new ApiHttpError(response.status);
   if (!data) throw new InvalidApiResponse();

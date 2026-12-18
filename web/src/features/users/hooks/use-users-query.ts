@@ -55,9 +55,9 @@ export function useUserStatusChanged(accountId: number) {
 export function useUserDirectory(accountId: number, mode: 'page' | 'cursor', filters: UsersQuery, expireSession: () => void, presenceTransport?: RealtimeTransport) {
   const client = useQueryClient();
   const statusChanged = useUserStatusChanged(accountId);
-  const { page: pageNumber, q, status, sort, team_id, pagination, per_page } = filters;
-  const view = useMemo(() => [...directoryKey(accountId), mode, { q, status, sort, team_id, pagination, per_page }] as const,
-    [accountId, mode, q, status, sort, team_id, pagination, per_page]);
+  const { page: pageNumber, q, status, sort, team_id, role, pagination, per_page } = filters;
+  const view = useMemo(() => [...directoryKey(accountId), mode, { q, status, sort, team_id, role, pagination, per_page }] as const,
+    [accountId, mode, q, status, sort, team_id, role, pagination, per_page]);
   const key = useMemo(() => [...view, pageNumber] as const, [view, pageNumber]);
   const viewId = JSON.stringify(view);
   const query = useInfiniteQuery<UsersPage, Error, InfiniteData<UsersPage, string | null>, typeof key, string | null>({

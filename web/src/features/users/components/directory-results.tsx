@@ -19,7 +19,8 @@ import { usePortalSearchParams } from '@/lib/portal-routing';
 import { userDetailLink, userRolesLink, userTeamsLink, type UserDetailTarget } from '../lib/user-detail-links';
 import { DirectoryNameSort } from './directory-table-controls';
 import { DirectoryEmpty } from './directory-empty';
-import { isOptionalDirectoryColumn, type HiddenDirectoryColumns } from '../lib/directory-columns';
+import { directoryColumnLabels, isOptionalDirectoryColumn, type HiddenDirectoryColumns } from '../lib/directory-columns';
+import { DirectoryTimestamp, useDirectoryTimestampFormat } from '../lib/directory-timestamps';
 import { ChangeUserStatus, canChangeUserStatus } from './change-user-status';
 import { AccountStatus, UserDetails, UserIdentity, UserSecurity, roleLabel, type DirectoryPresence } from './user-summary';
 
@@ -33,6 +34,8 @@ export function DirectoryResults({ hiddenColumns, accountId, canManageRoles, can
 }) {
   const copy = usersDirectoryCopy[locale];
   const ui = directoryUi[locale];
+  const format = useDirectoryTimestampFormat(locale);
+  const fields = directoryColumnLabels(locale);
   const rowId = useId();
   const navigate = useNavigate();
   const [search] = usePortalSearchParams();
@@ -77,7 +80,7 @@ export function DirectoryResults({ hiddenColumns, accountId, canManageRoles, can
         setQuery({ page: 1 });
       }} />;
     }
-    const filtered = Boolean(query.q || query.status || query.team_id);
+    const filtered = Boolean(query.q || query.status || query.team_id || query.role);
     return <DirectoryEmpty locale={locale} state={filtered ? 'filtered' : 'directory'} recover={filtered ? resetEmptyResults : undefined} />;
   }
 
@@ -150,6 +153,10 @@ export function DirectoryResults({ hiddenColumns, accountId, canManageRoles, can
           {user.teams.length > 1 && <span className="users-count" title={user.teams.slice(1).map((team) => team.name).join(', ')}>+{number.format(user.teams.length - 1)}</span>}
         </span> : <span aria-label={user.teams ? ui.noTeam : undefined}>—</span> },
         { id: 'security', label: ui.security, hideOnCompact: true, render: (user) => <UserSecurity user={user} locale={locale} /> },
+        { id: 'last_login_at', label: fields.last_login_at, hideOnCompact: true,
+          render: (user) => <DirectoryTimestamp value={user.last_login_at} {...{ locale, format }} relative /> },
+        { id: 'created_at', label: fields.created_at, hideOnCompact: true,
+          render: (user) => <DirectoryTimestamp value={user.created_at} {...{ locale, format }} /> },
         { id: 'actions', label: <span className="users-actions-heading">{ui.action}</span>, render: (user): ReactNode => {
           const choice = visibleChoice(user, 'dropdown');
           const contextOpen = Boolean(visibleChoice(user, 'context'));

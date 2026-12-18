@@ -63,6 +63,7 @@ export const statusHistoryLabel = 'History';
 export const usersTitle = 'Users';
 
 export const directoryUi = {
+  allRoles: 'All roles', lastLogin: 'Last login', accountCreated: 'Account created', notRecorded: 'Not recorded',
   presence: { online: 'Online', idle: 'Idle', offline: 'Offline', unknown: 'Presence unavailable' },
   accountHistory: 'Account history', teamMemberships: 'Team memberships',
   manageRoles: 'Manage roles', requestVerification: 'Send verification',
