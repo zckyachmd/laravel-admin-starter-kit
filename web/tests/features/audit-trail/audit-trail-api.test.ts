@@ -30,3 +30,30 @@ test('supports the real redacted field vocabulary without echoing unknown keys',
   expect(auditEventLabel('team_member_removed', 'en')).toBe('Team member removed');
   expect(auditEventLabel('__proto__', 'en')).toBeUndefined();
 });
+
+test('projects only reviewed team audit facts and exact changes without exposing optional private data', async () => {
+  const { teamAuditEvent } = await import('@/features/audit-trail/team-audit-event');
+  const event = {
+    event: 'team_member_removed', field: 'member', before: true, after: false,
+    actor_id: fixtureId(1), subject_user_id: fixtureId(2), occurred_at: '2026-12-18T05:00:00Z',
+    reason: 'Uncontracted private data', raw_metadata: 'Do not display this',
+  } as const;
+  const detail = teamAuditEvent(event, 'id', 'Tim Uji');
+  expect(detail).toEqual({
+    title: 'Anggota tim dikeluarkan', facts: [
+      { label: 'Modul', value: 'Tim' }, { label: 'Tim terkait', value: 'Tim Uji' },
+      { label: 'ID pelaku', value: fixtureId(1) }, { label: 'ID akun', value: fixtureId(2) },
+    ], changes: [{ label: 'Keanggotaan tim', before: 'Ya', after: 'Tidak' }], outcomes: [],
+  });
+  expect(teamAuditEvent({ event: 'team_invitation_declined', actor_id: null, subject_user_id: null, occurred_at: event.occurred_at }, 'en').facts)
+    .toEqual([{ label: 'Module', value: 'Teams' }]);
+});
+
+test('distinguishes an absent previous permission count from zero', async () => {
+  const { teamAuditEvent } = await import('@/features/audit-trail/team-audit-event');
+  const event = {
+    event: 'team_role_created', field: 'permission_count', before: null, after: 0,
+    name_changed: false, permissions_changed: false, role_id: 1, actor_id: fixtureId(1), occurred_at: '2026-12-18T05:00:00Z',
+  } as const;
+  expect(teamAuditEvent(event, 'en').changes).toEqual([{ label: 'Permission count', before: 'No previous value', after: '0' }]);
+});

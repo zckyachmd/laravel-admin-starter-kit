@@ -7,11 +7,12 @@ import type { Locale } from '@/locales';
 import { directoryUi } from '@/locales/users';
 import { auditTrailCopy as copy, auditEventLabel, auditFieldLabel } from '@/locales/audit-trail';
 
+import { TeamAuditEvents } from './team-audit-events';
 import { useAuditTrailQuery } from './use-audit-trail-query';
 
 const filters = ['all', 'changes', 'lifecycle'] as const;
 
-type AuditTrailPageProps = { accountId: string; locale: Locale; expireSession: () => void; teamId?: string; readOnly: boolean };
+type AuditTrailPageProps = { accountId: string; locale: Locale; expireSession: () => void; teamId?: string; teamName?: string; readOnly: boolean };
 
 export function AuditTrailPage(props: AuditTrailPageProps) {
   return <AuditTrailQueryScope key={`${props.accountId}:${props.teamId ?? 'instance'}:${props.readOnly}`} {...props} />;
@@ -29,7 +30,7 @@ function AuditTrailQueryScope(props: AuditTrailPageProps) {
   return <QueryClientProvider client={client}><ScopedAuditTrail {...props} /></QueryClientProvider>;
 }
 
-function ScopedAuditTrail({ accountId, locale, expireSession, teamId, readOnly }: AuditTrailPageProps) {
+function ScopedAuditTrail({ accountId, locale, expireSession, teamId, teamName, readOnly }: AuditTrailPageProps) {
   const t = copy[locale];
   const reasonCopy = directoryUi[locale];
   const [kind, setKind] = useState<(typeof filters)[number]>('all');
@@ -64,7 +65,7 @@ function ScopedAuditTrail({ accountId, locale, expireSession, teamId, readOnly }
             aria-pressed={kind === value} onClick={() => setKind(value)}>{t.filters[value]}</Button>)}
         </div>
         {visible.length === 0 && <p className="ui-muted" role="status">{continuation ? t.noneLoaded : t.empty}</p>}
-        {visible.length > 0 && <ul className="divide-y divide-[var(--line)]">
+        {visible.length > 0 && (teamId !== undefined ? <TeamAuditEvents rows={visible} locale={locale} timestamp={timestamp} teamName={teamName} /> : <ul className="divide-y divide-[var(--line)]">
           {visible.map((row, index) => <li key={row.event + ":" + row.occurred_at + ":" + index} className="py-3">
             <details>
               <summary className="cursor-pointer rounded focus-visible:outline-2">
@@ -94,7 +95,7 @@ function ScopedAuditTrail({ accountId, locale, expireSession, teamId, readOnly }
               </dl>
             </details>
           </li>)}
-        </ul>}
+        </ul>)}
         {moreError && <Alert variant="warning"><AlertDescription>{moreError === 'restart' ? t.cursorExpired : t.loadMoreFailed}</AlertDescription></Alert>}
         {continuation && (moreError === 'restart'
           ? <Button variant="secondary" className="justify-self-start" disabled={coolingDown} onClick={reload}>{t.restart}</Button>

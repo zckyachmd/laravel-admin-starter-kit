@@ -89,3 +89,9 @@
 **EN**: In **Administration → Diagnostics**, choose **Check now** to verify that the signed-in workspace can reach the application. **Database: not checked** means no database health test ran.
 
 **ID**: Buka **Administrasi → Diagnostik**, lalu pilih **Periksa sekarang** untuk memeriksa apakah ruang kerja dapat menghubungi aplikasi. **Basis data: tidak diperiksa** berarti uji kondisi basis data tidak dijalankan.
+
+## Team audit details / Detail jejak audit tim
+
+**EN**: In the selected team's **Audit trail**, open a recorded event to see who acted, when, and which team or record it affected. Expand **Changes** when recorded before/after values are available. Fields not supplied by the authorized audit record are omitted. The application-level audit list remains separate.
+
+**ID**: Di **Jejak audit** tim yang dipilih, buka peristiwa untuk melihat pelaku, waktu, serta tim atau catatan terkait. Buka **Perubahan** jika nilai sebelum dan sesudah tercatat. Kolom yang tidak disediakan oleh catatan audit berizin tidak ditampilkan. Daftar audit tingkat aplikasi tetap terpisah.
