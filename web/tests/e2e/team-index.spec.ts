@@ -131,10 +131,10 @@ test('Teams Index mobile fits without collapse, and never renders Create without
   const menu = page.getByRole('menu', { name: `Actions for ${archived.name}` });
   await expect(menu.getByRole('menuitem')).toHaveCount(1);
   await menu.getByRole('menuitem', { name: 'Team summary' }).click();
-  const summary = page.getByRole('dialog', { name: `Team summary · ${archived.name}` });
-  await expect(summary.getByText('Archived', { exact: true })).toBeVisible();
-  await expect(summary.getByText('2', { exact: true })).toBeVisible();
-  await expect(summary.getByText('Owner', { exact: true })).toHaveCount(0);
+  const summaryDialog = page.getByRole('dialog', { name: `Team summary · ${archived.name}` });
+  await expect(summaryDialog.getByText('Archived', { exact: true })).toBeVisible();
+  await expect(summaryDialog.getByText('2', { exact: true })).toBeVisible();
+  await expect(summaryDialog.getByText('Owner', { exact: true })).toHaveCount(0);
   await page.screenshot({ path: info.outputPath('teams-index-archived-summary.png'), animations: 'disabled' });
   await page.keyboard.press('Escape');
   await expect(archivedActions).toBeFocused();
