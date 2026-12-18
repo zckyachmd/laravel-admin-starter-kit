@@ -66,7 +66,7 @@ final class TeamUserExportTest extends TestCase
 
         $activity = Activity::query()->where('event', ActivityRecorder::DIRECTORY_EXPORTED)->sole();
         $this->assertSame(['request_id' => $response->headers->get('X-Request-ID')], $activity->properties->all());
-        $this->assertSame($design, (int) $activity->team_id);
+        $this->assertSame($design, $activity->team_id);
         $this->get($url.'?q=designer')->assertOk()->assertStreamedContent("Name\r\n'=Design\r\n");
         $this->get($url.'?q=supporter&page=invalid')->assertOk()->assertStreamedContent("Name\r\n");
         foreach (['active', 'disabled'] as $status) {

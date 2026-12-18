@@ -90,7 +90,7 @@ final class DisableUserSignInFactorTest extends TestCase
         $this->assertDatabaseCount('notifications', 2);
         $this->assertDatabaseMissing('notifications', ['notifiable_id' => $operator->id]);
         foreach (DB::table('notifications')->get() as $notice) {
-            $this->assertSame($target->id, (int) $notice->notifiable_id);
+            $this->assertSame($target->id, $notice->notifiable_id);
             $this->assertNull($notice->team_id);
             $this->assertSame([], json_decode($notice->data, true, flags: JSON_THROW_ON_ERROR));
         }

@@ -168,7 +168,7 @@ final class TeamInvitationTest extends TestCase
         return [$actor, $team, $other];
     }
 
-    private function assertRejected(ManageTeamInvitations $service, int $recipient, string $token): void
+    private function assertRejected(ManageTeamInvitations $service, string $recipient, string $token): void
     {
         try {
             $service->accept($recipient, $token, 'request-test');

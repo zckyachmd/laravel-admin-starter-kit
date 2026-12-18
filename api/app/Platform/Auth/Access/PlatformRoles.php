@@ -3,6 +3,7 @@
 namespace App\Platform\Auth\Access;
 
 use App\Models\User;
+use App\Support\PublicIds;
 use DomainException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -127,10 +128,10 @@ final class PlatformRoles
         $roleKey = config('permission.column_names.role_pivot_key') ?? 'role_id';
         $wrapped = DB::connection()->getQueryGrammar()->wrap($roleKey);
         $assignments = DB::table(config('permission.table_names.model_has_roles'))->where($scope)
-            ->where('model_type', (new User)->getMorphClass())->select($modelKey)->groupBy($modelKey)
+            ->where('model_type', (new User)->getMorphClass())->select(PublicIds::asText(DB::connection(), $modelKey))->groupBy($modelKey)
             ->havingRaw('COUNT(*) = 1')->havingRaw('MAX('.$wrapped.') = ?', [$role->id]);
         $accounts = DB::table('users')->where('is_admin', true)->where('is_disabled', false)->where('requires_setup', false)
-            ->whereIn('id', $assignments);
+            ->whereIn(PublicIds::asText(DB::connection(), 'users.id'), $assignments);
         if ($teamId !== null) {
             $accounts->whereIn('id', DB::table('team_memberships')->where('team_id', $teamId)->select('user_id'));
         }

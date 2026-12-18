@@ -6,6 +6,7 @@ use App\Models\Team;
 use App\Models\User;
 use App\Platform\Auth\Access\TeamWorkspaceAccess;
 use App\Platform\Installation\InstallationState;
+use App\Support\PublicIds;
 use Closure;
 use Illuminate\Http\Request;
 use Spatie\Permission\PermissionRegistrar;
@@ -27,7 +28,9 @@ final readonly class ResolveTeamContext
         abort_unless($claim?->permission_catalog_ready_at !== null
             && in_array($claim->permission_teams, [true, 1, '1'], true), 503);
 
-        $team = Team::query()->active()->where('id', $request->route('team'))->firstOrFail();
+        $identifier = $request->route('team');
+        abort_unless(is_string($identifier) && PublicIds::valid($identifier), 404);
+        $team = Team::query()->active()->whereKey($identifier)->firstOrFail();
         $teamId = $team->id;
         $observer = ! $team->members()->whereKey($user->getKey())->exists();
         // Observe only the existing directory read, not every GET (for example, export and private inbox).

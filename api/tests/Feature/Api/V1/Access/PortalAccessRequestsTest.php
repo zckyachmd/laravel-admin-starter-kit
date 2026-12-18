@@ -273,7 +273,7 @@ final class PortalAccessRequestsTest extends TestCase
         $member = $this->member();
         $cookies = $this->login($member);
         $teamPublicId = (string) Str::uuid7();
-        DB::table('teams')->insert(['public_id' => $teamPublicId, 'slug' => 'alpha', 'name' => 'Alpha']);
+        DB::table('teams')->insert(['id' => $teamPublicId, 'slug' => 'alpha', 'name' => 'Alpha']);
 
         $this->browser('GET', self::OWN, $cookies)->assertOk()->assertExactJson([
             'data' => null,
@@ -297,7 +297,7 @@ final class PortalAccessRequestsTest extends TestCase
         $requester = $this->member();
         $other = $this->member();
         $teamPublicId = (string) Str::uuid7();
-        DB::table('teams')->insert(['public_id' => $teamPublicId, 'slug' => 'old-pending', 'name' => 'Old pending']);
+        DB::table('teams')->insert(['id' => $teamPublicId, 'slug' => 'old-pending', 'name' => 'Old pending']);
         $cookies = $this->login($requester);
         $otherCookies = $this->login($other);
         $this->browser('GET', self::OWN.'/teams?q=old', $cookies)->assertOk()->assertJsonPath('data.0.has_pending_request', false);
@@ -327,11 +327,12 @@ final class PortalAccessRequestsTest extends TestCase
         $admin = $this->createPortalAdmin(['password' => self::PASSWORD]);
         $requester = $this->member();
         $firstPublicId = (string) Str::uuid7();
-        $first = DB::table('teams')->insertGetId(['public_id' => $firstPublicId, 'slug' => 'alpha', 'name' => 'Alpha']);
+        $first = $firstPublicId;
+        DB::table('teams')->insert(['id' => $firstPublicId, 'slug' => 'alpha', 'name' => 'Alpha']);
         $secondPublicId = (string) Str::uuid7();
-        DB::table('teams')->insert(['public_id' => $secondPublicId, 'slug' => 'beta', 'name' => 'Beta']);
+        DB::table('teams')->insert(['id' => $secondPublicId, 'slug' => 'beta', 'name' => 'Beta']);
         $archivedPublicId = (string) Str::uuid7();
-        DB::table('teams')->insert(['public_id' => $archivedPublicId, 'slug' => 'archived', 'name' => 'Archive', 'archived_at' => now()]);
+        DB::table('teams')->insert(['id' => $archivedPublicId, 'slug' => 'archived', 'name' => 'Archive', 'archived_at' => now()]);
         $teamRole = Role::create(['name' => 'reviewer', 'guard_name' => 'web', 'team_id' => $first]);
         $teamRole->givePermissionTo(Permission::findByName(PermissionCatalog::ACCESS, 'web'),
             Permission::findByName(PermissionCatalog::CHANGE_MEMBER_STATUS, 'web'));
@@ -387,11 +388,13 @@ final class PortalAccessRequestsTest extends TestCase
         $roleOnly = $this->member();
         $history = $this->member();
         $firstPublicId = (string) Str::uuid7();
-        $first = DB::table('teams')->insertGetId(['public_id' => $firstPublicId, 'slug' => 'alpha', 'name' => 'Alpha']);
+        $first = $firstPublicId;
+        DB::table('teams')->insert(['id' => $firstPublicId, 'slug' => 'alpha', 'name' => 'Alpha']);
         $secondPublicId = (string) Str::uuid7();
-        DB::table('teams')->insert(['public_id' => $secondPublicId, 'slug' => 'beta', 'name' => 'Beta']);
+        DB::table('teams')->insert(['id' => $secondPublicId, 'slug' => 'beta', 'name' => 'Beta']);
         $archivedPublicId = (string) Str::uuid7();
-        $archived = DB::table('teams')->insertGetId(['public_id' => $archivedPublicId, 'slug' => 'archived', 'name' => 'Archive', 'archived_at' => now()]);
+        $archived = $archivedPublicId;
+        DB::table('teams')->insert(['id' => $archivedPublicId, 'slug' => 'archived', 'name' => 'Archive', 'archived_at' => now()]);
         $member->teams()->attach($first);
         $history->teams()->attach($archived);
         $role = Role::create(['name' => 'reviewer', 'guard_name' => 'web', 'team_id' => $first]);

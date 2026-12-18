@@ -223,7 +223,7 @@ class UserDirectoryTest extends TestCase
             $query = ['pagination' => 'cursor', 'per_page' => 10, 'q' => 'Directory fixture',
                 'status' => 'active', 'sort' => $sort];
             $page = fn (array $extra = []) => $this->getJson(self::PATH.'?'.http_build_query($extra + $query));
-            $expected = ($sort === 'name_asc' ? $accounts->concat($other) : $other->concat($accounts))->pluck('public_id')->all();
+            $expected = ($sort === 'name_asc' ? $accounts->concat($other) : $other->concat($accounts))->pluck('id')->all();
             $first = $page()->assertOk()->assertJsonPath('meta.total', 23)->assertJsonPath('meta.stats.total', 25)
                 ->assertJsonPath('meta.prev_cursor', null)->assertJsonPath('meta.current_page', 1);
             $this->assertSame(array_slice($expected, 0, 10), array_column($first->json('data'), 'id'));
