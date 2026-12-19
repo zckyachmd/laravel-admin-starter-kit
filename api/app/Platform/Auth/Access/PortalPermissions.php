@@ -78,6 +78,21 @@ final class PortalPermissions
         return is_string($team) ? [(string) config('permission.column_names.team_foreign_key') => $team] : null;
     }
 
+    /**
+     * Explicit app role definitions must not resolve to a team when the team
+     * workspace exists. Keep the legacy default-team assignment mode intact.
+     *
+     * @return array<string, string|null>|null
+     */
+    public function applicationRoleDefinitionScope(): ?array
+    {
+        if (config('permission.teams') === true && config('auth.access.team_workspace_enabled') === true) {
+            return $this->ready() ? [config('permission.column_names.team_foreign_key') => null] : null;
+        }
+
+        return $this->roleDefinitionScope();
+    }
+
     public function verifyGrantTarget(User $user): void
     {
         if (! $this->adminRoleHasPortalAccess()) {

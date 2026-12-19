@@ -32,14 +32,13 @@ final class ManageRoleDefinitions
 
     public function canReadCatalog(User $actor): bool
     {
-        return $this->definitionsAvailable() && $this->portal->roleDefinitionScope() !== null
+        return $this->definitionsAvailable() && $this->portal->applicationRoleDefinitionScope() !== null
             && $this->canReadScope($actor);
     }
 
     private function definitionsAvailable(): bool
     {
-        return config('auth.access.role_definitions_allowed') === true && InstanceSettings::values()['role_definitions']
-            && ! (config('permission.teams') === true && config('auth.access.team_workspace_enabled') === true);
+        return config('auth.access.role_definitions_allowed') === true && InstanceSettings::values()['role_definitions'];
     }
 
     private function canReadScope(User $actor): bool
@@ -52,10 +51,18 @@ final class ManageRoleDefinitions
     {
         [$scope, $catalog, $delegable] = $this->authorize($actor);
 
+        $protected = [PlatformRoles::SUPER_ADMIN, PlatformRoles::APP_ADMIN];
+        $roles = Role::query()->where($scope)->where('guard_name', 'web');
+        if ($this->isApplicationScope($scope)) {
+            $roles->where(fn ($query) => $query->whereNotIn('name', $protected)
+                ->orWhereIn('id', PlatformRoles::registered()->select('id')));
+        } else {
+            $roles->whereNotIn('name', $protected);
+        }
+
         return [
-            'roles' => Role::query()->where($scope)->where('guard_name', 'web')->whereNotIn('name', [PlatformRoles::SUPER_ADMIN, PlatformRoles::APP_ADMIN])->with('permissions')
-                ->orderBy('name')->get()
-                ->map(fn (Role $role): array => $this->present($role, array_keys($catalog['roles'])))->values()->all(),
+            'roles' => $roles->with('permissions')->orderBy('name')->get()
+                ->map(fn (Role $role): array => $this->present($role, [...$protected, ...array_keys($catalog['roles'])]))->values()->all(),
             'permissions' => $delegable,
             'requires_totp' => $this->proof->requiresAuthenticator($actor),
         ];
@@ -88,7 +95,8 @@ final class ManageRoleDefinitions
                     abort_unless($previous['definition_revision'] === $expectedRevision, 412, __('role-definitions.stale_revision'));
                     abort_if($previous['is_system'] || array_diff($previous['permissions'], $delegable) !== []
                         || DB::table(config('permission.table_names.model_has_roles'))
-                            ->where(config('permission.column_names.role_pivot_key') ?? 'role_id', $roleId)->exists(),
+                            ->where(config('permission.column_names.role_pivot_key') ?? 'role_id', $roleId)->exists()
+                        || DB::table(PlatformRoles::ASSIGNMENTS)->where('role_id', $roleId)->exists(),
                         409, __('role-definitions.immutable'));
                 }
 
@@ -138,11 +146,11 @@ final class ManageRoleDefinitions
         return $result;
     }
 
-    /** @return array{array<string,string>,array{permissions:list<string>,roles:array<string,list<string>>},list<string>} */
+    /** @return array{array<string,string|null>,array{permissions:list<string>,roles:array<string,list<string>>},list<string>} */
     private function authorize(User $actor): array
     {
         abort_unless($this->definitionsAvailable(), 404);
-        $scope = $this->portal->roleDefinitionScope();
+        $scope = $this->portal->applicationRoleDefinitionScope();
         abort_unless($scope !== null, 404);
         abort_unless($this->canReadScope($actor), 403);
 
@@ -152,14 +160,24 @@ final class ManageRoleDefinitions
             abort(503, __('role-definitions.unavailable'));
         }
 
-        $admin = Role::query()->where($scope)->where('guard_name', 'web')->where('name', 'admin')->with('permissions')->first();
         $delegable = array_values(array_intersect(self::DELEGABLE, $catalog['permissions']));
-        abort_unless($admin !== null && array_diff($catalog['permissions'], $this->grants($admin)) === [],
-            503, __('role-definitions.unavailable'));
+        // The independent catalog is already guarded by the actor's complete,
+        // registered Super Admin role. Never require or query a team Admin for it.
+        if (! $this->isApplicationScope($scope)) {
+            $admin = Role::query()->where($scope)->where('guard_name', 'web')->where('name', 'admin')->with('permissions')->first();
+            abort_unless($admin !== null && array_diff($catalog['permissions'], $this->grants($admin)) === [],
+                503, __('role-definitions.unavailable'));
+        }
 
         sort($delegable);
 
         return [$scope, $catalog, $delegable];
+    }
+
+    /** @param array<string, string|null> $scope */
+    private function isApplicationScope(array $scope): bool
+    {
+        return $scope !== [] && current($scope) === null;
     }
 
     /** @param list<string> $systemNames

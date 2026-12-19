@@ -1089,13 +1089,13 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List role definitions and allowed delegated permissions in the installed scope
-         * @description Requires the separately enabled role-definition feature, reconciled Portal RBAC enforcement, and the current enabled, setup-complete full Admin. The scope is the installed default team or web guard; there is no cross-team selection. The authenticator flag is only for the signed-in actor.
+         * List App Role definitions and allowed delegated permissions
+         * @description Requires the separately enabled role-definition feature, reconciled Portal RBAC enforcement, and the current enabled, setup-complete Super Admin. With Teams workspace enabled, the scope is application-wide: Team Roles are excluded and registered platform roles are read-only. The existing standalone scope is unchanged when Teams workspace is disabled. The authenticator flag is only for the signed-in actor.
          */
         get: operations["listPortalRoleDefinitions"];
         put?: never;
         /**
-         * Create one unassigned custom role definition in the installed scope
+         * Create one unassigned custom App Role definition
          * @description Requires full Admin access, same-origin session and CSRF, the current password, and an authenticator code when required by the catalog response. Reserved names and nondelegable permissions are rejected. This does not assign any role to an account.
          */
         post: operations["createPortalRoleDefinition"];

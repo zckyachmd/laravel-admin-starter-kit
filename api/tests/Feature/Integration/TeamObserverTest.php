@@ -39,6 +39,61 @@ final class TeamObserverTest extends TestCase
         return $app;
     }
 
+    public function test_super_admin_manages_app_definitions_without_using_or_changing_team_roles(): void
+    {
+        $this->migratePermissionSchema();
+        $password = 'Synthetic application role QA password';
+        $admin = $this->createPortalAdmin(['password' => $password]);
+        $team = DB::table('teams')->where('slug', 'default')->value('id');
+        $role = Role::query()->create(['team_id' => $team, 'name' => 'team-only-editor', 'guard_name' => 'web']);
+        $teamPath = "/api/v1/teams/{$team}/roles";
+        $appPath = '/api/v1/access/roles';
+        $this->actingAs($admin)->withHeader('X-Expected-Account', $admin->id);
+
+        $this->getJson('/api/v1/auth/session')->assertOk()
+            ->assertJsonPath('data.active_team_id', null)->assertJsonPath('data.navigation.roles', true);
+        $this->getJson($appPath)->assertOk()->assertJsonCount(2, 'data.roles')
+            ->assertJsonFragment(['name' => PlatformRoles::SUPER_ADMIN, 'is_system' => true])
+            ->assertDontSee('team-only-editor');
+        $globalRole = $this->postJson($appPath, [
+            'name' => 'team-only-editor', 'permissions' => ['users.read'], 'password' => $password,
+        ])->assertCreated()->assertJsonPath('data.is_system', false)->json('data.id');
+        $this->assertDatabaseHas('roles', ['id' => $globalRole, 'team_id' => null, 'name' => 'team-only-editor']);
+        $this->assertDatabaseHas('roles', ['id' => $role->id, 'team_id' => $team, 'name' => 'team-only-editor']);
+        $this->assertDatabaseMissing('model_has_roles', ['role_id' => $globalRole]);
+        $this->assertDatabaseMissing(PlatformRoles::ASSIGNMENTS, ['role_id' => $globalRole]);
+
+        $payload = ['name' => 'app-only-reviewer', 'permissions' => ['users.read'], 'password' => $password];
+        $match = ['If-Match' => '"0"'];
+        $this->patchJson($appPath.'/'.$globalRole, $payload, $match)->assertOk()
+            ->assertJsonPath('data.name', 'app-only-reviewer');
+        $this->patchJson($appPath.'/'.$role->id, $payload, $match)->assertNotFound();
+        $systemId = PlatformRoles::registered()->where('name', PlatformRoles::SUPER_ADMIN)->value('id');
+        $this->patchJson($appPath.'/'.$systemId, $payload, $match)->assertNotFound();
+        $this->getJson($teamPath)->assertOk()->assertDontSee('app-only-reviewer');
+        $this->patchJson($teamPath.'/'.$globalRole, $payload, $match)->assertNotFound();
+
+    }
+
+    public function test_team_admin_can_read_their_team_catalog_but_not_application_roles(): void
+    {
+        $this->migratePermissionSchema();
+        $this->createPortalAdmin();
+        $team = DB::table('teams')->where('slug', 'default')->value('id');
+        $teamPath = "/api/v1/teams/{$team}/roles";
+        Role::query()->create(['team_id' => null, 'name' => 'app-only-reviewer', 'guard_name' => 'web']);
+        $teamAdmin = User::factory()->create();
+        $teamAdminRole = Role::query()->where('team_id', $team)->where('name', 'admin')->sole();
+        DB::table('team_memberships')->insert(['team_id' => $team, 'user_id' => $teamAdmin->id]);
+        DB::table('model_has_roles')->insert([
+            'team_id' => $team, 'role_id' => $teamAdminRole->id,
+            'model_id' => $teamAdmin->id, 'model_type' => $teamAdmin->getMorphClass(),
+        ]);
+        $this->actingAs($teamAdmin)->withHeader('X-Expected-Account', $teamAdmin->id);
+        $this->getJson($teamPath)->assertOk()->assertDontSee('app-only-reviewer');
+        $this->getJson('/api/v1/access/roles')->assertForbidden();
+    }
+
     public function test_instance_directory_filters_only_team_memberships_actor_can_read_without_observer_access(): void
     {
         $this->migratePermissionSchema();
@@ -133,7 +188,16 @@ final class TeamObserverTest extends TestCase
             $this->getJson($path.$suffix)->assertNotFound();
         }
         $this->postJson($path.'/users/admissions', [])->assertNotFound();
-        $this->getJson('/api/v1/access/roles')->assertNotFound();
+        // Direct App Roles is independent of the selected team; observing the team
+        // does not grant access to its private role catalog.
+        $appRoles = $this->getJson('/api/v1/access/roles');
+        if ($role === PlatformRoles::SUPER_ADMIN) {
+            $appRoles->assertOk()->assertJsonCount(2, 'data.roles')
+                ->assertJsonFragment(['name' => PlatformRoles::SUPER_ADMIN, 'is_system' => true])
+                ->assertJsonFragment(['name' => PlatformRoles::APP_ADMIN, 'is_system' => true]);
+        } else {
+            $appRoles->assertForbidden();
+        }
         $this->deleteJson($path.'/users/'.$resident->id)->assertNotFound();
         $this->getJson('/api/v1/users/'.$resident->id.'/custom-roles')
             ->assertStatus($role === PlatformRoles::SUPER_ADMIN ? 404 : 403);
