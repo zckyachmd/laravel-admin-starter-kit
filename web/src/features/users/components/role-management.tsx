@@ -4,6 +4,8 @@ import { roleManagementCopy as text } from '@/locales/users';
 import { ApiHttpError } from '@/lib/api/errors';
 import { useEffect, useEffectEvent, useId, useRef, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
+import { Field, FieldLabel } from '@/components/ui/field';
+import { ChevronDownIcon } from 'lucide-react';
 import type { Locale } from '@/locales';
 import './roles-page.css';
 import { groupRolePermissions } from './role-permissions';
@@ -115,6 +117,13 @@ function PermissionSummary({ locale, permissions }: { locale: Locale; permission
   </>;
 }
 
+// Keep the browser rule in sync with WriteRoleDefinitionRequest.
+const roleNamePattern = /^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/;
+function validateRoleName(input: HTMLTextAreaElement, hint: string) {
+  const { value } = input;
+  input.setCustomValidity(value && (value.length > 64 || roleNamePattern.exec(value)?.[0] !== value) ? hint : '');
+}
+
 export function RoleEditor({ locale, role, catalog, close, onSaved, expireSession, teamId, accountId }: {
   locale: Locale; accountId: string; role?: RoleDefinition; teamId?: string; catalog: RoleCatalog; close: (reload?: boolean) => void; onSaved: (role: RoleDefinition) => void; expireSession: () => void;
 }) {
@@ -122,6 +131,7 @@ export function RoleEditor({ locale, role, catalog, close, onSaved, expireSessio
   const dialog = useRef<HTMLDialogElement>(null);
   const current = useRef<AbortController>(null);
   const heading = useId();
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [selected, setSelected] = useState(() => new Set(role?.permissions));
   const [totp, setTotp] = useState(catalog.requires_totp === true);
   const [saving, setSaving] = useState(false);
@@ -143,6 +153,11 @@ export function RoleEditor({ locale, role, catalog, close, onSaved, expireSessio
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (current.current || stale) return;
+    const nameInput = event.currentTarget.elements.namedItem('name');
+    if (nameInput instanceof HTMLTextAreaElement) {
+      validateRoleName(nameInput, t.nameHint);
+      if (!nameInput.reportValidity()) return;
+    }
     const fields = new FormData(event.currentTarget);
     const passwordInput = event.currentTarget.elements.namedItem('password');
     const codeInput = event.currentTarget.elements.namedItem('totp_code');
@@ -182,14 +197,30 @@ export function RoleEditor({ locale, role, catalog, close, onSaved, expireSessio
     <h2 id={heading} className="roles-heading">{role ? t.editRole : t.add}</h2>
     <p className="mt-1 text-sm text-[var(--muted)]">{t.description}</p>
     <form className="mt-4 grid gap-4" onSubmit={submit}>
-      <label className="grid gap-1"><span>{t.name}</span><input className="ui-input" name="name" defaultValue={role?.name} required pattern="[a-z][a-z0-9]*(?:[.\-][a-z0-9]+)*" maxLength={64} disabled={saving} />
-        <span className="text-xs text-[var(--muted)]">{t.nameHint}</span></label>
+      <Field className="roles-name-field">
+        <FieldLabel htmlFor={heading + '-name'}>{t.name}</FieldLabel>
+        <textarea id={heading + '-name'} className="ui-input roles-name-input" name="name" rows={1} defaultValue={role?.name}
+          required maxLength={64} spellCheck={false} autoCapitalize="none" autoComplete="off" disabled={saving}
+          aria-describedby={heading + '-name-hint'}
+          onChange={(event) => validateRoleName(event.currentTarget, t.nameHint)}
+          onKeyDown={(event) => { if (event.key === 'Enter' && !event.nativeEvent.isComposing) event.preventDefault(); }} />
+        <span id={heading + '-name-hint'} className="text-xs text-[var(--muted)]">{t.nameHint}</span>
+      </Field>
       <fieldset className="roles-permissions" disabled={saving}><legend>{t.permissions}</legend>
         {catalog.permissions.length === 0 && <p>{t.noPermissions}</p>}
-        {groupRolePermissions(locale, catalog.permissions).map(({ group, label, options }) =>
-          <fieldset key={group} className="roles-permission-group">
-            <legend>{label}</legend>
-            <div className="roles-permission-grid">
+        {groupRolePermissions(locale, catalog.permissions).map(({ group, label, options }, index) => {
+          const open = expanded[group] ?? index === 0;
+          const selection = t.permissionSelection(options.filter(({ id }) => selected.has(id)).length, options.length);
+          const panelId = heading + '-' + group;
+          return <fieldset key={group} className="roles-permission-group" data-expanded={open}>
+            <legend>
+              <span className="roles-permission-group-label">{label}</span>
+              <button className="roles-permission-group-toggle" type="button" aria-expanded={open} aria-controls={panelId}
+                onClick={() => setExpanded((previous) => ({ ...previous, [group]: !(previous[group] ?? index === 0) }))}>
+                <span>{label}</span><span className="roles-permission-group-meta">{selection}<ChevronDownIcon size={16} aria-hidden="true" /></span>
+              </button>
+            </legend>
+            <div id={panelId} className="roles-permission-grid">
               {options.map(({ id, label: name }) => <label key={id} className="roles-permission-option">
                 <input type="checkbox" value={id} className="shrink-0" checked={selected.has(id)} onChange={(event) => {
                   const checked = event.currentTarget.checked;
@@ -197,7 +228,8 @@ export function RoleEditor({ locale, role, catalog, close, onSaved, expireSessio
                 }} /><span className="wrap-anywhere">{name}</span>
               </label>)}
             </div>
-          </fieldset>)}
+          </fieldset>;
+        })}
       </fieldset>
       <div className="grid gap-1">
         <label htmlFor="role-definition-password">{t.password}</label>

@@ -30,6 +30,21 @@ test('editor asks for current password, and only shows TOTP field when required'
   expect(stepped).toContain('name="totp_code"');
 });
 
+test('create and edit share a full-width wrapping name and independently collapsible permission groups', () => {
+  const actions = { close: vi.fn(), expireSession: vi.fn(), onSaved: vi.fn() };
+  const longName = 'regional-operations.quality-reviewer-and-access-coordinator';
+  const catalog = { roles: [custom], permissions: ['account.manage-own', 'users.read', 'users.export'], requires_totp: false };
+  for (const role of [undefined, { ...custom, name: longName, permissions: ['users.read'] }]) {
+    const markup = renderToStaticMarkup(<RoleEditor accountId={fixtureId(7)} {...actions} role={role} locale="en" catalog={catalog} />);
+    expect(markup).toMatch(/<textarea[^>]+class="ui-input roles-name-input"[^>]+name="name"[^>]+maxLength="64"/i);
+    expect(markup).toContain('aria-describedby=');
+    expect(markup).toMatch(/aria-expanded="true" aria-controls="[^"]+-workspace"/);
+    expect(markup).toMatch(/aria-expanded="false" aria-controls="[^"]+-users"/);
+    expect(markup).toContain(role ? '1 of 2 selected' : '0 of 2 selected');
+    if (role) expect(markup).toContain(longName);
+  }
+});
+
 test('role permission labels preserve catalog IDs and expose unknown permissions verbatim', async () => {
   const { groupRolePermissions } = await import('@/features/users/components/role-permissions');
   expect(groupRolePermissions('id', ['users.export', 'custom.review-orders', 'users.read', 'account.manage-own']))

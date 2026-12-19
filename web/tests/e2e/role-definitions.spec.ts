@@ -20,9 +20,14 @@ test('admin creates and edits a custom role, but system roles are read only', as
   await roles.getByRole('button', { name: 'Add custom role' }).click();
   const modal = page.getByRole('dialog');
   await expect(modal).toBeVisible();
-  await modal.getByLabel('Role name').fill('reviewer');
+  const name = modal.getByLabel('Role name');
+  await name.fill('Not a slug');
   await modal.getByRole('checkbox', { name: 'View users', exact: true }).check();
   await modal.getByLabel('Confirm your current password').fill(password);
+  await modal.getByRole('button', { name: 'Save role' }).click();
+  await expect(name).toBeFocused();
+  await expect(name).toHaveJSProperty('validationMessage', 'Use lowercase letters, digits, hyphens or periods, e.g. content-reviewer.');
+  await name.fill('reviewer');
   await modal.getByRole('button', { name: 'Save role' }).click();
   await expect(modal).toHaveCount(0);
   await expect(roles.getByRole('status')).toHaveText('Role saved.');
@@ -158,10 +163,36 @@ for (const width of [320, 390, 768, 1440]) {
       await activate(opener);
       await expect(dialog).toBeVisible();
       const usersPermission = dialog.getByRole('checkbox', { name: 'View users', exact: true });
+      const usersGroup = dialog.getByRole('button', { name: /^User management/ });
+      const compact = width < 600;
+      if (compact) {
+        await expect(usersGroup).toHaveAttribute('aria-expanded', 'false');
+        await expect(usersPermission).toBeHidden();
+        expect((await usersGroup.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+        await activate(usersGroup);
+        await expect(usersGroup).toHaveAttribute('aria-expanded', 'true');
+      } else {
+        await expect(usersGroup).toBeHidden();
+      }
       await expect(usersPermission).toBeVisible();
       await expect(usersPermission).toHaveAttribute('value', 'users.read');
       await activate(usersPermission);
       await expect(usersPermission).toBeChecked();
+      if (compact) {
+        await activate(usersGroup);
+        await expect(usersPermission).toBeHidden();
+        await activate(usersGroup);
+        await expect(usersPermission).toBeChecked();
+      }
+      const name = dialog.getByLabel('Role name');
+      const shortHeight = (await name.boundingBox())!.height;
+      const long = 'w'.repeat(64);
+      await name.fill(long);
+      await expect(name).toHaveValue(long);
+      expect(await name.evaluate((el) => el.scrollWidth)).toBeLessThanOrEqual(await name.evaluate((el) => el.clientWidth));
+      if (compact && await page.evaluate(() => CSS.supports('field-sizing: content'))) {
+        expect((await name.boundingBox())!.height).toBeGreaterThan(shortHeight);
+      }
       await page.screenshot({ path: info.outputPath('role-permission-editor.png') });
       await dialog.getByLabel('Role name').fill('unsaved-draft');
       await activate(dialog.getByRole('button', { name: 'Cancel', exact: true }));
