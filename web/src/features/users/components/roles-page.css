@@ -50,7 +50,7 @@
 .roles-baseline-table :is(th, td) { overflow-wrap: anywhere; }
 .roles-baseline-table tbody tr { height: 44px; }
 
-.roles-editor { container: roles-editor / inline-size; inline-size: min(100%, 66rem); min-inline-size: 0; color: var(--text); }
+.roles-editor { container: roles-editor / inline-size; inline-size: 100%; min-inline-size: 0; color: var(--text); }
 .roles-editor-form { display: grid; align-items: start; gap: 12px; }
 .roles-editor-fields { display: grid; gap: 10px; min-inline-size: 0; align-content: start; }
 .roles-editor-fields > .ui-panel {

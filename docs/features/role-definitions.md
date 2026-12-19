@@ -52,10 +52,12 @@ roles and the bootstrap catalogue are unchanged.
 
 ### Draft and review
 
-In the editor, wide layouts show a module/action matrix, while narrow
-layouts use expandable permission groups. Search and **Jump to group** never
-select or clear a grant. Existing drafts display the number of added and
-removed grants. Review precedes identity confirmation; no write is made
+The editor fills the workspace content width within its normal gutters. Wide
+layouts show a module/action matrix, while narrow layouts use expandable
+permission groups. Review and verification dialogs keep a compact width.
+Search and **Jump to group** never select or clear a grant. Existing drafts
+display the number of added and removed grants. Review precedes identity
+confirmation; no write is made
 until the final Save. Review shows the definition diff only, not a predicted
 per-account impact. The existing write endpoint verifies required proof and
 applies the change atomically; it does not provide a separate verification

@@ -1,6 +1,15 @@
 import { expect, test, type Locator } from '../cross-app-test';
 import { approveRoleReview, reviewRole } from '../support/role-review';
 
+async function expectEditorFullWidth(section: Locator) {
+  const area = (await section.boundingBox())!;
+  const editor = (await section.locator('.roles-editor').boundingBox())!;
+  const footer = (await section.locator('.roles-editor-actions').boundingBox())!;
+  expect(editor.x).toBeCloseTo(area.x, 0);
+  expect(editor.width).toBeCloseTo(area.width, 0);
+  expect(footer.width).toBeCloseTo(area.width, 0);
+}
+
 test('admin creates and edits a custom role, but system roles are read only', async ({ page }, info) => {
   const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
   if (!password) throw new Error('Start with npm run test:e2e.');
@@ -55,6 +64,7 @@ test('admin creates and edits a custom role, but system roles are read only', as
   await modal.getByRole('checkbox', { name: 'View access catalog', exact: true }).check();
   await modal.getByRole('checkbox', { name: 'View users', exact: true }).uncheck();
   await page.setViewportSize({ width: 1440, height: 900 });
+  await expectEditorFullWidth(modal);
   await page.locator('.roles-editor-fields').evaluate((element) => element.scrollTo(0, 0));
   await page.screenshot({ path: info.outputPath('edit-matrix.png'), animations: 'disabled' });
   const changed = await reviewRole(page, 'edit');
@@ -63,6 +73,7 @@ test('admin creates and edits a custom role, but system roles are read only', as
   await expect(changed.getByText('Removed', { exact: true })).toBeVisible();
   await expect(changed.getByText('View users', { exact: true })).toBeVisible();
   expect(writes).toBe(1);
+  expect((await changed.boundingBox())!.width).toBeLessThanOrEqual(512);
   await page.screenshot({ path: info.outputPath('edit-review.png'), animations: 'disabled' });
   await changed.getByRole('button', { name: 'Continue to verify' }).click();
   const verify = page.getByRole('dialog', { name: 'Verify your identity' });
@@ -180,6 +191,10 @@ for (const width of [320, 390, 768, 1440]) {
         await expect(reviewButton).toBeInViewport({ ratio: 1 });
       }
       if (width === 1440) {
+        await expectEditorFullWidth(dialog);
+        await page.setViewportSize({ width: 1920, height: 900 });
+        await expectEditorFullWidth(dialog);
+        await page.setViewportSize({ width, height: 844 });
         await expect(reviewButton).toBeInViewport({ ratio: 1 });
         expect(compact).toBe(false);
         await expect(matrix.getByRole('columnheader', { name: 'Module' })).toBeVisible();
