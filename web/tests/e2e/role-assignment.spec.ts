@@ -12,7 +12,7 @@ test('assigning a custom role persists without opening the portal for a member',
   await page.goto('/roles');
 
   const roles = page.getByRole('region', { name: 'Role definitions' });
-  await roles.getByRole('button', { name: 'Add custom role' }).click();
+  await roles.getByRole('button', { name: 'Create role' }).click();
   let dialog = page.getByRole('dialog');
   await dialog.getByLabel('Role name').fill('assignment-reviewer');
   await dialog.getByRole('checkbox', { name: 'View users', exact: true }).check();

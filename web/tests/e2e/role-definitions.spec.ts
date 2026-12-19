@@ -17,7 +17,7 @@ test('admin creates and edits a custom role, but system roles are read only', as
   await expect(roles.getByRole('button', { name: 'Edit permissions: admin', exact: true })).toHaveCount(0);
   await expect(roles.getByText('member', { exact: true })).toHaveCount(0);
 
-  await roles.getByRole('button', { name: 'Add custom role' }).click();
+  await roles.getByRole('button', { name: 'Create role' }).click();
   const modal = page.getByRole('dialog');
   await expect(modal).toBeVisible();
   const name = modal.getByLabel('Role name');
@@ -31,7 +31,7 @@ test('admin creates and edits a custom role, but system roles are read only', as
   await modal.getByRole('button', { name: 'Save role' }).click();
   await expect(modal).toHaveCount(0);
   await expect(roles.getByRole('status')).toHaveText('Role saved.');
-  await expect(roles.getByRole('button', { name: 'Add custom role' })).toBeFocused();
+  await expect(roles.getByRole('button', { name: 'Create role' })).toBeFocused();
 
   await roles.getByRole('button', { name: 'Edit permissions: reviewer', exact: true }).click();
   await expect(modal.getByLabel('Role name')).toHaveValue('reviewer');
@@ -88,7 +88,7 @@ test('an older role dialog cannot overwrite a role saved from a second tab', asy
   await page.goto('/roles');
   const roles = page.getByRole('region', { name: 'Role definitions' });
   const dialog = page.getByRole('dialog');
-  await roles.getByRole('button', { name: 'Add custom role' }).click();
+  await roles.getByRole('button', { name: 'Create role' }).click();
   await dialog.getByLabel('Role name').fill('two-tab-editor');
   await dialog.getByLabel('Confirm your current password').fill(password);
   await dialog.getByRole('button', { name: 'Save role' }).click();
@@ -135,7 +135,7 @@ for (const width of [320, 390, 768, 1440]) {
       await expect(page).toHaveURL(/\/dashboard$/);
       await page.goto('/roles');
 
-      const opener = page.getByRole('button', { name: 'Add custom role', exact: true });
+      const opener = page.getByRole('button', { name: 'Create role', exact: true });
       const dialog = page.getByRole('dialog');
       const tools = page.getByText('Assignments and baseline access', { exact: true });
       await activate(tools);

@@ -234,3 +234,28 @@
 .roles-permission-overview-row dt { margin-block-end: 4px; color: var(--text); font-size: 14px; font-weight: 650; }
 .roles-permission-overview-row dd { display: flex; flex-wrap: wrap; gap: 2px 0; overflow-wrap: anywhere; }
 .roles-permission-overview-row dd > span:not(:last-child)::after { content: '·'; padding-inline: 6px; color: var(--muted); }
+
+.roles-index-scope { gap: 0 20px; }
+.roles-index-scope > button {
+  border-block-end: 2px solid transparent;
+  margin-block-end: -1px;
+  min-block-size: 44px;
+  padding-block: 8px;
+  color: var(--muted);
+  cursor: pointer;
+}
+.roles-index-scope > button[aria-pressed=true] { border-block-end-color: var(--text); color: var(--text); }
+.roles-index-scope > button:disabled { opacity: .6; cursor: default; }
+.roles-team-picker { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; }
+.roles-team-picker > button { inline-size: min(100%, 244px); }
+.roles-team-picker > small { color: var(--muted); font-size: 13px; }
+.roles-index-notice { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 16px; color: var(--muted); }
+.roles-kind-filter { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-block-start: 10px; }
+.roles-kind-filter > h3 { font-size: 14px; font-weight: 650; }
+.roles-kind-filter > button { width: auto; min-width: min(100%, 108px); }
+.roles-detail-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.roles-detail-actions > a { display: inline-flex; align-items: center; border-color: var(--control); }
+@container roles-index (max-width: 690px) {
+  .roles-team-picker > button { inline-size: 100%; }
+  .roles-catalogue-loading > :last-child { display: none; }
+}

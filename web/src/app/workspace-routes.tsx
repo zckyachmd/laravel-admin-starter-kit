@@ -15,13 +15,14 @@ import { activityCopy } from '@/locales/activity';
 import { auditTrailCopy } from '@/locales/audit-trail';
 import { workspaceToolsCopy } from '@/locales/workspace-tools';
 import { settingsTitle } from '@/locales/settings';
-import { usersTitle } from '@/locales/users';
+import { roleManagementCopy, usersTitle } from '@/locales/users';
 import { workspaceCopy } from '@/locales/workspace';
 import type { Locale } from '@/locales';
 import { useDisplayTimeZone } from '@/lib/display-time-zone';
 import { portalHref } from '@/layouts/portal-navigation';
 import { workspacePaths } from './portal-paths';
 import { PageHeading } from '@/components/page-heading';
+import { SelectField } from '@/components/ui/select-field';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { ApiHttpError } from '@/lib/api/errors';
 import { teamDirectoryCopy, teamIndexCopy } from '@/locales/teams';
@@ -187,14 +188,50 @@ function ScopedTeamWorkspace({ teamId, destination, accountId, locale, expireSes
 }
 
 function RolesRoute() {
+  const { identity } = useWorkspaceOutlet();
+  return <RolesIndexWorkspace key={`${identity.id}:${identity.active_team_id ?? 'application'}`} />;
+}
+
+function RolesIndexWorkspace() {
   const { identity, locale, expireSession } = useWorkspaceOutlet();
-  const teamId = identity.active_team_id ?? undefined;
   const [search] = usePortalSearchParams();
   const user = search.get('user');
+  const activeTeamId = identity.active_team_id ?? undefined;
+  const canBrowseScopes = activeTeamId === undefined && identity.can_use_instance === true && Array.isArray(identity.teams);
+  const [browseTeam, setBrowseTeam] = useState(false);
+  const [selectedTeam, setSelectedTeam] = useState<string>();
+  // Observer choices are for directory viewing, not role definitions.
+  const teams = (identity.teams ?? []).filter((team) => team.read_only !== true);
+  const teamMode = canBrowseScopes && browseTeam;
+  const chosen = teams.find((team) => team.id === selectedTeam) ?? (teams.length === 1 ? teams[0] : undefined);
+  const teamId = teamMode ? chosen?.id : activeTeamId;
+  const teamName = teamMode ? chosen?.name : identity.active_team_name ?? undefined;
+  const noTeam = teamMode && !teamId;
+  const t = roleManagementCopy[locale];
+  const report = teamMode && chosen ? teamWorkspaceHref(chosen.id, 'members', search.get('lang')) : undefined;
+  const restoreControl = (id: string) => requestAnimationFrame(() => document.getElementById(id)?.focus({ preventScroll: true }));
   return <div className="roles-page">
-    <RoleManagement key={`${identity.id}:${teamId ?? 'application'}`} accountId={identity.id} teamId={teamId}
-      teamName={identity.active_team_name ?? undefined} locale={locale} expireSession={expireSession} />
-    {teamId === undefined && <RolesUtilities key={`${identity.id}:${user ?? ''}`} openFromShortcut={!!user} />}
+    <RoleManagement key={teamMode ? `browse:${teamId ?? 'none'}` : `workspace:${teamId ?? 'application'}`}
+      accountId={identity.id} teamId={teamId} teamName={teamName} locale={locale} expireSession={expireSession}
+      emptyScope={noTeam ? (teams.length ? t.selectTeamFirst : t.noRoleTeams) : undefined} membersHref={report}
+      scopeControls={canBrowseScopes && <>
+        <div className="roles-index-scope" role="group" aria-label={t.roleScope}>
+          <button id="roles-scope-app" type="button" aria-pressed={!teamMode} onClick={() => { setBrowseTeam(false); restoreControl('roles-scope-app'); }}>{t.appScope}</button>
+          <button id="roles-scope-team" type="button" aria-pressed={teamMode} onClick={() => { setBrowseTeam(true); restoreControl('roles-scope-team'); }}>{t.teamScope}</button>
+        </div>
+        {teamMode && teams.length > 0 && <div className="roles-team-picker">
+          <label className="sr-only" htmlFor="roles-browse-team">{t.chooseTeam}</label>
+          <SelectField id="roles-browse-team" nonModal value={chosen?.id ?? 'none'} search={{ label: t.findRoleTeam, empty: t.noRoleTeamMatches }}
+            onValueChange={(value) => {
+              if (!teams.some((team) => team.id === value)) return;
+              setSelectedTeam(value); restoreControl('roles-browse-team');
+            }}
+            options={[...(!chosen ? [{ value: 'none', label: t.chooseTeam }] : []), ...teams.map((team) => ({ value: team.id, label: team.name }))]}/>
+          <small>{t.browseHint}</small>
+        </div>}
+      </>}
+    />
+    {teamId === undefined && !teamMode && <RolesUtilities key={`${identity.id}:${user ?? ''}`} openFromShortcut={!!user} />}
   </div>;
 }
 
