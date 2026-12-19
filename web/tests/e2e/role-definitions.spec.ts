@@ -206,7 +206,16 @@ for (const width of [320, 390, 768, 1440]) {
         const proof = dialog.getByLabel('Confirm your current password');
         await expect(proof).toBeFocused();
         await expect(proof).toBeInViewport({ ratio: 1 });
-        await expect(dialog).toBeVisible();
+        const proofBox = (await proof.boundingBox())!;
+        const actionBox = (await dialog.locator('.roles-editor-actions').boundingBox())!;
+        expect(proofBox.y + proofBox.height).toBeLessThanOrEqual(actionBox.y);
+        const cancel = dialog.getByRole('button', { name: 'Cancel', exact: true });
+        await page.keyboard.press('Tab');
+        await expect(cancel).toBeFocused();
+        await expect(cancel).toBeInViewport({ ratio: 1 });
+        await page.keyboard.press('Tab');
+        await expect(save).toBeFocused();
+        await expect(save).toBeInViewport({ ratio: 1 });
       }
       await activate(dialog.getByRole('button', { name: 'Cancel', exact: true }));
       await expect(dialog).toHaveCount(0);
