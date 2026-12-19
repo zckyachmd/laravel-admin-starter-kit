@@ -59,7 +59,10 @@ test('the Super Admin can open and edit App Roles in Application with Teams enab
   expect(pickerBox!.x).toBeGreaterThan(tabBox!.x + tabBox!.width);
   expect(Math.abs(pickerBox!.y - tabBox!.y)).toBeLessThan(40);
   const teamAdmin = roles.getByRole('region', { name: 'Team Admin', exact: true });
-  await expect(teamAdmin.getByRole('listitem').first()).toBeVisible();
+  await expect(teamAdmin.getByText('Invite members', { exact: true })).toBeVisible();
+  for (const permission of ['End user sessions', 'Assist with sign-in recovery', 'Resend verification email']) {
+    await expect(teamAdmin.getByText(permission, { exact: true })).toHaveCount(0);
+  }
   const catalogueRail = (await roles.locator('.roles-catalogue-list').boundingBox())!;
   expect(catalogueRail.height).toBeLessThan((await teamAdmin.boundingBox())!.height);
   await roles.getByRole('button', { name: 'fixture-roster-reader', exact: true }).click();
@@ -78,6 +81,23 @@ test('the Super Admin can open and edit App Roles in Application with Teams enab
   await expect(page).toHaveURL((url) => /\/roles\/\d+\/edit$/.test(url.pathname) && url.searchParams.get('tab') === 'team');
   await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Team roles', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await roles.getByRole('link', { name: 'Create role' }).click();
+  await dialog.getByLabel('Role name').fill('team-browser-qa');
+  await dialog.getByRole('checkbox', { name: 'View users', exact: true }).check();
+  await dialog.getByLabel('Confirm your current password').fill(password);
+  await dialog.getByRole('button', { name: 'Save role' }).click();
+  await roles.getByRole('link', { name: 'Edit role: team-browser-qa' }).click();
+  await expect(dialog.getByRole('checkbox', { name: 'View users', exact: true })).toBeChecked();
+  await dialog.getByLabel('Role name').fill('team-browser-qa-updated');
+  await dialog.getByRole('checkbox', { name: 'Invite members', exact: true }).check();
+  await dialog.getByLabel('Confirm your current password').fill(password);
+  await dialog.getByRole('button', { name: 'Save role' }).click();
+  const updated = roles.getByRole('link', { name: 'Edit role: team-browser-qa-updated' });
+  await expect(updated).toBeVisible();
+  await page.reload();
+  await expect(updated).toBeVisible();
+  await expect(roles.getByRole('region', { name: 'team-browser-qa-updated' }).getByText('Invite members', { exact: true })).toBeVisible();
+
   await page.setViewportSize({ width: 390, height: 844 });
   const rolesHeading = (await roles.getByRole('heading', { name: 'Roles', exact: true }).boundingBox())!;
   const createLink = (await roles.getByRole('link', { name: 'Create role' }).boundingBox())!;
