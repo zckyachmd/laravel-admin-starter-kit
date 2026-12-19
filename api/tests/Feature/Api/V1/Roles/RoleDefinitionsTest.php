@@ -47,12 +47,14 @@ final class RoleDefinitionsTest extends TestCase
             ->assertJsonPath('data.requires_totp', false)
             ->assertJsonPath('data.roles.0.name', 'admin')
             ->assertJsonPath('data.roles.0.is_system', true)
+            ->assertJsonPath('data.roles.0.assigned_users_count', 1)
             ->assertJsonCount(1, 'data.roles');
         $this->assertNotContains('portal.access', $initial->json('data.permissions'));
         $this->assertNotContains('diagnostics.read', $initial->json('data.permissions'));
 
         $created = $this->postJson(self::PATH, $this->form('reviewer', ['users.read']))->assertCreated()
-            ->assertHeader('Cache-Control', 'no-store, private')->assertJsonPath('data.permissions', ['users.read']);
+            ->assertHeader('Cache-Control', 'no-store, private')->assertJsonPath('data.permissions', ['users.read'])
+            ->assertJsonMissingPath('data.assigned_users_count');
         $id = $created->json('data.id');
         $this->patchJson(self::PATH.'/'.$id, $this->form('review-team', ['users.read', 'access.read']), ['If-Match' => '"0"'])->assertOk()
             ->assertJsonPath('data.name', 'review-team')->assertJsonPath('data.permissions', ['access.read', 'users.read'])
@@ -70,8 +72,17 @@ final class RoleDefinitionsTest extends TestCase
         $this->assertTrue($audit->properties->get('permissions_changed'));
         $this->assertSame(['old' => ['permission_count' => 1], 'attributes' => ['permission_count' => 2]], $audit->attribute_changes->all());
 
-        $member = User::factory()->create();
-        DB::table('model_has_roles')->insert($scope + ['role_id' => $id, 'model_id' => $member->id, 'model_type' => $member->getMorphClass()]);
+        $member = User::factory()->create(['is_disabled' => true]);
+        if ($teams) {
+            DB::table('team_memberships')->insert($scope + ['user_id' => $member->id]);
+        }
+        DB::table('model_has_roles')->insert([
+            $scope + ['role_id' => $id, 'model_id' => $member->id, 'model_type' => $member->getMorphClass()],
+            $scope + ['role_id' => $id, 'model_id' => $member->id, 'model_type' => 'fixture.non-user'],
+        ]);
+        $this->getJson(self::PATH)->assertOk()
+            ->assertJsonPath('data.roles.1.name', 'review-team')
+            ->assertJsonPath('data.roles.1.assigned_users_count', 1);
         $this->patchJson(self::PATH.'/'.$id, $this->form('assigned', []), ['If-Match' => '"1"'])->assertConflict();
         $this->deleteJson(self::PATH.'/'.$id)->assertMethodNotAllowed();
         $this->assertSame(2, DB::table('audit_log')->where('event', 'like', 'portal_role_definition_%')->count());

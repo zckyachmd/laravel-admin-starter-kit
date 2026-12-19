@@ -7,6 +7,7 @@ use App\Platform\Activity\AuditLogWriter;
 use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Auth\Access\PlatformRoles;
 use App\Platform\Auth\Access\PortalPermissions;
+use App\Platform\Auth\Access\RoleAssignmentCounts;
 use App\Platform\Auth\SensitiveActionProof;
 use App\Platform\Installation\InstallationState;
 use App\Platform\Settings\InstanceSettings;
@@ -46,7 +47,7 @@ final class ManageRoleDefinitions
         return ! $actor->requires_setup && $this->portal->isSuperAdmin($actor);
     }
 
-    /** @return array{roles: list<array{id:int,name:string,permissions:list<string>,is_system:bool,definition_revision:int}>,permissions:list<string>,requires_totp:bool} */
+    /** @return array{roles: list<array{id:int,name:string,permissions:list<string>,is_system:bool,definition_revision:int,assigned_users_count:int}>,permissions:list<string>,requires_totp:bool} */
     public function catalog(User $actor): array
     {
         [$scope, $catalog, $delegable] = $this->authorize($actor);
@@ -60,9 +61,15 @@ final class ManageRoleDefinitions
             $roles->whereNotIn('name', $protected);
         }
 
+        $definitions = $roles->with('permissions')->orderBy('name')->get();
+        [$platform, $scoped] = $definitions->partition(fn (Role $role): bool => in_array($role->name, $protected, true));
+        $counts = RoleAssignmentCounts::platform($platform->modelKeys())
+            + RoleAssignmentCounts::scoped($scoped->modelKeys(), $scope);
+        $system = [...$protected, ...array_keys($catalog['roles'])];
+
         return [
-            'roles' => $roles->with('permissions')->orderBy('name')->get()
-                ->map(fn (Role $role): array => $this->present($role, [...$protected, ...array_keys($catalog['roles'])]))->values()->all(),
+            'roles' => $definitions->map(fn (Role $role): array => $this->present($role, $system)
+                + ['assigned_users_count' => $counts[$role->id] ?? 0])->values()->all(),
             'permissions' => $delegable,
             'requires_totp' => $this->proof->requiresAuthenticator($actor),
         ];

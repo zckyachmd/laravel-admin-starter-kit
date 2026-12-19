@@ -50,6 +50,10 @@ scope on return and use the existing write authorization and reauthentication.
 For application role assignment, use **Manage roles** from Users; the index
 does not list accounts or baseline access. The role detail header identifies
 read-only system roles; long permission lists scroll independently below it.
+The role list/detail and Edit header show the number of users assigned to that
+role in the selected scope. This includes disabled and setup-pending accounts
+with a remaining assignment and is not a count of effective access. Create
+does not show a count for an unsaved role.
 
 Account-wide session termination, verification email resend and sign-in
 recovery are Application-only. Both the team permission resolver and team

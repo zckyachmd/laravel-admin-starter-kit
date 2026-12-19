@@ -35,6 +35,7 @@ test('admin creates and edits a custom role, but system roles are read only', as
   const systemFlag = roles.getByText('System role · read only', { exact: true });
   await expect(systemFlag).toHaveCount(1);
   await expect(roles.locator('header.roles-detail-header').getByText('System role · read only', { exact: true })).toBeVisible();
+  await expect(roles.locator('header.roles-detail-header').getByText('1 assigned user', { exact: true })).toBeVisible();
   await expect(roles.locator('.roles-catalogue-list').getByText('Protected', { exact: true })).toHaveCount(0);
   await expect(roles.getByRole('link', { name: 'Edit role: admin', exact: true })).toHaveCount(0);
   await expect(roles.getByText('member', { exact: true })).toHaveCount(0);
@@ -78,6 +79,7 @@ test('admin creates and edits a custom role, but system roles are read only', as
   await expect(page).toHaveURL(/\/roles\/\d+\/edit$/);
   expect((await page.reload())?.status()).toBe(200);
   await expect(modal.getByLabel('Role name')).toHaveValue('reviewer');
+  await expect(modal.locator('[data-slot=page-heading]')).toContainText('0 assigned users');
   await expect(modal.getByRole('checkbox', { name: 'View users', exact: true })).toBeChecked();
   await expect(modal.getByLabel('Confirm your current password')).toHaveCount(0);
   await modal.getByLabel('Role name').fill('review-team');

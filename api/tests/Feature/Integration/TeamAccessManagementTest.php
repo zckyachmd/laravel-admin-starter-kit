@@ -50,7 +50,18 @@ final class TeamAccessManagementTest extends TestCase
             ->assertUnprocessable()->assertJsonValidationErrors('password');
         $this->putJson($destination, ['role_id' => $designRole, 'assigned' => true, 'password' => self::PASSWORD])
             ->assertOk()->assertJsonPath('data.assigned', true);
-        $this->getJson($destination)->assertOk()->assertJsonPath('data.roles.0.assigned', true);
+        $this->getJson($destination)->assertOk()->assertJsonPath('data.roles.0.assigned', true)
+            ->assertJsonMissingPath('data.roles.0.assigned_users_count');
+        $nonMember = User::factory()->create();
+        DB::table('model_has_roles')->insert([
+            ['team_id' => $support, 'role_id' => $designRole, 'model_id' => $member->id, 'model_type' => $member->getMorphClass()],
+            ['team_id' => $design, 'role_id' => $designRole, 'model_id' => $nonMember->id, 'model_type' => $nonMember->getMorphClass()],
+        ]);
+        $this->getJson($designUrl.'/roles')->assertOk()->assertJsonPath('data.roles.1.assigned_users_count', 1)
+            ->assertJsonMissingPath('data.roles.1.users');
+        $this->getJson($supportUrl.'/roles')->assertOk()->assertJsonPath('data.roles.1.assigned_users_count', 0);
+        DB::table('model_has_roles')->where('role_id', $designRole)
+            ->where(fn ($query) => $query->where('team_id', $support)->orWhere('model_id', $nonMember->id))->delete();
         $resolver = app(TeamPermissions::class);
         $this->assertTrue($resolver->allows($member, $design, PermissionCatalog::READ_USERS));
         $this->assertFalse($resolver->allows($member, $support));

@@ -53,7 +53,11 @@ final class TeamObserverTest extends TestCase
         $this->getJson('/api/v1/auth/session')->assertOk()
             ->assertJsonPath('data.active_team_id', null)->assertJsonPath('data.navigation.roles', true);
         $this->getJson($appPath)->assertOk()->assertJsonCount(2, 'data.roles')
-            ->assertJsonFragment(['name' => PlatformRoles::SUPER_ADMIN, 'is_system' => true])
+            ->assertJsonPath('data.roles.0.name', PlatformRoles::APP_ADMIN)
+            ->assertJsonPath('data.roles.0.assigned_users_count', 0)
+            ->assertJsonPath('data.roles.1.name', PlatformRoles::SUPER_ADMIN)
+            ->assertJsonPath('data.roles.1.is_system', true)
+            ->assertJsonPath('data.roles.1.assigned_users_count', 1)
             ->assertDontSee('team-only-editor');
         $globalRole = $this->postJson($appPath, [
             'name' => 'team-only-editor', 'permissions' => ['users.read'], 'password' => $password,

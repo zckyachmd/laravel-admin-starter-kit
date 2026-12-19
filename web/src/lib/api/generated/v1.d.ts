@@ -2808,6 +2808,8 @@ export interface components {
             is_system: boolean;
             /** @description Changes when the saved name or permission set changes. */
             definition_revision: number;
+            /** @description Present on role catalog reads only. Unique existing users assigned to this role in the selected scope, including disabled and setup-pending accounts. Not a count of active or effective access. */
+            assigned_users_count?: number;
         };
         PortalRoleDefinitionCatalog: {
             roles: components["schemas"]["PortalRoleDefinition"][];

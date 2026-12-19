@@ -44,6 +44,7 @@ export const roleAssignmentCopy = {
 export const roleAssignmentLabel = roleAssignmentCopy.title;
 
 export const roleManagementCopy = {
+  assignedUsers: (count: number) => `${count.toLocaleString('id')} pengguna ditetapkan`,
   permissionCount: (count: number) => String(count) + ' izin',
   title: 'Definisi peran', description: 'Atur kumpulan izin di sini. Pengaturan ini tidak menetapkan peran ke pengguna.',
   add: 'Tambah peran khusus', edit: 'Edit', editRole: 'Edit peran', system: 'Peran sistem · hanya baca',

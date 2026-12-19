@@ -13,7 +13,7 @@ import { RolePermissionPicker } from './role-permission-picker';
 import { InputGroup, InputGroupButton, InputGroupInput } from '@/components/ui/input-group';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Field, FieldLabel } from '@/components/ui/field';
-import { ArrowLeftIcon, CheckIcon, LockKeyholeIcon, PencilIcon, PlusIcon, SearchIcon, ShieldIcon, XIcon } from 'lucide-react';
+import { ArrowLeftIcon, CheckIcon, LockKeyholeIcon, PencilIcon, PlusIcon, SearchIcon, ShieldIcon, UsersIcon, XIcon } from 'lucide-react';
 import type { Locale } from '@/locales';
 import './roles-page.css';
 import { groupRolePermissions } from './role-permissions';
@@ -165,7 +165,8 @@ export function RoleCatalogue({ locale, roles, role, scope, query, setQuery, tea
             aria-label={title} aria-describedby={id+'-role-'+item.id} onClick={() => inspect(item)}>
             <Icon size={16} aria-hidden="true"/>
             <span className="roles-choice-label"><strong>{title}</strong>
-              <small id={id+'-role-'+item.id}>{t.permissionCount(item.permissions.length)}</small>
+              <small id={id+'-role-'+item.id}>{item.assigned_users_count === undefined
+                ? t.permissionCount(item.permissions.length) : t.assignedUsers(item.assigned_users_count)}</small>
             </span>
           </button></li>;
         })}
@@ -180,9 +181,14 @@ export function RoleCatalogue({ locale, roles, role, scope, query, setQuery, tea
       <header className="roles-detail-header">
         <div className="roles-detail-identity">
           <h3 id={id+'-detail'} ref={heading} tabIndex={-1}>{roleTitle(role, locale, teamScoped)}</h3>
-          <p className="roles-detail-meta">{scope}{' '}
-            <span className="roles-detail-count"><span aria-hidden="true">·</span>{' '}{t.permissionCount(role.permissions.length)}</span>
-          </p>
+          <div className="roles-detail-facts">
+            <p className="roles-detail-meta">{scope}{' '}
+              <span className="roles-detail-count"><span aria-hidden="true">·</span>{' '}{t.permissionCount(role.permissions.length)}</span>
+            </p>
+            {role.assigned_users_count !== undefined && <p className="roles-detail-usage">
+              <UsersIcon size={14} aria-hidden="true"/>{t.assignedUsers(role.assigned_users_count)}
+            </p>}
+          </div>
         </div>
         {role.is_system ? <p className="roles-system-note"><LockKeyholeIcon size={14} aria-hidden="true"/>{t.system}</p>
           : <PortalLink className="ui-button-secondary roles-index-edit"
@@ -260,12 +266,14 @@ export function RoleEditorPage({ locale, expireSession, accountId, teamId, teamN
   }, [attempt, page, teamId]);
 
   const role = catalog && catalog !== 'failed' ? catalog.roles.find((item) => item.id === roleId) : undefined;
+  const editorContext = role?.assigned_users_count === undefined ? scope : `${scope} · ${t.assignedUsers(role.assigned_users_count)}`;
   return <section className="roles-page roles-editor-page" aria-label={title}>
     <div ref={heading} tabIndex={-1} className="outline-none">
-      <PortalLink className="portal-ghost roles-editor-back -ms-2 mb-2" to={indexHref(roleId)}>
-        <ArrowLeftIcon size={16} aria-hidden="true"/>{t.backToRoles}
-      </PortalLink>
-      <PageHeading title={title} description={scope}/>
+      <PageHeading title={title} description={editorContext} actions={
+        <PortalLink className="ui-button-secondary roles-editor-back" to={indexHref(roleId)}>
+          <ArrowLeftIcon size={16} aria-hidden="true"/>{t.backToRoles}
+        </PortalLink>
+      }/>
     </div>
     {catalog === undefined ? <div role="status" className="roles-editor">
       <span className="sr-only">{t.loading}</span>

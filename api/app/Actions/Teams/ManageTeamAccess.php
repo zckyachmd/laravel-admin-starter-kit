@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Platform\Activity\AuditLogWriter;
 use App\Platform\Auth\Access\PermissionCatalog;
 use App\Platform\Auth\Access\PlatformRoles;
+use App\Platform\Auth\Access\RoleAssignmentCounts;
 use App\Platform\Auth\Access\TeamPermissions;
 use App\Platform\Auth\SensitiveActionProof;
 use App\Platform\Settings\InstanceSettings;
@@ -79,12 +80,15 @@ final readonly class ManageTeamAccess
             $assignments = $this->assignments($team, $userId)->pluck($this->roleKey())->map(fn ($id): int => (int) $id)->all();
         }
         $roles = $query->paginate($perPage, ['*'], 'page', $page);
-        $data = $roles->getCollection()->map(function (Role $role) use ($system, $assignments, $userId, $eligible): array {
+        $counts = $userId === null ? RoleAssignmentCounts::scoped($roles->getCollection()->modelKeys(), [$this->teamKey() => $team->id]) : [];
+        $data = $roles->getCollection()->map(function (Role $role) use ($system, $assignments, $userId, $eligible, $counts): array {
             $entry = $this->present($role, $system);
             if ($userId !== null) {
                 unset($entry['is_system'], $entry['definition_revision']);
                 $entry['assigned'] = in_array($role->id, $assignments, true);
                 $entry['assignable'] = $eligible && $this->delegable($entry['permissions']);
+            } else {
+                $entry['assigned_users_count'] = $counts[$role->id] ?? 0;
             }
 
             // Report effective team grants, but use stored grants for assignment and edit eligibility.
