@@ -21,8 +21,8 @@ function actionFor(id: string): Action {
   return knownActions.get(id) ?? 'other';
 }
 
-export function RolePermissionPicker({ locale, permissions, original, selected, onChange, labelledBy }: {
-  locale: Locale; permissions: readonly string[]; original: ReadonlySet<string>; selected: ReadonlySet<string>;
+export function RolePermissionPicker({ locale, permissions, selected, onChange, labelledBy }: {
+  locale: Locale; permissions: readonly string[]; selected: ReadonlySet<string>;
   onChange: (id: string, value: boolean) => void; labelledBy: string;
 }) {
   const t = roleManagementCopy[locale];
@@ -52,10 +52,8 @@ export function RolePermissionPicker({ locale, permissions, original, selected, 
   }
 
   function checkbox({ id, label }: { id: string; label: string }) {
-    const difference = selected.has(id) === original.has(id) ? '' : selected.has(id) ? 'added' : 'removed';
-    return <label key={id} className="roles-permission-option" data-difference={difference}>
+    return <label key={id} className="roles-permission-option">
       <span className="wrap-anywhere">{label}</span>
-      {difference && <span className="roles-permission-difference" aria-hidden="true">{difference === 'added' ? '+' : '−'}</span>}
       <Checkbox value={id} checked={selected.has(id)} onChange={(event) => onChange(id, event.currentTarget.checked)}/>
     </label>;
   }

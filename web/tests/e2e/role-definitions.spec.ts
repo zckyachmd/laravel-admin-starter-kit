@@ -214,7 +214,13 @@ for (const width of [320, 390, 768, 1440]) {
       await expect(usersPermission).toBeVisible();
       await expect(usersPermission).toHaveAttribute('value', 'users.read');
       await expect(total).toHaveText('0 permissions selected');
+      const permissionOption = usersPermission.locator('..');
+      await expect(permissionOption).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+      if (!touch) await permissionOption.hover();
+      await expect(permissionOption).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
       await activate(usersPermission);
+      await expect(usersPermission).toBeChecked();
+      await expect(permissionOption).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
       await expect(total).toHaveText('1 permission selected');
 
       const findPermission = dialog.getByRole('searchbox', { name: 'Find permission' });

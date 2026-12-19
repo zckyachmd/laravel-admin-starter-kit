@@ -376,7 +376,7 @@ export function RoleEditor({ locale, role, catalog, close, onSaved, expireSessio
         <div className="roles-editor-permission-card ui-panel">
           <h2 id={heading + '-permissions'} className="roles-editor-section-title">{t.permissions}</h2>
           <fieldset className="roles-permissions" disabled={saving} aria-labelledby={heading + '-permissions'}>
-            <RolePermissionPicker {...{ locale, selected, original }} permissions={catalog.permissions}
+            <RolePermissionPicker {...{ locale, selected }} permissions={catalog.permissions}
               onChange={updatePermission} labelledBy={heading + '-permissions'}/>
           </fieldset>
         </div>

@@ -64,7 +64,18 @@ test('the Super Admin can open and edit App Roles in Application with Teams enab
   }
   const catalogueRail = (await roles.locator('.roles-catalogue-list').boundingBox())!;
   expect(catalogueRail.height).toBeLessThan((await teamAdmin.boundingBox())!.height);
-  await roles.getByRole('button', { name: 'fixture-roster-reader', exact: true }).click();
+  const teamAdminChoice = roles.getByRole('button', { name: 'Team Admin', exact: true });
+  const rosterChoice = roles.getByRole('button', { name: 'fixture-roster-reader', exact: true });
+  await rosterChoice.hover();
+  await expect(rosterChoice).toHaveAttribute('aria-pressed', 'false');
+  await expect(rosterChoice).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await rosterChoice.click();
+  await expect(rosterChoice).toHaveAttribute('aria-pressed', 'true');
+  await expect(teamAdminChoice).toHaveAttribute('aria-pressed', 'false');
+  await expect.poll(() => rosterChoice.evaluate((el) => getComputedStyle(el, '::after').opacity)).toBe('1');
+  await expect.poll(() => teamAdminChoice.evaluate((el) => getComputedStyle(el, '::after').opacity)).toBe('0');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  expect(await rosterChoice.evaluate((el) => getComputedStyle(el, '::after').transitionDuration)).toBe('0s');
   await expect(roles.getByRole('link', { name: 'Edit role: fixture-roster-reader' })).toBeVisible();
   await page.screenshot({ path: info.outputPath('team-role-index.png') });
   await expect(page.getByRole('button', { name: 'Switch team: Application' })).toBeVisible();

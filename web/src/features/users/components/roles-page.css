@@ -76,7 +76,7 @@
 .roles-permission-group { border-block-end: 1px solid var(--line); }
 .roles-permission-option {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 6px;
   padding: 6px 8px;
@@ -86,10 +86,7 @@
   font-size: .8125rem;
   cursor: pointer;
 }
-.roles-permission-option input { grid-column: 3; }
-.roles-permission-option:has(input:checked) { background: var(--canvas); }
-.roles-permission-option[data-difference]:not([data-difference=""]) { border-inline-start: 2px solid var(--control); }
-.roles-permission-difference { color: var(--muted); font-weight: 700; }
+.roles-permission-option input { transition: background-color 120ms ease-out, border-color 120ms ease-out; }
 .roles-permission-group-toggle {
   display: flex;
   inline-size: 100%;
@@ -224,12 +221,37 @@
 .roles-catalogue-search .ui-input-group-action { padding: 0; min-block-size: 40px; }
 .roles-choices { display: grid; gap: 2px; margin-block-start: 8px; }
 .roles-choice {
+  position: relative; isolation: isolate;
   display: flex; align-items: center; text-align: start; gap: 8px;
-  inline-size: 100%; min-block-size: 48px; padding: 6px 8px;
-  border-radius: 8px; border-inline-start: 2px solid transparent; cursor: pointer;
+  inline-size: 100%; min-block-size: 48px; padding-block: 6px; padding-inline: 12px 8px;
+  border-radius: 12px; cursor: pointer;
 }
-.roles-choice:is(:hover, [aria-pressed=true]) { background: var(--canvas); }
-.roles-choice[aria-pressed=true] { border-inline-start-color: var(--primary); }
+.roles-choice::before, .roles-choice::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 160ms ease-out;
+}
+.roles-choice::before {
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--portal-nav-current), transparent 84%);
+}
+.roles-choice::after {
+  inset-inline-start: 4px;
+  inset-block: 0;
+  margin-block: auto;
+  inline-size: 2px;
+  block-size: 13px;
+  border-radius: 999px;
+  background: var(--primary);
+}
+.roles-choice[aria-pressed=true]::before, .roles-choice[aria-pressed=true]::after { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .roles-permission-option input, .roles-choice::before, .roles-choice::after { transition: none; }
+}
 .roles-choice > svg { flex: none; color: var(--muted); }
 .roles-choice-label { display: grid; gap: 2px; min-inline-size: 0; }
 .roles-choice-label strong { font-size: 14px; line-height: 19px; font-weight: 650; overflow-wrap: anywhere; }

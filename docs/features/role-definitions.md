@@ -36,7 +36,9 @@ committed together. No authorization fallback, authentication proof, or password
 is stored in the audit.
 
 The Roles index is a catalogue: search within the displayed scope and open a
-role to read its permission summary. In the Application workspace, the URL
+role to read its permission summary. The selected role uses the same short
+accent and fading surface as the sidebar; merely hovering another role does not
+select or highlight it. In the Application workspace, the URL
 keeps the catalogue tab (`tab=application` or `tab=team`) and selected team
 (`team=<id>`); browsing is not a workspace switch. Create and Edit open
 separate pages at `/roles/create` and `/roles/{role}/edit`. They keep the same
@@ -54,7 +56,8 @@ roles and the bootstrap catalogue are unchanged.
 
 The editor fills the workspace content width within its normal gutters. Wide
 layouts show a module/action matrix, while narrow layouts use expandable
-permission groups. Review and verification dialogs keep a compact width.
+permission groups. Only the checkbox marks a selected permission, not the row.
+Review and verification dialogs keep a compact width.
 Search and **Jump to group** never select or clear a grant. Existing drafts
 display the number of added and removed grants. Review precedes identity
 confirmation; no write is made
