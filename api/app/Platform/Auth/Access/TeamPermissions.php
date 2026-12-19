@@ -25,7 +25,7 @@ final class TeamPermissions
     public function allowedAccountIds(string $teamId, array $candidateIds, string $capability = PermissionCatalog::ACCESS): array
     {
         if (! PublicIds::valid($teamId) || $candidateIds === [] || config('permission.teams') !== true
-            || ! in_array($capability, PermissionCatalog::configured()['permissions'], true)) {
+            || ! in_array($capability, PermissionCatalog::teamScoped(PermissionCatalog::configured()['permissions']), true)) {
             return [];
         }
 
@@ -67,7 +67,7 @@ final class TeamPermissions
     private function eligibleTeamQuery(User $user, string $capability): ?Builder
     {
         if (config('permission.teams') !== true || ! $user->exists
-            || ! in_array($capability, PermissionCatalog::configured()['permissions'], true)) {
+            || ! in_array($capability, PermissionCatalog::teamScoped(PermissionCatalog::configured()['permissions']), true)) {
             return null;
         }
         $state = InstallationState::read();
@@ -116,6 +116,11 @@ final class TeamPermissions
         $permissionKey = $columns['permission_pivot_key'] ?? 'permission_id';
         $teamKey = $columns['team_foreign_key'];
 
+        $connection = DB::connection();
+        $grammar = $connection->getQueryGrammar();
+        $memberMatch = $grammar->wrap('assignments.'.$columns['model_morph_key'])
+            .' = '.PublicIds::asText($connection, 'users.id')->getValue($grammar);
+
         $grants = $query->from($tables['model_has_roles'].' as assignments')
             ->join($tables['roles'].' as roles', 'roles.id', '=', 'assignments.'.$roleKey)
             ->join($tables['role_has_permissions'].' as grants', 'grants.'.$roleKey, '=', 'roles.id')
@@ -125,7 +130,7 @@ final class TeamPermissions
             ->where('roles.guard_name', 'web')
             ->where('permissions.guard_name', 'web')
             ->where('permissions.name', $permission)
-            ->whereColumn('assignments.'.$columns['model_morph_key'], '=', PublicIds::asText(DB::connection(), 'users.id'));
+            ->whereRaw($memberMatch);
 
         return $teamId === null ? $grants->whereColumn('roles.'.$teamKey, 'teams.id')
             : $grants->where('roles.'.$teamKey, $teamId);

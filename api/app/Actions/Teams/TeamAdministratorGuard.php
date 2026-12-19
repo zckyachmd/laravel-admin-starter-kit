@@ -116,7 +116,7 @@ final class TeamAdministratorGuard
         $grants = $role->permissions()->where($permissionTable.'.guard_name', 'web')
             ->when($lock, fn ($query) => $query->lockForUpdate())->pluck($permissionTable.'.name')->all();
 
-        return array_diff(PermissionCatalog::configured()['roles']['admin'], $grants) === [];
+        return array_diff(PermissionCatalog::teamScoped(PermissionCatalog::configured()['roles']['admin']), $grants) === [];
     }
 
     private function assignments(string $teamId, Role $role, string $morph): Builder

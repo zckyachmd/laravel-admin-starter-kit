@@ -87,6 +87,9 @@ final readonly class ManageTeamAccess
                 $entry['assignable'] = $eligible && $this->delegable($entry['permissions']);
             }
 
+            // Report effective team grants, but use stored grants for assignment and edit eligibility.
+            $entry['permissions'] = PermissionCatalog::teamScoped($entry['permissions']);
+
             return $entry;
         })->values()->all();
 

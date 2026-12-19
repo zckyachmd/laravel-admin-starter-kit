@@ -43,3 +43,9 @@ separate pages at `/roles/create` and `/roles/{role}/edit`. They keep the same
 scope on return and use the existing write authorization and reauthentication.
 For application role assignment, use **Manage roles** from Users; the index
 does not list accounts or baseline access.
+
+Account-wide session termination, verification email resend and sign-in
+recovery are Application-only. The team permission resolver and the team
+catalogue both exclude those grants, including when older installations
+still store them on the legacy Admin template. New team appointments do not
+grant them. This does not alter application roles or the bootstrap catalogue.

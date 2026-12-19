@@ -10,15 +10,19 @@ use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Bootstrap\LoadConfiguration;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Laravel\Fortify\Actions\ConfirmTwoFactorAuthentication;
 use Laravel\Fortify\Actions\EnableTwoFactorAuthentication;
 use Laravel\Fortify\Fortify;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PragmaRX\Google2FA\Google2FA;
+use Tests\Support\FreshPermissionSchema;
 use Tests\TestCase;
 
 final class RoleDefinitionsTest extends TestCase
 {
+    use FreshPermissionSchema;
+
     private const PATH = '/api/v1/access/roles';
 
     private const PASSWORD = 'Fictional role definition test password';
@@ -172,7 +176,7 @@ final class RoleDefinitionsTest extends TestCase
         $this->patchJson($path, $this->form('invalid-revision', []), ['If-Match' => '*'])
             ->assertUnprocessable()->assertJsonValidationErrors('definition_revision');
         $this->patchJson($path, $this->form('wrong-editor', []), [
-            'X-Expected-Account' => (string) \Illuminate\Support\Str::uuid7(), 'If-Match' => '"0"',
+            'X-Expected-Account' => (string) Str::uuid7(), 'If-Match' => '"0"',
         ])->assertConflict();
         $this->patchJson($path, $this->form('first-save', ['users.read']), ['If-Match' => '"0"'])
             ->assertOk()->assertJsonPath('data.definition_revision', 1);
@@ -185,7 +189,7 @@ final class RoleDefinitionsTest extends TestCase
     private function install(bool $teams): User
     {
         config(['permission.teams' => $teams]);
-        $this->artisan('migrate')->assertSuccessful();
+        $this->migratePermissionSchema();
         InstallationState::create($teams);
         $admin = User::factory()->create(['is_admin' => true, 'password' => self::PASSWORD]);
         $this->seed(PermissionCatalogSeeder::class);

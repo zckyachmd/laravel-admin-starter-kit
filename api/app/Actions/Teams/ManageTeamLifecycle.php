@@ -227,7 +227,7 @@ final readonly class ManageTeamLifecycle
         $columns = config('permission.column_names');
         $teamKey = $columns['team_foreign_key'];
         $teamId = (string) $team->getKey();
-        $grants = PermissionCatalog::configured()['roles']['admin'];
+        $grants = PermissionCatalog::teamScoped(PermissionCatalog::configured()['roles']['admin']);
         $permissions = DB::table($tables['permissions'])->where('guard_name', 'web')->whereIn('name', $grants)->get(['id']);
         if ($permissions->count() !== count($grants)) {
             throw new DomainException('Sync the full permission catalog before appointing a team Admin.');

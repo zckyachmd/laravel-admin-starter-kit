@@ -56,6 +56,19 @@ class PermissionCatalog
         ];
     }
 
+    /**
+     * @param  list<string>  $permissions
+     * @return list<string>
+     */
+    public static function teamScoped(array $permissions): array
+    {
+        return array_values(array_diff($permissions, [
+            self::END_USER_SESSIONS,
+            self::RESEND_USER_VERIFICATION,
+            self::RECOVER_USER_SIGN_IN,
+        ]));
+    }
+
     /** @return array{permissions: list<string>, roles: array<string, list<string>>} */
     public static function configured(): array
     {

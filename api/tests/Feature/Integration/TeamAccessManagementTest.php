@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Integration;
 
+use App\Actions\Teams\ManageTeamLifecycle;
 use App\Http\Middleware\ResolveTeamContext;
 use App\Models\User;
 use App\Platform\Auth\Access\PermissionCatalog;
@@ -130,6 +131,59 @@ final class TeamAccessManagementTest extends TestCase
             ->assertOk()->assertJsonPath('data.definition_revision', 1);
         $this->assertDatabaseHas('roles', ['id' => $id, 'name' => 'new-editor', 'definition_revision' => 1]);
         $this->assertSame(1, DB::table('audit_log')->where('event', 'team_role_updated')->count());
+    }
+
+    public function test_legacy_team_admin_grants_cannot_enable_application_account_actions(): void
+    {
+        [$app, $member, , $team] = $this->fixtures();
+        $admin = User::factory()->create(['password' => self::PASSWORD]);
+        $role = Role::query()->where('team_id', $team)->where('name', 'admin')->sole();
+        DB::table('team_memberships')->insert(['team_id' => $team, 'user_id' => $admin->id]);
+        DB::table('model_has_roles')->insert([
+            'team_id' => $team, 'role_id' => $role->id, 'model_type' => $admin->getMorphClass(), 'model_id' => $admin->id,
+        ]);
+        $this->actingAs($admin)->withHeader('X-Expected-Account', $admin->id);
+
+        $roles = $this->getJson("/api/fixture/teams/{$team}/roles")->assertOk()
+            ->assertJsonPath('data.roles.0.name', 'admin')->assertJsonPath('data.roles.0.is_system', true);
+        $teamPermissions = app(TeamPermissions::class);
+        $this->assertContains(PermissionCatalog::READ_USERS, $roles->json('data.roles.0.permissions'));
+        $this->assertTrue($teamPermissions->allows($admin, $team, PermissionCatalog::READ_USERS));
+
+        foreach ([
+            PermissionCatalog::END_USER_SESSIONS,
+            PermissionCatalog::RESEND_USER_VERIFICATION,
+            PermissionCatalog::RECOVER_USER_SIGN_IN,
+        ] as $capability) {
+            $this->assertTrue($role->hasPermissionTo($capability));
+            $this->assertNotContains($capability, $roles->json('data.roles.0.permissions'));
+            $this->assertNotContains($capability, $roles->json('data.permissions'));
+            $this->assertFalse($teamPermissions->allows($admin, $team, $capability));
+            $this->assertSame([], $teamPermissions->allowedAccountIds($team, [$admin->id], $capability));
+            $this->assertSame([], $teamPermissions->eligibleTeams($admin, $capability));
+            $this->assertFalse($teamPermissions->allowsInAnyTeam($admin, $capability));
+            $this->assertFalse($admin->can($capability));
+            $this->assertTrue($app->can($capability));
+        }
+
+        $base = "/api/v1/users/{$member->id}";
+        $this->getJson($base.'/security-recovery')->assertForbidden();
+        $this->postJson($base.'/sessions/end-all', ['password' => self::PASSWORD])->assertForbidden();
+        $this->postJson($base.'/security-recovery/resend-verification')->assertForbidden();
+        $this->postJson($base.'/security-recovery/requests', ['factor' => 'passkeys'])->assertForbidden();
+    }
+
+    public function test_new_team_admin_retains_team_management_without_application_account_grants(): void
+    {
+        [$app] = $this->fixtures();
+        $team = app(ManageTeamLifecycle::class)->createFromPortal($app, 'Operations fixture', null);
+        $role = Role::query()->where('team_id', $team->id)->where('name', 'admin')->sole();
+        $grants = $role->permissions->pluck('name')->all();
+        $this->assertNotContains(PermissionCatalog::END_USER_SESSIONS, $grants);
+        $this->assertNotContains(PermissionCatalog::RESEND_USER_VERIFICATION, $grants);
+        $this->assertNotContains(PermissionCatalog::RECOVER_USER_SIGN_IN, $grants);
+        $this->assertContains(PermissionCatalog::INVITE_MEMBER, $grants);
+        $this->actingAs($app)->getJson("/api/fixture/teams/{$team->id}/roles")->assertOk();
     }
 
     /** @return array{User,User,int,int} */
