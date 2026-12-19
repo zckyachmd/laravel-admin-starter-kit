@@ -53,5 +53,5 @@ roles and the bootstrap catalogue are unchanged.
 The editor shows permission groups as aligned rows on wide screens and
 collapsible groups on phones. The desktop select/clear shortcut changes only
 its group in the current draft. The selection total and save control stay
-together; they do not bypass server validation or the required password and
-authenticator proof.
+together, within reach on phones. They do not bypass server validation or
+the required password and authenticator proof.

@@ -103,7 +103,7 @@ test('an older role page cannot overwrite a role saved from a second tab', async
 for (const width of [320, 390, 768, 1440]) {
   const touch = width < 1440;
   test.describe(`dedicated role editor on a ${width}px viewport`, () => {
-    test.use({ viewport: { width, height: 844 }, isMobile: touch, hasTouch: touch });
+    test.use({ viewport: { width, height: width === 320 ? 696 : 844 }, isMobile: touch, hasTouch: touch });
 
     test('permission summary, collapsible groups and cancel navigation', async ({ page }, info) => {
       const activate = (target: Locator) => touch ? target.tap() : target.click();
@@ -151,7 +151,7 @@ for (const width of [320, 390, 768, 1440]) {
       const total = dialog.getByRole('status');
       const save = dialog.getByRole('button', { name: 'Save role', exact: true });
       await expect(total).toHaveText('0 permissions selected');
-      await expect(save).toBeInViewport({ ratio: 1 });
+      if (width < 600) await expect(save).toBeInViewport({ ratio: 1 });
       const usersPermission = dialog.getByRole('checkbox', { name: 'View users', exact: true });
       const usersGroup = dialog.getByRole('button', { name: /^User management/ });
       const compact = width < 600;
@@ -201,6 +201,13 @@ for (const width of [320, 390, 768, 1440]) {
       }
       await page.screenshot({ path: info.outputPath('role-permission-editor.png') });
       await dialog.getByLabel('Role name').fill('unsaved-draft');
+      if (compact) {
+        await activate(save);
+        const proof = dialog.getByLabel('Confirm your current password');
+        await expect(proof).toBeFocused();
+        await expect(proof).toBeInViewport({ ratio: 1 });
+        await expect(dialog).toBeVisible();
+      }
       await activate(dialog.getByRole('button', { name: 'Cancel', exact: true }));
       await expect(dialog).toHaveCount(0);
       await expect(page).toHaveURL(/\/roles$/);

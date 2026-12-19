@@ -93,9 +93,6 @@
 .roles-permission-option:has(input:checked) { background: var(--canvas); }
 .roles-permission-option + .roles-permission-option { margin-block-start: 2px; }
 .roles-editor-actions {
-  position: sticky;
-  inset-block-end: 0;
-  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -109,8 +106,8 @@
 .roles-editor-total { color: var(--muted); font-size: .8125rem; font-weight: 650; font-variant-numeric: tabular-nums; }
 .roles-editor-buttons { display: flex; flex-wrap: wrap; gap: 6px; margin-inline-start: auto; }
 .roles-editor :is(input, textarea, button):focus { scroll-margin-block-end: 6rem; }
-@media (max-height: 420px) {
-  .roles-editor-actions { position: static; }
+@media (max-width: 599px) and (min-height: 421px) {
+  .roles-editor-actions { position: sticky; inset-block-end: 0; z-index: 1; }
 }
 
 .roles-name-field { min-inline-size: 0; }
