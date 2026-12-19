@@ -1,4 +1,5 @@
 import { expect, test } from '../cross-app-test';
+import { approveRoleReview } from '../support/role-review';
 
 test.use({ teamWorkspaceFixture: true });
 
@@ -18,14 +19,12 @@ test('the Super Admin can open and edit App Roles in Application with Teams enab
   const dialog = page.getByRole('region', { name: /^(Create|Edit) role$/ });
   await dialog.getByLabel('Role name').fill('application-reviewer');
   await dialog.getByRole('checkbox', { name: 'View users', exact: true }).check();
-  await dialog.getByLabel('Confirm your current password').fill(password);
-  await dialog.getByRole('button', { name: 'Save role' }).click();
+  await (await approveRoleReview(page, 'create', password)).getByRole('button', { name: 'Save role' }).click();
   await expect(dialog).toHaveCount(0);
   await roles.getByRole('link', { name: 'Edit role: application-reviewer' }).click();
   await expect(dialog.getByLabel('Role name')).toHaveValue('application-reviewer');
   await dialog.getByLabel('Role name').fill('app-reviewer-updated');
-  await dialog.getByLabel('Confirm your current password').fill(password);
-  await dialog.getByRole('button', { name: 'Save role' }).click();
+  await (await approveRoleReview(page, 'edit', password)).getByRole('button', { name: 'Save role' }).click();
   await expect(roles.getByRole('link', { name: 'Edit role: app-reviewer-updated' })).toBeVisible();
   await roles.evaluate((element) => element.scrollIntoView({ block: 'start' }));
   await page.screenshot({ path: info.outputPath('application-role-index.png') });
@@ -84,14 +83,12 @@ test('the Super Admin can open and edit App Roles in Application with Teams enab
   await roles.getByRole('link', { name: 'Create role' }).click();
   await dialog.getByLabel('Role name').fill('team-browser-qa');
   await dialog.getByRole('checkbox', { name: 'View users', exact: true }).check();
-  await dialog.getByLabel('Confirm your current password').fill(password);
-  await dialog.getByRole('button', { name: 'Save role' }).click();
+  await (await approveRoleReview(page, 'create', password)).getByRole('button', { name: 'Save role' }).click();
   await roles.getByRole('link', { name: 'Edit role: team-browser-qa' }).click();
   await expect(dialog.getByRole('checkbox', { name: 'View users', exact: true })).toBeChecked();
   await dialog.getByLabel('Role name').fill('team-browser-qa-updated');
   await dialog.getByRole('checkbox', { name: 'Invite members', exact: true }).check();
-  await dialog.getByLabel('Confirm your current password').fill(password);
-  await dialog.getByRole('button', { name: 'Save role' }).click();
+  await (await approveRoleReview(page, 'edit', password)).getByRole('button', { name: 'Save role' }).click();
   const updated = roles.getByRole('link', { name: 'Edit role: team-browser-qa-updated' });
   await expect(updated).toBeVisible();
   await page.reload();

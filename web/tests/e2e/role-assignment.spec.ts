@@ -1,4 +1,5 @@
 import { expect, test } from '../cross-app-test';
+import { approveRoleReview } from '../support/role-review';
 
 test('assigning a custom role persists without opening the portal for a member', async ({ page, browser, baseURL }) => {
   const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
@@ -16,8 +17,7 @@ test('assigning a custom role persists without opening the portal for a member',
   let dialog = page.getByRole('region', { name: 'Create role', exact: true });
   await dialog.getByLabel('Role name').fill('assignment-reviewer');
   await dialog.getByRole('checkbox', { name: 'View users', exact: true }).check();
-  await dialog.getByLabel('Confirm your current password').fill(password);
-  await dialog.getByRole('button', { name: 'Save role' }).click();
+  await (await approveRoleReview(page, 'create', password)).getByRole('button', { name: 'Save role' }).click();
   await expect(dialog).toHaveCount(0);
 
   await page.goto('/roles/assignments');

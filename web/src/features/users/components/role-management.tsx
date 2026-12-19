@@ -3,15 +3,17 @@ import { PasswordInput } from '@/components/password-input';
 import { roleManagementCopy as text } from '@/locales/users';
 import { PageHeading } from '@/components/page-heading';
 import { toast } from 'sonner';
+import { useBlocker } from '@tanstack/react-router';
 import { PortalLink, usePortalNavigate } from '@/lib/portal-routing';
 import { ApiHttpError } from '@/lib/api/errors';
 import { useEffect, useEffectEvent, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
+import { Dialog, DialogContent, DialogDescription, DialogHeader } from '@/components/ui/dialog';
+import { RolePermissionPicker } from './role-permission-picker';
 import { InputGroup, InputGroupButton, InputGroupInput } from '@/components/ui/input-group';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Field, FieldLabel } from '@/components/ui/field';
-import { ArrowLeftIcon, ChevronDownIcon, ChevronRightIcon, LockKeyholeIcon, PlusIcon, SearchIcon, ShieldIcon, XIcon } from 'lucide-react';
+import { ArrowLeftIcon, ChevronRightIcon, LockKeyholeIcon, PlusIcon, SearchIcon, ShieldIcon, XIcon } from 'lucide-react';
 import type { Locale } from '@/locales';
 import './roles-page.css';
 import { groupRolePermissions } from './role-permissions';
@@ -202,6 +204,21 @@ export function RoleEditorPage({ locale, expireSession, accountId, teamId, teamN
   const [attempt, retry] = useState(0);
   const heading = useRef<HTMLDivElement>(null);
 
+  const [dirty, setDirty] = useState(false);
+  const bypassDiscard = useRef(false);
+  const discardTrigger = useRef<HTMLElement | null>(null);
+  const scope = teamName ? `${t.teamRole} · ${teamName}` : t.applicationRole;
+  const returnToIndex = () => void go(indexHref(roleId), { replace: true });
+  const blocker = useBlocker({
+    withResolver: true,
+    enableBeforeUnload: () => dirty && !bypassDiscard.current,
+    shouldBlockFn: ({ current, next }) => {
+      if (!dirty || bypassDiscard.current || current.pathname === next.pathname) return false;
+      discardTrigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      return true;
+    },
+  });
+
   useEffect(() => {
     heading.current?.focus();
     heading.current?.scrollIntoView({ block: 'start' });
@@ -224,7 +241,7 @@ export function RoleEditorPage({ locale, expireSession, accountId, teamId, teamN
       <PortalLink className="portal-ghost roles-editor-back -ms-2 mb-2" to={indexHref(roleId)}>
         <ArrowLeftIcon size={16} aria-hidden="true"/>{t.backToRoles}
       </PortalLink>
-      <PageHeading title={title} description={teamName ? `${t.teamRole} · ${teamName}` : t.applicationRole}/>
+      <PageHeading title={title} description={scope}/>
     </div>
     {catalog === undefined ? <div role="status"><span className="sr-only">{t.loading}</span><Skeleton className="min-h-48 rounded-2xl"/></div>
       : catalog === 'failed' ? <Alert variant="destructive">
@@ -232,49 +249,81 @@ export function RoleEditorPage({ locale, expireSession, accountId, teamId, teamN
         <AlertAction><Button variant="secondary" onClick={() => { setCatalog(undefined); retry((n) => n + 1); }}>{t.retry}</Button></AlertAction>
       </Alert>
       : !catalog || (roleId !== undefined && (!role || role.is_system)) ? <Alert variant="warning"><AlertDescription>{t.catalogUnavailable}</AlertDescription></Alert>
-      : <RoleEditor {...{ locale, role, catalog, expireSession, teamId, accountId }}
-        close={() => void go(indexHref(roleId), { replace: true })}
+      : <RoleEditor {...{ locale, role, catalog, teamId, accountId }}
+        expireSession={() => { bypassDiscard.current = true; expireSession(); }}
+        scope={scope} onDirtyChange={setDirty} close={returnToIndex}
+        onReload={() => { bypassDiscard.current = true; returnToIndex(); }}
         onSaved={(result) => {
+          bypassDiscard.current = true;
           toast.success(t.success);
           void go(indexHref(result.id, roleId === undefined), { replace: true });
         }}/>}
+    <Dialog open={blocker.status === 'blocked'} onOpenChange={(open) => { if (!open) blocker.reset?.(); }}>
+      <DialogContent size="compact" placement="responsive" onCloseAutoFocus={(event) => {
+        event.preventDefault();
+        discardTrigger.current?.focus();
+      }}>
+        <DialogHeader title={t.discardRoleTitle} closeLabel={t.closeRoleDialog}/>
+        <div className="roles-review-content">
+          <DialogDescription>{t.discardRoleDescription}</DialogDescription>
+          <div className="roles-review-actions" data-slot="dialog-footer">
+            <Button variant="secondary" onClick={() => blocker.reset?.()}>{t.keepEditingRole}</Button>
+            <Button onClick={() => blocker.proceed?.()}>{t.discardRole}</Button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
   </section>;
 }
 
-export function RoleEditor({ locale, role, catalog, close, onSaved, expireSession, teamId, accountId }: {
-  locale: Locale; accountId: string; role?: RoleDefinition; teamId?: string; catalog: RoleCatalog; close: () => void; onSaved: (role: RoleDefinition) => void; expireSession: () => void;
+export function RoleEditor({ locale, role, catalog, close, onSaved, expireSession, teamId, accountId, scope, onDirtyChange, onReload }: {
+  locale: Locale; accountId: string; role?: RoleDefinition; teamId?: string; catalog: RoleCatalog; scope?: string;
+  close: () => void; onSaved: (role: RoleDefinition) => void; expireSession: () => void;
+  onDirtyChange?: (dirty: boolean) => void; onReload?: () => void;
 }) {
   const t = text[locale];
   const current = useRef<AbortController>(null);
+  const reviewButton = useRef<HTMLButtonElement>(null);
+  const dialogAnchor = useRef<HTMLParagraphElement>(null);
   const heading = useId();
-  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  const [original] = useState(() => new Set(role?.permissions));
+  const [name, setName] = useState(role?.name ?? '');
   const [selected, setSelected] = useState(() => new Set(role?.permissions));
+  const [step, setStep] = useState<'review' | 'verify'>();
   const [totp, setTotp] = useState(catalog.requires_totp === true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [stale, setStale] = useState(false);
 
-  const groups = groupRolePermissions(locale, catalog.permissions);
-  const selectedCount = catalog.permissions.filter((id) => selected.has(id)).length;
+  const added = [...selected].filter((id) => !original.has(id));
+  const removed = [...original].filter((id) => !selected.has(id));
+  const dirty = name !== (role?.name ?? '') || added.length > 0 || removed.length > 0;
+  const valid = name.length <= 64 && roleNamePattern.exec(name)?.[0] === name;
+  const reviewTitle = role ? t.reviewChanges : t.reviewRole;
 
   useEffect(() => () => current.current?.abort(), []);
+  useEffect(() => { onDirtyChange?.(dirty); }, [dirty, onDirtyChange]);
+  useEffect(() => { if (step) dialogAnchor.current?.focus({ preventScroll: true }); }, [step]);
 
-  function updatePermissions(ids: readonly string[], enabled: boolean) {
+  function updatePermission(id: string, enabled: boolean) {
     setSelected((old) => {
       const next = new Set(old);
-      ids.forEach((id) => { if (enabled) next.add(id); else next.delete(id); });
+      if (enabled) next.add(id);
+      else next.delete(id);
       return next;
     });
   }
 
+  function openReview(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!valid || stale || (role && !dirty)) return;
+    setError('');
+    setStep('review');
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (current.current || stale) return;
-    const nameInput = event.currentTarget.elements.namedItem('name');
-    if (nameInput instanceof HTMLTextAreaElement) {
-      validateRoleName(nameInput, t.nameHint);
-      if (!nameInput.reportValidity()) return;
-    }
+    if (current.current || stale || step !== 'verify') return;
     const fields = new FormData(event.currentTarget);
     const passwordInput = event.currentTarget.elements.namedItem('password');
     const codeInput = event.currentTarget.elements.namedItem('totp_code');
@@ -283,8 +332,9 @@ export function RoleEditor({ locale, role, catalog, close, onSaved, expireSessio
     setSaving(true);
     setError('');
     try {
+      // The existing write endpoint verifies proof and saves atomically.
       const result = await saveRole(role, {
-        name: String(fields.get('name') ?? '').trim(), permissions: [...selected], password: String(fields.get('password') ?? ''),
+        name, permissions: [...selected], password: String(fields.get('password') ?? ''),
         ...(totp ? { totp_code: String(fields.get('totp_code') ?? '') } : {}),
       }, accountId, request.signal, teamId);
       if (!request.signal.aborted) onSaved(result);
@@ -307,69 +357,90 @@ export function RoleEditor({ locale, role, catalog, close, onSaved, expireSessio
   }
 
   return <div className="roles-editor">
-    <form className="roles-editor-form" onSubmit={submit}>
-      <div className="roles-editor-identity ui-panel">
-        <Field className="roles-name-field">
-          <FieldLabel htmlFor={heading + '-name'}>{t.name}</FieldLabel>
-          <textarea id={heading + '-name'} className="ui-input roles-name-input" name="name" rows={1} defaultValue={role?.name}
-            required maxLength={64} spellCheck={false} autoCapitalize="none" autoComplete="off" disabled={saving}
-            aria-describedby={heading + '-name-hint'}
-            onChange={(event) => validateRoleName(event.currentTarget, t.nameHint)}
-            onKeyDown={(event) => { if (event.key === 'Enter' && !event.nativeEvent.isComposing) event.preventDefault(); }} />
-          <span id={heading + '-name-hint'} className="text-xs text-[var(--muted)]">{t.nameHint}</span>
-        </Field>
-      </div>
-      <div className="roles-editor-permission-card ui-panel">
-        <h2 id={heading + '-permissions'} className="roles-editor-section-title">{t.permissions}</h2>
-        <p className="roles-editor-description">{t.description}</p>
-        <fieldset className="roles-permissions" disabled={saving} aria-labelledby={heading + '-permissions'}>
-          {groups.length === 0 && <p>{t.noPermissions}</p>}
-          {groups.map(({ group, label, options }, index) => {
-            const open = expanded[group] ?? index === 0;
-            const groupCount = options.filter(({ id }) => selected.has(id)).length;
-            const selection = t.permissionSelection(groupCount, options.length);
-            const allSelected = groupCount === options.length;
-            const panelId = heading + '-' + group;
-            return <section key={group} className="roles-permission-group" data-expanded={open} aria-label={label}>
-              <h3 className="roles-permission-group-heading">
-                <span className="roles-permission-group-label">{label}</span>
-                <button className="roles-permission-group-toggle" type="button" aria-expanded={open} aria-controls={panelId}
-                  onClick={() => setExpanded((previous) => ({ ...previous, [group]: !(previous[group] ?? index === 0) }))}>
-                  <span>{label}</span><span className="roles-permission-group-meta">{selection}<ChevronDownIcon size={16} aria-hidden="true" /></span>
-                </button>
-              </h3>
-              <div className="roles-permission-group-actions">
-                <span>{selection}</span>
-                {options.length > 1 && <Button variant="ghost" aria-label={t.groupActionLabel(label, allSelected)}
-                  onClick={() => updatePermissions(options.map(({ id }) => id), !allSelected)}>
-                  {allSelected ? t.clearPermissionGroup : t.selectPermissionGroup}
-                </Button>}
-              </div>
-              <div id={panelId} className="roles-permission-grid">
-                {options.map(({ id, label: name }) => <label key={id} className="roles-permission-option">
-                  <span className="wrap-anywhere">{name}</span>
-                  <Checkbox value={id} checked={selected.has(id)} onChange={(event) => updatePermissions([id], event.currentTarget.checked)} />
-                </label>)}
-              </div>
-            </section>;
-          })}
-        </fieldset>
-      </div>
-      <div className="roles-editor-verification ui-panel">
-        <div className="grid gap-1">
-          <label htmlFor="role-definition-password">{t.password}</label>
-          <PasswordInput id="role-definition-password" locale={locale} name="password" autoComplete="current-password" required disabled={saving} />
+    <form className="roles-editor-form" onSubmit={openReview}>
+      <div className="roles-editor-fields">
+        <div className="roles-editor-identity ui-panel">
+          <Field className="roles-name-field">
+            <FieldLabel htmlFor={heading + '-name'}>{t.name}</FieldLabel>
+            <textarea id={heading + '-name'} className="ui-input roles-name-input" name="name" rows={1} value={name}
+              required maxLength={64} spellCheck={false} autoCapitalize="none" autoComplete="off" disabled={saving}
+              aria-describedby={heading + '-name-hint'}
+              onChange={(event) => {
+                validateRoleName(event.currentTarget, t.nameHint);
+                setName(event.currentTarget.value);
+              }}
+              onKeyDown={(event) => { if (event.key === 'Enter' && !event.nativeEvent.isComposing) event.preventDefault(); }} />
+            <span id={heading + '-name-hint'} className="text-xs text-[var(--muted)]">{t.nameHint}</span>
+          </Field>
         </div>
-        {totp && <label className="grid gap-1"><span>{t.totp}</span><input className="ui-input" name="totp_code" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required disabled={saving} /></label>}
-        {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
+        <div className="roles-editor-permission-card ui-panel">
+          <h2 id={heading + '-permissions'} className="roles-editor-section-title">{t.permissions}</h2>
+          <fieldset className="roles-permissions" disabled={saving} aria-labelledby={heading + '-permissions'}>
+            <RolePermissionPicker {...{ locale, selected, original }} permissions={catalog.permissions}
+              onChange={updatePermission} labelledBy={heading + '-permissions'}/>
+          </fieldset>
+        </div>
       </div>
       <div className="roles-editor-actions">
-        <output className="roles-editor-total" aria-live="polite">{t.totalPermissionSelection(selectedCount)}</output>
+        <output className="roles-editor-total" aria-live="polite">{t.totalPermissionSelection(selected.size)}
+          {role && <small>{t.deltaSelected(added.length, removed.length)}</small>}
+        </output>
         <div className="roles-editor-buttons"><Button variant="secondary" onClick={close} disabled={saving}>{t.cancel}</Button>
-          {stale ? <Button type="button" onClick={close}>{t.reloadRoles}</Button>
-            : <Button type="submit" disabled={saving}>{saving ? t.saving : t.save}</Button>}
+          {stale ? <Button ref={reviewButton} type="button" onClick={onReload ?? close}>{t.reloadRoles}</Button>
+            : <Button ref={reviewButton} type="submit" disabled={!valid || (role !== undefined && !dirty)}>{reviewTitle}</Button>}
         </div>
       </div>
     </form>
+    <Dialog open={step !== undefined} onOpenChange={(open) => { if (!open && !saving) setStep(undefined); }}>
+      <DialogContent placement="responsive" size="proof"
+        onOpenAutoFocus={(event) => { event.preventDefault(); dialogAnchor.current?.focus({ preventScroll: true }); }}
+        onCloseAutoFocus={(event) => { event.preventDefault(); reviewButton.current?.focus({ preventScroll: true }); }}
+        onPointerDownOutside={(event) => event.preventDefault()}
+        onEscapeKeyDown={(event) => { if (saving) event.preventDefault(); }}>
+        <DialogHeader title={step === 'verify' ? t.verifyRoleIdentity : reviewTitle} closeLabel={t.closeRoleDialog}/>
+        <div className="roles-review-content">
+          <DialogDescription ref={dialogAnchor} tabIndex={-1}>
+            <strong>{name}</strong>{scope ? ` · ${scope}` : ''}
+          </DialogDescription>
+          {step === 'review' ? <>
+            {role && name !== role.name && <p className="roles-review-rename">
+              <strong>{t.roleNameChange}: </strong>{role.name} → {name}
+            </p>}
+            {added.length === 0 && removed.length === 0 && <p>{role ? t.noPermissionChange : t.emptyRoleReview}</p>}
+            <RolePermissionDiff locale={locale} permissions={added} heading={t.roleAdded}/>
+            <RolePermissionDiff locale={locale} permissions={removed} heading={t.roleRemoved}/>
+            <p className="roles-review-note">{t.roleReviewScopeNote}</p>
+            <div className="roles-review-actions" data-slot="dialog-footer">
+              <Button variant="secondary" onClick={() => setStep(undefined)}>{t.backToEditing}</Button>
+              <Button onClick={() => setStep('verify')}>{t.continueToVerify}</Button>
+            </div>
+          </> : step === 'verify' && <form className="roles-review-proof" onSubmit={submit}>
+            <p className="roles-review-note">{t.verifyRoleDescription}</p>
+            {!stale && <>
+              <div className="grid gap-1">
+                <label htmlFor={heading + '-password'}>{t.password}</label>
+                <PasswordInput id={heading + '-password'} locale={locale} name="password" autoComplete="current-password" required disabled={saving}/>
+              </div>
+              {totp && <label className="grid gap-1"><span>{t.totp}</span><input className="ui-input" name="totp_code" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required disabled={saving}/></label>}
+            </>}
+            {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
+            <div className="roles-review-actions" data-slot="dialog-footer">
+              <Button variant="secondary" onClick={() => setStep(stale ? undefined : 'review')} disabled={saving}>{stale ? t.backToEditing : reviewTitle}</Button>
+              {stale ? <Button onClick={onReload ?? close}>{t.reloadRoles}</Button>
+                : <Button type="submit" disabled={saving}>{saving ? t.saving : t.save}</Button>}
+            </div>
+          </form>}
+        </div>
+      </DialogContent>
+    </Dialog>
+  </div>;
+}
+
+function RolePermissionDiff({ locale, permissions, heading }: { locale: Locale; permissions: readonly string[]; heading: string }) {
+  if (permissions.length === 0) return null;
+  return <div className="roles-review-diff">
+    <h3>{heading}</h3>
+    <ul>{groupRolePermissions(locale, permissions).flatMap(({ options }) =>
+      options.map(({ id, label }) => <li key={id}>{label}</li>))}</ul>
   </div>;
 }

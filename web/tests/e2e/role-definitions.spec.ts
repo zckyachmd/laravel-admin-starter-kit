@@ -1,6 +1,7 @@
 import { expect, test, type Locator } from '../cross-app-test';
+import { approveRoleReview, reviewRole } from '../support/role-review';
 
-test('admin creates and edits a custom role, but system roles are read only', async ({ page }) => {
+test('admin creates and edits a custom role, but system roles are read only', async ({ page }, info) => {
   const password = process.env.CROSS_APP_FIXTURE_PASSWORD;
   if (!password) throw new Error('Start with npm run test:e2e.');
 
@@ -26,12 +27,21 @@ test('admin creates and edits a custom role, but system roles are read only', as
   const name = modal.getByLabel('Role name');
   await name.fill('Not a slug');
   await modal.getByRole('checkbox', { name: 'View users', exact: true }).check();
-  await modal.getByLabel('Confirm your current password').fill(password);
-  await modal.getByRole('button', { name: 'Save role' }).click();
-  await expect(name).toBeFocused();
+  await expect(modal.getByRole('button', { name: 'Review role' })).toBeDisabled();
   await expect(name).toHaveJSProperty('validationMessage', 'Use lowercase letters, digits, hyphens or periods, e.g. content-reviewer.');
   await name.fill('reviewer');
-  await modal.getByRole('button', { name: 'Save role' }).click();
+  let writes = 0;
+  page.on('request', (request) => {
+    if (['POST', 'PATCH'].includes(request.method()) && request.url().includes('/api/v1/access/roles')) writes++;
+  });
+  const firstReview = await reviewRole(page, 'create');
+  await expect(firstReview.getByText('View users', { exact: true })).toBeVisible();
+  await expect(firstReview.getByLabel('Confirm your current password')).toHaveCount(0);
+  expect(writes).toBe(0);
+  await firstReview.getByRole('button', { name: 'Back to editing' }).click();
+  await expect(modal.getByRole('button', { name: 'Review role' })).toBeFocused();
+  await expect(modal.getByRole('checkbox', { name: 'View users', exact: true })).toBeChecked();
+  await (await approveRoleReview(page, 'create', password)).getByRole('button', { name: 'Save role' }).click();
   await expect(modal).toHaveCount(0);
   await expect(page.getByText('Role saved.', { exact: true })).toBeVisible();
 
@@ -40,11 +50,24 @@ test('admin creates and edits a custom role, but system roles are read only', as
   expect((await page.reload())?.status()).toBe(200);
   await expect(modal.getByLabel('Role name')).toHaveValue('reviewer');
   await expect(modal.getByRole('checkbox', { name: 'View users', exact: true })).toBeChecked();
-  await expect(modal.getByLabel('Confirm your current password')).toBeEmpty();
+  await expect(modal.getByLabel('Confirm your current password')).toHaveCount(0);
   await modal.getByLabel('Role name').fill('review-team');
   await modal.getByRole('checkbox', { name: 'View access catalog', exact: true }).check();
-  await modal.getByLabel('Confirm your current password').fill(password);
-  await modal.getByRole('button', { name: 'Save role' }).click();
+  await modal.getByRole('checkbox', { name: 'View users', exact: true }).uncheck();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.locator('.roles-editor-fields').evaluate((element) => element.scrollTo(0, 0));
+  await page.screenshot({ path: info.outputPath('edit-matrix.png'), animations: 'disabled' });
+  const changed = await reviewRole(page, 'edit');
+  await expect(changed.getByText('Added', { exact: true })).toBeVisible();
+  await expect(changed.getByText('View access catalog', { exact: true })).toBeVisible();
+  await expect(changed.getByText('Removed', { exact: true })).toBeVisible();
+  await expect(changed.getByText('View users', { exact: true })).toBeVisible();
+  expect(writes).toBe(1);
+  await page.screenshot({ path: info.outputPath('edit-review.png'), animations: 'disabled' });
+  await changed.getByRole('button', { name: 'Continue to verify' }).click();
+  const verify = page.getByRole('dialog', { name: 'Verify your identity' });
+  await verify.getByLabel('Confirm your current password').fill(password);
+  await verify.getByRole('button', { name: 'Save role' }).click();
   await expect(modal).toHaveCount(0);
 
   await page.reload();
@@ -70,8 +93,7 @@ test('an older role page cannot overwrite a role saved from a second tab', async
   const dialog = page.getByRole('region', { name: /^(Create|Edit) role$/ });
   await roles.getByRole('link', { name: 'Create role' }).click();
   await dialog.getByLabel('Role name').fill('two-tab-editor');
-  await dialog.getByLabel('Confirm your current password').fill(password);
-  await dialog.getByRole('button', { name: 'Save role' }).click();
+  await (await approveRoleReview(page, 'create', password)).getByRole('button', { name: 'Save role' }).click();
   await expect(dialog).toHaveCount(0);
 
   await roles.getByRole('link', { name: 'Edit role: two-tab-editor' }).click();
@@ -82,20 +104,19 @@ test('an older role page cannot overwrite a role saved from a second tab', async
   await second.getByRole('link', { name: 'Edit role: two-tab-editor' }).click();
   const fresh = second.getByRole('region', { name: 'Edit role', exact: true });
   await fresh.getByLabel('Role name').fill('new-tab-save');
-  await fresh.getByLabel('Confirm your current password').fill(password);
-  await fresh.getByRole('button', { name: 'Save role' }).click();
+  await (await approveRoleReview(second, 'edit', password)).getByRole('button', { name: 'Save role' }).click();
   await expect(fresh).toHaveCount(0);
   await second.close();
 
-  await dialog.getByLabel('Confirm your current password').fill(password);
+  const verification = await approveRoleReview(page, 'edit', password);
   const conflict = page.waitForResponse((entry) => entry.request().method() === 'PATCH' && entry.url().includes('/api/v1/access/roles/'));
-  await dialog.getByRole('button', { name: 'Save role' }).click();
+  await verification.getByRole('button', { name: 'Save role' }).click();
   expect((await conflict).status()).toBe(412);
-  await expect(dialog.getByRole('alert')).toContainText('This role changed after you opened it.');
-  await expect(dialog.getByLabel('Role name')).toHaveValue('old-tab-draft');
-  await expect(dialog.getByLabel('Confirm your current password')).toBeEmpty();
-  await expect(dialog.getByRole('button', { name: 'Save role' })).toHaveCount(0);
-  await dialog.getByRole('button', { name: 'Reload role list' }).click();
+  await expect(verification.getByRole('alert')).toContainText('This role changed after you opened it.');
+  await expect(verification.getByText('old-tab-draft', { exact: true })).toBeVisible();
+  await expect(verification.getByLabel('Confirm your current password')).toHaveCount(0);
+  await expect(verification.getByRole('button', { name: 'Save role' })).toHaveCount(0);
+  await verification.getByRole('button', { name: 'Reload role list' }).click();
   await expect(roles.getByRole('button', { name: 'new-tab-save', exact: true })).toBeVisible();
   await expect(roles.getByRole('link', { name: 'Edit role: old-tab-draft' })).toHaveCount(0);
 });
@@ -149,75 +170,77 @@ for (const width of [320, 390, 768, 1440]) {
       await activate(opener);
       await expect(dialog).toBeVisible();
       const total = dialog.getByRole('status');
-      const save = dialog.getByRole('button', { name: 'Save role', exact: true });
+      const reviewButton = dialog.getByRole('button', { name: 'Review role', exact: true });
+      await expect(reviewButton).toBeDisabled();
       await expect(total).toHaveText('0 permissions selected');
-      if (width < 600) await expect(save).toBeInViewport({ ratio: 1 });
+      const matrix = dialog.getByRole('table', { name: 'Permissions' });
+      const compact = !await matrix.isVisible();
+      if (width < 600) {
+        expect(compact).toBe(true);
+        await expect(reviewButton).toBeInViewport({ ratio: 1 });
+      }
+      if (width === 1440) {
+        await expect(reviewButton).toBeInViewport({ ratio: 1 });
+        expect(compact).toBe(false);
+        await expect(matrix.getByRole('columnheader', { name: 'Module' })).toBeVisible();
+        await expect(matrix.getByRole('columnheader', { name: 'Export' })).toBeVisible();
+      }
       const usersPermission = dialog.getByRole('checkbox', { name: 'View users', exact: true });
       const usersGroup = dialog.getByRole('button', { name: /^User management/ });
-      const compact = width < 600;
       if (compact) {
         await expect(usersGroup).toHaveAttribute('aria-expanded', 'false');
         await expect(usersPermission).toBeHidden();
-        expect((await usersGroup.boundingBox())?.height).toBeGreaterThanOrEqual(44);
-        await activate(usersGroup);
-        await expect(usersGroup).toHaveAttribute('aria-expanded', 'true');
-      } else {
-        await expect(usersGroup).toBeHidden();
       }
+      const jump = dialog.getByRole('button', { name: 'Jump to group' });
+      expect(await jump.locator('[data-slot=select-value]').evaluate((label) => label.scrollWidth <= label.clientWidth)).toBe(true);
+      await activate(jump);
+      await activate(page.getByRole('menuitemradio', { name: 'User management', exact: true }));
+      if (compact) await expect(usersGroup).toHaveAttribute('aria-expanded', 'true');
       await expect(usersPermission).toBeVisible();
       await expect(usersPermission).toHaveAttribute('value', 'users.read');
-      await expect(usersPermission).toHaveAttribute('data-slot', 'checkbox');
-      if (!compact) {
-        const exportPermission = dialog.getByRole('checkbox', { name: 'Export users', exact: true });
-        const workspacePermission = dialog.getByRole('checkbox', { name: 'Manage own account', exact: true });
-        await activate(workspacePermission);
-        await activate(dialog.getByRole('button', { name: 'Select all: User management', exact: true }));
-        await expect(usersPermission).toBeChecked();
-        await expect(exportPermission).toBeChecked();
-        expect((await usersPermission.boundingBox())!.x).toBeCloseTo((await exportPermission.boundingBox())!.x, 0);
-        await activate(dialog.getByRole('button', { name: 'Clear all: User management', exact: true }));
-        await expect(usersPermission).not.toBeChecked();
-        await expect(exportPermission).not.toBeChecked();
-        await expect(workspacePermission).toBeChecked();
-        await activate(workspacePermission);
-      }
+      await expect(total).toHaveText('0 permissions selected');
       await activate(usersPermission);
-      await expect(usersPermission).toBeChecked();
       await expect(total).toHaveText('1 permission selected');
-      if (compact) {
-        await activate(usersGroup);
-        await expect(usersPermission).toBeHidden();
-        await activate(usersGroup);
-        await expect(usersPermission).toBeChecked();
-      }
+
+      const findPermission = dialog.getByRole('searchbox', { name: 'Find permission' });
+      await findPermission.fill('No such permission');
+      await expect(dialog.getByText('No permissions match your search.')).toBeVisible();
+      await expect(total).toHaveText('1 permission selected');
+      await activate(dialog.getByRole('button', { name: 'Clear permission search' }));
+      await expect(usersPermission).toBeChecked();
+
       const name = dialog.getByLabel('Role name');
       const shortHeight = (await name.boundingBox())!.height;
       const long = 'w'.repeat(64);
       await name.fill(long);
       await expect(name).toHaveValue(long);
       expect(await name.evaluate((el) => el.scrollWidth)).toBeLessThanOrEqual(await name.evaluate((el) => el.clientWidth));
-      if (compact && await page.evaluate(() => CSS.supports('field-sizing: content'))) {
+      if (compact && width < 600 && await page.evaluate(() => CSS.supports('field-sizing: content'))) {
         expect((await name.boundingBox())!.height).toBeGreaterThan(shortHeight);
       }
-      await page.screenshot({ path: info.outputPath('role-permission-editor.png') });
-      await dialog.getByLabel('Role name').fill('unsaved-draft');
-      if (compact) {
-        await activate(save);
-        const proof = dialog.getByLabel('Confirm your current password');
-        await expect(proof).toBeFocused();
-        await expect(proof).toBeInViewport({ ratio: 1 });
-        const proofBox = (await proof.boundingBox())!;
-        const actionBox = (await dialog.locator('.roles-editor-actions').boundingBox())!;
-        expect(proofBox.y + proofBox.height).toBeLessThanOrEqual(actionBox.y);
-        const cancel = dialog.getByRole('button', { name: 'Cancel', exact: true });
-        await page.keyboard.press('Tab');
-        await expect(cancel).toBeFocused();
-        await expect(cancel).toBeInViewport({ ratio: 1 });
-        await page.keyboard.press('Tab');
-        await expect(save).toBeFocused();
-        await expect(save).toBeInViewport({ ratio: 1 });
-      }
+      await name.fill('operations-reviewer');
+      await name.evaluate((element) => element.blur());
+      await page.screenshot({ path: info.outputPath('role-permission-editor.png'), animations: 'disabled' });
+      await activate(reviewButton);
+      const review = page.getByRole('dialog', { name: 'Review role' });
+      await expect(review.getByText('View users', { exact: true })).toBeVisible();
+      await page.screenshot({ path: info.outputPath('role-permission-review.png'), animations: 'disabled' });
+      await activate(review.getByRole('button', { name: 'Continue to verify' }));
+      const proof = page.getByRole('dialog', { name: 'Verify your identity' });
+      const proofField = proof.getByLabel('Confirm your current password');
+      await expect(proofField).not.toBeFocused();
+      await activate(proof.getByRole('button', { name: 'Save role' }));
+      await expect(proofField).toBeFocused();
+      await expect(proofField).toBeInViewport({ ratio: 1 });
+      await page.keyboard.press('Escape');
+      await expect(reviewButton).toBeFocused();
       await activate(dialog.getByRole('button', { name: 'Cancel', exact: true }));
+      const discard = page.getByRole('dialog', { name: 'Discard your changes?' });
+      await activate(discard.getByRole('button', { name: 'Keep editing' }));
+      await expect(name).toHaveValue('operations-reviewer');
+      await page.evaluate(() => window.history.back());
+      await expect(discard).toBeVisible();
+      await activate(discard.getByRole('button', { name: 'Discard changes', exact: true }));
       await expect(dialog).toHaveCount(0);
       await expect(page).toHaveURL(/\/roles$/);
       await expect(opener).toBeVisible();

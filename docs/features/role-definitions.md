@@ -50,8 +50,14 @@ catalogue exclude those grants even if older installations still store them on
 the legacy Admin template. New team appointments do not grant them. Application
 roles and the bootstrap catalogue are unchanged.
 
-The editor shows permission groups as aligned rows on wide screens and
-collapsible groups on phones. The desktop select/clear shortcut changes only
-its group in the current draft. The selection total and save control stay
-together, within reach on phones. They do not bypass server validation or
-the required password and authenticator proof.
+### Draft and review
+
+In the editor, wide layouts show a module/action matrix, while narrow
+layouts use expandable permission groups. Search and **Jump to group** never
+select or clear a grant. Existing drafts display the number of added and
+removed grants. Review precedes identity confirmation; no write is made
+until the final Save. Review shows the definition diff only, not a predicted
+per-account impact. The existing write endpoint verifies required proof and
+applies the change atomically; it does not provide a separate verification
+token or an Entra proof step. Navigation away from an edited, unsaved draft
+requires discarding it.

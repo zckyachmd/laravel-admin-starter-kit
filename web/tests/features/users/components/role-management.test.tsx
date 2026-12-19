@@ -28,14 +28,13 @@ test('system definitions visibly read only; only custom definitions can be edite
   expect(markup).not.toContain('Hapus');
 });
 
-test('editor asks for current password, and only shows TOTP field when required', () => {
+test('the initial draft exposes review, not password or authenticator fields', () => {
   const actions = { close: vi.fn(), expireSession: vi.fn(), onSaved: vi.fn() };
-  const regular = renderToStaticMarkup(<RoleEditor accountId={fixtureId(7)} {...actions} role={custom} locale="en" catalog={{ roles: [custom], permissions: [], requires_totp: false }} />);
-  expect(regular).toContain('Confirm your current password');
-  expect(regular).not.toContain('name="totp_code"');
-  const stepped = renderToStaticMarkup(<RoleEditor accountId={fixtureId(7)} {...actions} locale="id" catalog={{ roles: [], permissions: ['users.view'], requires_totp: true }} />);
-  expect(stepped).toContain('Kode autentikator');
-  expect(stepped).toContain('name="totp_code"');
+  const stepped = renderToStaticMarkup(<RoleEditor accountId={fixtureId(7)} {...actions} locale="id" catalog={{ roles: [], permissions: ['users.read'], requires_totp: true }} />);
+  expect(stepped).toContain('Tinjau peran');
+  expect(stepped).toContain('Cari izin');
+  expect(stepped).not.toContain('name="password"');
+  expect(stepped).not.toContain('name="totp_code"');
 });
 
 test('create and edit share a full-width wrapping name and independently collapsible permission groups', () => {
@@ -46,6 +45,8 @@ test('create and edit share a full-width wrapping name and independently collaps
     const markup = renderToStaticMarkup(<RoleEditor accountId={fixtureId(7)} {...actions} role={role} locale="en" catalog={catalog} />);
     expect(markup).toMatch(/<textarea[^>]+class="ui-input roles-name-input"[^>]+name="name"[^>]+maxLength="64"/i);
     expect(markup).toContain('aria-describedby=');
+    expect(markup).toContain('roles-permission-matrix');
+    expect(markup).toContain('Jump to group');
     expect(markup).toMatch(/aria-expanded="true" aria-controls="[^"]+-workspace"/);
     expect(markup).toMatch(/aria-expanded="false" aria-controls="[^"]+-users"/);
     expect(markup).toContain(role ? '1 of 2 selected' : '0 of 2 selected');
