@@ -72,7 +72,7 @@
 .roles-permission-toolbar :is(input, button) { font-size: .875rem; }
 .roles-permission-toolbar input::-webkit-search-cancel-button { display: none; }
 .roles-permission-body {
-  max-block-size: clamp(10rem, 26dvh, 26rem);
+  max-block-size: clamp(11rem, 30dvh, 28rem);
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
@@ -183,6 +183,7 @@
   .roles-editor, .roles-editor-form { block-size: 100%; min-block-size: 0; }
   .roles-editor-form { grid-template-rows: minmax(0, 1fr) auto; align-items: stretch; }
   .roles-editor-fields { grid-template-rows: auto minmax(0, 1fr); align-content: stretch; }
+  .roles-editor-fields > .ui-panel { padding-block: 14px; }
   .roles-editor-permission-card, .roles-permissions, .roles-permission-picker {
     display: grid;
     grid-template-rows: auto minmax(0, 1fr);
@@ -287,7 +288,14 @@
 .roles-detail-count { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .roles-detail-permissions { font-size: 16px; line-height: 22px; font-weight: 700; }
 .roles-system-note, .roles-catalogue-empty { color: var(--muted); font-size: 13px; }
-.roles-system-note { display: flex; align-items: center; gap: 6px; margin: 0 0 12px !important; }
+.roles-detail-header .roles-system-note { display: flex; align-items: center; gap: 6px; margin: 0; }
+.roles-detail-scroll {
+  max-block-size: clamp(10rem, 42dvh, 27rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+.roles-detail-scroll:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 .roles-catalogue-empty { padding-block-start: 8px; }
 .roles-catalogue .roles-detail-back { display: none; }
 .roles-pagination { display: flex; flex-wrap: wrap; gap: 8px; margin-block-start: 12px; }

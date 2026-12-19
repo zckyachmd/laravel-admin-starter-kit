@@ -32,7 +32,10 @@ test('admin creates and edits a custom role, but system roles are read only', as
   const roles = page.getByRole('region', { name: 'Role definitions' });
   await expect(roles.getByRole('status').locator('.roles-catalogue-list [data-slot=skeleton]')).toHaveCount(8);
   releaseCatalog();
-  await expect(roles.getByText('System role · read only', { exact: true })).toHaveCount(1);
+  const systemFlag = roles.getByText('System role · read only', { exact: true });
+  await expect(systemFlag).toHaveCount(1);
+  await expect(roles.locator('header.roles-detail-header').getByText('System role · read only', { exact: true })).toBeVisible();
+  await expect(roles.locator('.roles-catalogue-list').getByText('Protected', { exact: true })).toHaveCount(0);
   await expect(roles.getByRole('link', { name: 'Edit role: admin', exact: true })).toHaveCount(0);
   await expect(roles.getByText('member', { exact: true })).toHaveCount(0);
 
@@ -179,6 +182,13 @@ for (const width of [320, 390, 768, 1440]) {
       await page.screenshot({ path: info.outputPath('role-catalogue.png') });
       await activate(roleChoice);
       await expect(detail.getByText('View users', { exact: true })).toBeVisible();
+      const scroll = detail.getByRole('region', { name: 'Permissions', exact: true });
+      await expect.poll(() => scroll.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeGreaterThan(0);
+      await scroll.focus();
+      const headY = (await detail.locator('header').boundingBox())!.y;
+      await page.keyboard.press('PageDown');
+      await expect.poll(() => scroll.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+      expect((await detail.locator('header').boundingBox())!.y).toBe(headY);
       await expect(detail.getByText('users.read', { exact: true })).toBeHidden();
       await expect(page.locator('main')).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
@@ -202,6 +212,8 @@ for (const width of [320, 390, 768, 1440]) {
       await expect(reviewButton).toBeDisabled();
       await expect(total).toHaveText('0 permissions selected');
       const matrix = dialog.getByRole('table', { name: 'Permissions' });
+      const permissionBody = dialog.locator('.roles-permission-body');
+      if (width < 600) expect((await permissionBody.boundingBox())!.height).toBeGreaterThanOrEqual(200);
       const compact = !await matrix.isVisible();
       if (width < 600) {
         expect(compact).toBe(true);

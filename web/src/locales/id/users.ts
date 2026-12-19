@@ -64,7 +64,6 @@ export const roleManagementCopy = {
   indexTitle: 'Peran',
   appScope: 'Peran aplikasi',
   teamScope: 'Peran tim',
-  protectedRole: 'Dilindungi',
   catalogueList: 'Daftar peran',
   searchRoles: 'Cari peran',
   searchPage: 'Cari peran di halaman ini',

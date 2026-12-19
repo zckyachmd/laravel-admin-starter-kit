@@ -64,7 +64,6 @@ export const roleManagementCopy = {
   indexTitle: 'Roles',
   appScope: 'Application roles',
   teamScope: 'Team roles',
-  protectedRole: 'Protected',
   catalogueList: 'Role list',
   searchRoles: 'Search roles',
   searchPage: 'Search roles on this page',

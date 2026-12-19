@@ -48,7 +48,8 @@ keeps the catalogue tab (`tab=application` or `tab=team`) and selected team
 separate pages at `/roles/create` and `/roles/{role}/edit`. They keep the same
 scope on return and use the existing write authorization and reauthentication.
 For application role assignment, use **Manage roles** from Users; the index
-does not list accounts or baseline access.
+does not list accounts or baseline access. The role detail header identifies
+read-only system roles; long permission lists scroll independently below it.
 
 Account-wide session termination, verification email resend and sign-in
 recovery are Application-only. Both the team permission resolver and team

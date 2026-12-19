@@ -165,7 +165,7 @@ export function RoleCatalogue({ locale, roles, role, scope, query, setQuery, tea
             aria-label={title} aria-describedby={id+'-role-'+item.id} onClick={() => inspect(item)}>
             <Icon size={16} aria-hidden="true"/>
             <span className="roles-choice-label"><strong>{title}</strong>
-              <small id={id+'-role-'+item.id}>{item.is_system ? t.protectedRole : t.permissionCount(item.permissions.length)}</small>
+              <small id={id+'-role-'+item.id}>{t.permissionCount(item.permissions.length)}</small>
             </span>
           </button></li>;
         })}
@@ -184,13 +184,15 @@ export function RoleCatalogue({ locale, roles, role, scope, query, setQuery, tea
             <span className="roles-detail-count"><span aria-hidden="true">·</span>{' '}{t.permissionCount(role.permissions.length)}</span>
           </p>
         </div>
-        {!role.is_system && <PortalLink className="ui-button-secondary roles-index-edit"
+        {role.is_system ? <p className="roles-system-note"><LockKeyholeIcon size={14} aria-hidden="true"/>{t.system}</p>
+          : <PortalLink className="ui-button-secondary roles-index-edit"
           aria-label={`${t.editRole}: ${role.name}`} to={editHref(role)}><PencilIcon size={15} aria-hidden="true"/>{t.editRole}</PortalLink>}
       </header>
       <div className="roles-detail-body">
-        {role.is_system && <p className="roles-system-note"><LockKeyholeIcon size={16} aria-hidden="true"/>{t.system}</p>}
-        <h4 className="roles-detail-permissions">{t.permissions}</h4>
-        {role.permissions.length > 0 ? <PermissionSummary key={role.id} locale={locale} permissions={role.permissions} /> : <p className="roles-catalogue-empty">{t.noPermissions}</p>}
+        <h4 id={id+'-permissions'} className="roles-detail-permissions">{t.permissions}</h4>
+        {role.permissions.length > 0 ? <div key={role.id} className="roles-detail-scroll" role="region" aria-labelledby={id+'-permissions'} tabIndex={0}>
+          <PermissionSummary locale={locale} permissions={role.permissions} />
+        </div> : <p className="roles-catalogue-empty">{t.noPermissions}</p>}
       </div>
     </div>}
   </div>;
