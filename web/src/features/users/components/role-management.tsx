@@ -14,7 +14,7 @@ import { RolePermissionPicker } from './role-permission-picker';
 import { InputGroup, InputGroupButton, InputGroupInput } from '@/components/ui/input-group';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Field, FieldLabel } from '@/components/ui/field';
-import { ArrowLeftIcon, CheckIcon, ChevronRightIcon, LockKeyholeIcon, PencilIcon, PlusIcon, SearchIcon, ShieldIcon, XIcon } from 'lucide-react';
+import { ArrowLeftIcon, CheckIcon, LockKeyholeIcon, PencilIcon, PlusIcon, SearchIcon, ShieldIcon, XIcon } from 'lucide-react';
 import type { Locale } from '@/locales';
 import './roles-page.css';
 import { groupRolePermissions } from './role-permissions';
@@ -149,7 +149,7 @@ export function RoleCatalogue({ locale, roles, role, scope, query, setQuery, tea
             <Icon size={16} aria-hidden="true"/>
             <span className="roles-choice-label"><strong>{title}</strong>
               <small id={id+'-role-'+item.id}>{item.is_system ? t.protectedRole : t.permissionCount(item.permissions.length)}</small>
-            </span><ChevronRightIcon size={14} className="roles-choice-chevron" aria-hidden="true"/>
+            </span>
           </button></li>;
         })}
       </ul>}
@@ -171,7 +171,8 @@ export function RoleCatalogue({ locale, roles, role, scope, query, setQuery, tea
       <div className="roles-detail-body">
         {role.is_system && <p className="roles-system-note"><LockKeyholeIcon size={16} aria-hidden="true"/>{t.system}</p>}
         <div className="roles-detail-permissions">
-          <h4>{t.permissions}</h4><Badge variant="secondary"><span className="sr-only">{t.permissionCount(role.permissions.length)}</span><span aria-hidden="true">{role.permissions.length}</span></Badge>
+          <h4>{t.permissions}</h4>
+          <Badge variant="outline" className="roles-detail-count">{t.grantedPermissionCount(role.permissions.length)}</Badge>
         </div>
         {role.permissions.length > 0 ? <PermissionSummary key={role.id} locale={locale} permissions={role.permissions} /> : <p className="roles-catalogue-empty">{t.noPermissions}</p>}
       </div>

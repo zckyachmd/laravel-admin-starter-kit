@@ -260,7 +260,6 @@
 .roles-choice-label { display: grid; gap: 2px; min-inline-size: 0; }
 .roles-choice-label strong { font-size: 14px; line-height: 19px; font-weight: 650; overflow-wrap: anywhere; }
 .roles-choice-label small { color: var(--muted); font-size: 12px; line-height: 16px; }
-.roles-choice-chevron { margin-inline-start: auto; }
 .roles-detail-header {
   display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
   padding-block-end: 16px; border-block-end: 1px solid var(--line);
@@ -270,7 +269,8 @@
 .roles-detail-header p { margin-block-start: 4px; font-size: 13px; font-weight: 500; overflow-wrap: anywhere; }
 .roles-detail-header .ui-button-secondary { border-color: var(--control); }
 .roles-detail-body { padding-block-start: 16px; }
-.roles-detail-permissions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.roles-detail-permissions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 12px; }
+.roles-detail-count { color: var(--muted); font-variant-numeric: tabular-nums; }
 .roles-detail-permissions h4 { font-size: 16px; line-height: 22px; font-weight: 700; }
 .roles-system-note, .roles-catalogue-empty { color: var(--muted); font-size: 13px; }
 .roles-system-note { display: flex; align-items: center; gap: 6px; margin: 0 0 12px !important; }
