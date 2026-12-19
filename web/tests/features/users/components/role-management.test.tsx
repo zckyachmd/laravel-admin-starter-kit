@@ -46,7 +46,7 @@ test('create and edit share a full-width wrapping name and independently collaps
     expect(markup).toMatch(/<textarea[^>]+class="ui-input roles-name-input"[^>]+name="name"[^>]+maxLength="64"/i);
     expect(markup).toContain('aria-describedby=');
     expect(markup).toContain('roles-permission-matrix');
-    expect(markup).toContain('Jump to group');
+    expect(markup).toContain('Presets');
     expect(markup).toMatch(/aria-expanded="true" aria-controls="[^"]+-workspace"/);
     expect(markup).toMatch(/aria-expanded="false" aria-controls="[^"]+-users"/);
     expect(markup).toContain(role ? '1 of 2 selected' : '0 of 2 selected');
@@ -58,8 +58,8 @@ test('role permission labels preserve catalog IDs and expose unknown permissions
   const { groupRolePermissions } = await import('@/features/users/components/role-permissions');
   expect(groupRolePermissions('id', ['users.export', 'custom.review-orders', 'users.read', 'account.manage-own']))
     .toEqual([
-      { group: 'workspace', label: 'Portal & akun', options: [{ id: 'account.manage-own', label: 'Kelola akun sendiri' }] },
-      { group: 'users', label: 'Pengelolaan pengguna', options: [{ id: 'users.export', label: 'Ekspor pengguna' }, { id: 'users.read', label: 'Lihat pengguna' }] },
-      { group: 'other', label: 'Izin lainnya', options: [{ id: 'custom.review-orders', label: 'custom.review-orders' }] },
+      { group: 'workspace', label: 'Portal & akun', options: [{ id: 'account.manage-own', label: 'Kelola akun sendiri', column: 'write', preset: false }] },
+      { group: 'users', label: 'Pengelolaan pengguna', options: [{ id: 'users.export', label: 'Ekspor pengguna', column: 'read', preset: false }, { id: 'users.read', label: 'Lihat pengguna', column: 'read', preset: true }] },
+      { group: 'other', label: 'Izin lainnya', options: [{ id: 'custom.review-orders', label: 'custom.review-orders', column: 'other', preset: false }] },
     ]);
 });

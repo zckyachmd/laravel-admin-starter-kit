@@ -77,6 +77,21 @@
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
 }
+.roles-preset-menu [data-slot=dropdown-menu-checkbox-item] { min-block-size: 44px; }
+.roles-preset-indicator {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 16px;
+  block-size: 16px;
+  border: 1px solid var(--control);
+  border-radius: 4px;
+}
+.roles-preset-menu :is([data-state=checked], [data-state=indeterminate]) > .roles-preset-indicator {
+  color: var(--primary-foreground);
+  background: var(--primary);
+  border-color: var(--primary);
+}
 .roles-permission-matrix { display: none; }
 .roles-permission-checklist { border-block-start: 1px solid var(--line); }
 .roles-permission-group { border-block-end: 1px solid var(--line); }
@@ -143,7 +158,7 @@
 @container roles-editor (max-width: 340px) {
   .roles-permission-toolbar { grid-template-columns: minmax(0, 1fr) minmax(0, 94px); }
   .roles-permission-toolbar :is(input, button) { font-size: .8125rem; }
-  .roles-permission-toolbar > [data-slot=select-trigger] { padding-inline: 8px; gap: 4px; }
+  .roles-permission-toolbar > .ui-select-trigger { padding-inline: 8px; gap: 4px; }
 }
 .roles-review-content { padding: 0 var(--dialog-gutter) var(--dialog-gutter); display: grid; gap: 12px; font-size: .875rem; }
 .roles-review-content > [tabindex="-1"] { overflow-wrap: anywhere; }

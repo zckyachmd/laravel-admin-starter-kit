@@ -234,8 +234,10 @@ for (const width of [320, 390, 768, 1440]) {
         await expect.poll(() => body.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
         expect(await Promise.all(fixedControls.map(async (item) => (await item.boundingBox())!.y))).toEqual(before);
         await page.setViewportSize({ width, height: 844 });
-        await expect(matrix.getByRole('columnheader', { name: 'Module' })).toBeVisible();
-        await expect(matrix.getByRole('columnheader', { name: 'Export' })).toBeVisible();
+        await expect(matrix.getByRole('columnheader')).toHaveText(['Module', 'Read', 'Write', 'Other']);
+        const cells = matrix.getByRole('row', { name: /^User management/ }).getByRole('cell');
+        await expect(cells.nth(0).getByRole('checkbox', { name: 'Export users', exact: true })).toBeVisible();
+        await expect(cells.nth(1).getByRole('checkbox', { name: 'Invite members', exact: true })).toBeVisible();
       }
       const usersPermission = dialog.getByRole('checkbox', { name: 'View users', exact: true });
       const usersGroup = dialog.getByRole('button', { name: /^User management/ });
@@ -243,11 +245,20 @@ for (const width of [320, 390, 768, 1440]) {
         await expect(usersGroup).toHaveAttribute('aria-expanded', 'false');
         await expect(usersPermission).toBeHidden();
       }
-      const jump = dialog.getByRole('button', { name: 'Jump to group' });
-      expect(await jump.locator('[data-slot=select-value]').evaluate((label) => label.scrollWidth <= label.clientWidth)).toBe(true);
-      await activate(jump);
-      await expect(page.getByRole('menuitemradio', { name: 'Jump to group', exact: true })).toHaveCount(0);
-      await activate(page.getByRole('menuitemradio', { name: 'User management', exact: true }));
+      const presets = dialog.getByRole('button', { name: 'Presets', exact: true });
+      await activate(presets);
+      const userPreset = page.getByRole('menuitemcheckbox', { name: 'User management', exact: true });
+      await expect(userPreset).toHaveAttribute('aria-checked', 'false');
+      await activate(userPreset);
+      await expect(userPreset).toHaveAttribute('aria-checked', 'true');
+      await expect(total).toHaveText('1 permission selected');
+      await expect(usersPermission).toBeChecked();
+      await expect(dialog.getByRole('checkbox', { name: 'Export users', exact: true })).not.toBeChecked();
+      await expect(dialog.getByRole('checkbox', { name: 'Invite members', exact: true })).not.toBeChecked();
+      await activate(userPreset);
+      await expect(userPreset).toHaveAttribute('aria-checked', 'false');
+      await page.keyboard.press('Escape');
+      await expect(presets).toBeFocused();
       if (compact) await expect(usersGroup).toHaveAttribute('aria-expanded', 'true');
       await expect(usersPermission).toBeVisible();
       await expect(usersPermission).toHaveAttribute('value', 'users.read');
@@ -270,6 +281,11 @@ for (const width of [320, 390, 768, 1440]) {
       await expect(total).toHaveText('1 permission selected');
       await activate(dialog.getByRole('button', { name: 'Clear permission search' }));
       await expect(usersPermission).toBeChecked();
+      if (!compact) {
+        await findPermission.fill('View users');
+        await expect(matrix.getByRole('columnheader')).toHaveText(['Module', 'Read', 'Write', 'Other']);
+        await activate(dialog.getByRole('button', { name: 'Clear permission search' }));
+      }
 
       const name = dialog.getByLabel('Role name');
       const shortHeight = (await name.boundingBox())!.height;

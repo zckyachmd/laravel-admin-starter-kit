@@ -60,12 +60,14 @@ roles and the bootstrap catalogue are unchanged.
 ### Draft and review
 
 The editor fills the workspace content width within its normal gutters. Wide
-layouts show a module/action matrix, while narrow layouts use expandable
+layouts show a fixed Read / Write / Other matrix per module, while narrow layouts use expandable
 permission groups. A checkbox just before the label is the only selection marker.
 Only the permissions body scrolls within the editor; the search and jump controls
 stay outside it, with column headings pinned on wide layouts.
 Review and verification dialogs keep a compact width.
-Search and **Jump to group** never select or clear a grant. Existing drafts
+Search never selects or clears a grant. **Presets** toggle only known view
+permissions per module in the unsaved draft; export, portal access, write, and
+unknown permissions stay individual. Existing drafts
 display the number of added and removed grants. Review precedes identity
 confirmation; no write is made
 until the final Save. Review shows the definition diff only, not a predicted
