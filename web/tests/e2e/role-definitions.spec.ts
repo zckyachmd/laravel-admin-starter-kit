@@ -35,7 +35,7 @@ test('admin creates and edits a custom role, but system roles are read only', as
   const systemFlag = roles.getByText('System role · read only', { exact: true });
   await expect(systemFlag).toHaveCount(1);
   await expect(roles.locator('header.roles-detail-header').getByText('System role · read only', { exact: true })).toBeVisible();
-  await expect(roles.locator('header.roles-detail-header').getByText('1 assigned user', { exact: true })).toBeVisible();
+  await expect(roles.locator('header.roles-detail-header').getByText('3 assigned users', { exact: true })).toBeVisible();
   await expect(roles.locator('.roles-catalogue-list').getByText('Protected', { exact: true })).toHaveCount(0);
   await expect(roles.getByRole('link', { name: 'Edit role: admin', exact: true })).toHaveCount(0);
   await expect(roles.getByText('member', { exact: true })).toHaveCount(0);
