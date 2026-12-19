@@ -75,7 +75,8 @@ test('the Super Admin can open and edit App Roles in Application with Teams enab
   await rosterChoice.click();
   await expect(rosterChoice).toHaveAttribute('aria-pressed', 'true');
   await expect(rosterChoice.locator('svg')).toHaveCount(1);
-  await expect(roles.getByRole('region', { name: 'fixture-roster-reader', exact: true }).getByText('3 granted', { exact: true })).toBeVisible();
+  const detailHeader = roles.getByRole('region', { name: 'fixture-roster-reader', exact: true }).locator('header');
+  await expect(detailHeader.locator('.roles-detail-meta')).toHaveText('Team role · Default team · 3 permissions');
   await expect(teamAdminChoice).toHaveAttribute('aria-pressed', 'false');
   await expect.poll(() => rosterChoice.evaluate((el) => getComputedStyle(el, '::after').opacity)).toBe('1');
   await expect.poll(() => teamAdminChoice.evaluate((el) => getComputedStyle(el, '::after').opacity)).toBe('0');

@@ -39,6 +39,9 @@ test('admin creates and edits a custom role, but system roles are read only', as
   await expect(modal.getByRole('button', { name: 'Review role' })).toBeDisabled();
   await expect(name).toHaveJSProperty('validationMessage', 'Use lowercase letters, digits, hyphens or periods, e.g. content-reviewer.');
   await name.fill('reviewer');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expectEditorFullWidth(modal);
+  await page.screenshot({ path: info.outputPath('create-matrix.png'), animations: 'disabled' });
   let writes = 0;
   page.on('request', (request) => {
     if (['POST', 'PATCH'].includes(request.method()) && request.url().includes('/api/v1/access/roles')) writes++;

@@ -7,7 +7,6 @@ import { useBlocker } from '@tanstack/react-router';
 import { PortalLink, usePortalNavigate } from '@/lib/portal-routing';
 import { ApiHttpError } from '@/lib/api/errors';
 import { useEffect, useEffectEvent, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader } from '@/components/ui/dialog';
 import { RolePermissionPicker } from './role-permission-picker';
@@ -163,17 +162,16 @@ export function RoleCatalogue({ locale, roles, role, scope, query, setQuery, tea
       <header className="roles-detail-header">
         <div className="roles-detail-identity">
           <h3 id={id+'-detail'} ref={heading} tabIndex={-1}>{roleTitle(role, locale, teamScoped)}</h3>
-          <p>{scope}</p>
+          <p className="roles-detail-meta">{scope}{' '}
+            <span className="roles-detail-count"><span aria-hidden="true">·</span>{' '}{t.permissionCount(role.permissions.length)}</span>
+          </p>
         </div>
         {!role.is_system && <PortalLink className="ui-button-secondary roles-index-edit"
           aria-label={`${t.editRole}: ${role.name}`} to={editHref(role)}><PencilIcon size={15} aria-hidden="true"/>{t.editRole}</PortalLink>}
       </header>
       <div className="roles-detail-body">
         {role.is_system && <p className="roles-system-note"><LockKeyholeIcon size={16} aria-hidden="true"/>{t.system}</p>}
-        <div className="roles-detail-permissions">
-          <h4>{t.permissions}</h4>
-          <Badge variant="outline" className="roles-detail-count">{t.grantedPermissionCount(role.permissions.length)}</Badge>
-        </div>
+        <h4 className="roles-detail-permissions">{t.permissions}</h4>
         {role.permissions.length > 0 ? <PermissionSummary key={role.id} locale={locale} permissions={role.permissions} /> : <p className="roles-catalogue-empty">{t.noPermissions}</p>}
       </div>
     </div>}

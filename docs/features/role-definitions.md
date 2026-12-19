@@ -40,7 +40,8 @@ role to read its permission summary. The selected role uses the same short
 accent and fading surface as the sidebar; merely hovering another role does not
 select or highlight it. The team selector lives in the page header beside Create Role on wide
 screens and below the title on narrow screens; the scope tabs stay separate. The detail shows the
-role scope and a labeled grant count above the named permission groups. In the
+role scope and permission count on the same metadata line above the named
+permission groups. In the
 Application workspace, the URL
 keeps the catalogue tab (`tab=application` or `tab=team`) and selected team
 (`team=<id>`); browsing is not a workspace switch. Create and Edit open

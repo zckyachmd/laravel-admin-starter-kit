@@ -66,7 +66,6 @@ export const roleManagementCopy = {
   appScope: 'Peran aplikasi',
   teamScope: 'Peran tim',
   protectedRole: 'Dilindungi',
-  grantedPermissionCount: (count: number) => `${count} diberikan`,
   catalogueList: 'Daftar peran',
   searchRoles: 'Cari peran',
   searchPage: 'Cari peran di halaman ini',
