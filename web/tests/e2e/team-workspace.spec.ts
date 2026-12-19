@@ -206,6 +206,7 @@ test('application admin can view a team directory without seeing team actions, t
   await nav.getByRole('link', { name: 'Teams', exact: true }).click();
   await expect(page.getByText('Delivery Fixture', { exact: true })).toHaveCount(0);
   await nav.getByRole('link', { name: 'Roles', exact: true }).click();
+  await page.getByText('Assignments and baseline access', { exact: true }).click();
   await page.getByRole('button', { name: 'Manage access · Browser Fixture Admin', exact: true }).click();
   const access = page.getByRole('dialog', { name: 'Manage access: Browser Fixture Admin' });
   await expect(access).toContainText('Access scope: Application');

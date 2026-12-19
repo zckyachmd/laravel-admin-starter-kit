@@ -2,7 +2,7 @@ import { expect, test } from '../cross-app-test';
 
 test.use({ teamWorkspaceFixture: true });
 
-test('the Super Admin can open and edit App Roles in Application with Teams enabled', async ({ page }) => {
+test('the Super Admin can open and edit App Roles in Application with Teams enabled', async ({ page }, info) => {
   const password = process.env.CROSS_APP_FIXTURE_PASSWORD!;
   await page.goto('/login');
   await page.getByLabel('Email address or username').fill('browser-fixture@example.test');
@@ -12,8 +12,8 @@ test('the Super Admin can open and edit App Roles in Application with Teams enab
   await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'Roles', exact: true }).click();
   await expect(page).toHaveURL(/\/roles$/);
   const roles = page.getByRole('region', { name: 'Role definitions' });
-  await expect(roles.getByText('super-admin', { exact: true })).toBeVisible();
-  await expect(roles.getByRole('button', { name: 'Edit: super-admin', exact: true })).toHaveCount(0);
+  await expect(roles.getByRole('button', { name: 'Super Admin', exact: true })).toBeVisible();
+  await expect(roles.getByRole('button', { name: 'Edit permissions: super-admin', exact: true })).toHaveCount(0);
   await roles.getByRole('button', { name: 'Add custom role' }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Role name').fill('application-reviewer');
@@ -21,10 +21,12 @@ test('the Super Admin can open and edit App Roles in Application with Teams enab
   await dialog.getByLabel('Confirm your current password').fill(password);
   await dialog.getByRole('button', { name: 'Save role' }).click();
   await expect(dialog).toHaveCount(0);
-  await roles.getByRole('button', { name: 'Edit: application-reviewer' }).click();
+  await roles.getByRole('button', { name: 'Edit permissions: application-reviewer' }).click();
   await expect(dialog.getByLabel('Role name')).toHaveValue('application-reviewer');
   await dialog.getByLabel('Role name').fill('app-reviewer-updated');
   await dialog.getByLabel('Confirm your current password').fill(password);
   await dialog.getByRole('button', { name: 'Save role' }).click();
-  await expect(roles.getByRole('button', { name: 'Edit: app-reviewer-updated' })).toBeVisible();
+  await expect(roles.getByRole('button', { name: 'Edit permissions: app-reviewer-updated' })).toBeVisible();
+  await roles.evaluate((element) => element.scrollIntoView({ block: 'start' }));
+  await page.screenshot({ path: info.outputPath('application-role-index.png') });
 });

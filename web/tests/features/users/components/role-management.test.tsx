@@ -1,7 +1,7 @@
 import { fixtureId } from '../../../support/fixture-id';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, test, vi } from 'vitest';
-import { RoleEditor, RoleList, RoleManagement } from '@/features/users/components/role-management';
+import { RoleEditor, RoleCatalogue, RoleManagement } from '@/features/users/components/role-management';
 
 const system = { id: 1, name: 'Admin', permissions: ['users.view'], is_system: true, definition_revision: 0 };
 const custom = { id: 2, name: 'Staff reviewer', permissions: [], is_system: false, definition_revision: 0 };
@@ -13,10 +13,14 @@ test('showing the access panel does not show add or edit before the server grant
 });
 
 test('system definitions visibly read only; only custom definitions can be edited', () => {
-  const markup = renderToStaticMarkup(<RoleList roles={[system, custom]} locale="id" edit={vi.fn()} />);
+  const props = { roles: [system, custom], locale: 'id' as const, scope: 'Peran aplikasi', query: '', setQuery: vi.fn(),
+    select: vi.fn(), edit: vi.fn(), empty: 'Tidak ada peran', page: 1, lastPage: 1, navigate: vi.fn() };
+  const markup = renderToStaticMarkup(<RoleCatalogue {...props} role={system} />);
   expect(markup).toContain('Peran sistem · hanya baca');
-  expect(markup).toContain('aria-label="Edit: Staff reviewer"');
-  expect(markup).not.toContain('aria-label="Edit: Admin"');
+  expect(markup).toContain('aria-pressed="true" aria-label="Admin"');
+  expect(markup).not.toContain('aria-label="Edit izin: Admin"');
+  const detail = renderToStaticMarkup(<RoleCatalogue {...props} role={custom} />);
+  expect(detail).toContain('aria-label="Edit izin: Staff reviewer"');
   expect(markup).not.toContain('Hapus');
 });
 

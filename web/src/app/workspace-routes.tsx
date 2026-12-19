@@ -189,13 +189,27 @@ function ScopedTeamWorkspace({ teamId, destination, accountId, locale, expireSes
 function RolesRoute() {
   const { identity, locale, expireSession } = useWorkspaceOutlet();
   const teamId = identity.active_team_id ?? undefined;
-  return <div className="roles-page"><h1 className="ui-title">{accessTitles[locale].roles}</h1>
-    <RoleManagement key={`${identity.id}:${teamId ?? 'application'}`} accountId={identity.id} teamId={teamId} locale={locale} expireSession={expireSession} />
-    {teamId === undefined && <>
-      {identity.navigation?.users === true && <InstanceRoleAssignments key={identity.id} accountId={identity.id} locale={locale} expireSession={expireSession} />}
-      <AccessCatalog key={identity.id} locale={locale} expireSession={expireSession} initiallyOpen />
-    </>}
+  const [search] = usePortalSearchParams();
+  const user = search.get('user');
+  return <div className="roles-page">
+    <RoleManagement key={`${identity.id}:${teamId ?? 'application'}`} accountId={identity.id} teamId={teamId}
+      teamName={identity.active_team_name ?? undefined} locale={locale} expireSession={expireSession} />
+    {teamId === undefined && <RolesUtilities key={`${identity.id}:${user ?? ''}`} openFromShortcut={!!user} />}
   </div>;
+}
+
+function RolesUtilities({ openFromShortcut }: { openFromShortcut: boolean }) {
+  const { identity, locale, expireSession } = useWorkspaceOutlet();
+  const [open, setOpen] = useState(openFromShortcut);
+  return <details className="roles-tools" open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
+    <summary>{locale === 'id' ? 'Penugasan dan akses dasar' : 'Assignments and baseline access'}</summary>
+    {open && <div className="roles-tools-content">
+      <Suspense fallback={<p role="status">{locale === 'id' ? 'Memuat akses peran…' : 'Loading role access…'}</p>}>
+        {identity.navigation?.users === true && <InstanceRoleAssignments accountId={identity.id} locale={locale} expireSession={expireSession} />}
+        <AccessCatalog locale={locale} expireSession={expireSession} initiallyOpen />
+      </Suspense>
+    </div>}
+  </details>;
 }
 
 function AccessRequestsRoute() {

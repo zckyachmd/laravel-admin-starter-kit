@@ -4,19 +4,22 @@ import { roleManagementCopy as text } from '@/locales/users';
 import { ApiHttpError } from '@/lib/api/errors';
 import { useEffect, useEffectEvent, useId, useRef, useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
+import { InputGroup, InputGroupButton, InputGroupInput } from '@/components/ui/input-group';
 import { Field, FieldLabel } from '@/components/ui/field';
-import { ChevronDownIcon } from 'lucide-react';
+import { ArrowLeftIcon, ChevronDownIcon, ChevronRightIcon, LockKeyholeIcon, PlusIcon, SearchIcon, ShieldIcon, XIcon } from 'lucide-react';
 import type { Locale } from '@/locales';
 import './roles-page.css';
 import { groupRolePermissions } from './role-permissions';
 import { readRoles, RoleWriteError, saveRole, type RoleDefinition, type RoleCatalog } from '../api/roles-api';
 
-export function RoleManagement({ locale, expireSession, teamId, accountId }: { locale: Locale; accountId: string; expireSession: () => void; teamId?: string }) {
+export function RoleManagement({ locale, expireSession, teamId, teamName, accountId }: { locale: Locale; accountId: string; expireSession: () => void; teamId?: string; teamName?: string }) {
   const t = text[locale];
   const [catalog, setCatalog] = useState<RoleCatalog | null | 'failed'>();
   const [attempt, setAttempt] = useState(0);
   const [page, setPage] = useState(1);
   const [lastPage, setLastPage] = useState(1);
+  const [query, setQuery] = useState('');
+  const [selected, setSelected] = useState<number>();
   const [editor, setEditor] = useState<RoleDefinition | 'new'>();
   const [saved, setSaved] = useState(false);
   const heading = useId();
@@ -43,25 +46,36 @@ export function RoleManagement({ locale, expireSession, teamId, accountId }: { l
     setPage(next);
   }
 
-  if (catalog === null) return null;
-  if (!catalog) return <p role="status" className="mt-4 text-sm text-[var(--muted)]">{t.loading}</p>;
-  if (catalog === 'failed') return <Alert variant="destructive" className="mt-4">
+  const title = <h1 className="roles-index-title">{t.indexTitle}</h1>;
+  if (catalog === null) return title;
+  if (!catalog) return <>{title}<p role="status" className="text-sm text-[var(--muted)]">{t.loading}</p></>;
+  if (catalog === 'failed') return <>{title}<Alert variant="destructive">
     <AlertDescription>{t.failed}</AlertDescription>
     <AlertAction><Button variant="secondary" onClick={() => { setCatalog(undefined); setAttempt((current) => current + 1); }}>{t.retry}</Button></AlertAction>
-  </Alert>;
+  </Alert></>;
 
-  return <section className="roles-card ui-panel" aria-labelledby={heading}>
-    <div className="roles-section-header">
-      <div><h2 id={heading} className="roles-heading">{t.title}</h2><p className="text-sm text-[var(--muted)]">{t.description}</p></div>
-      <Button variant="secondary" onClick={(event) => { trigger.current = event.currentTarget; setSaved(false); setEditor('new'); }}>{t.add}</Button>
+  const scope = teamId ? t.teamScope : t.appScope;
+  const scopeName = teamId && teamName ? `${scope} · ${teamName}` : scope;
+  const needle = query.trim().toLocaleLowerCase(locale);
+  const visible = catalog.roles.filter((role) => `${role.name} ${roleTitle(role, locale)}`.toLocaleLowerCase(locale).includes(needle));
+  const current = visible.find((role) => role.id === selected) ?? visible[0];
+
+  return <section className="roles-index" aria-labelledby={heading}>
+    <div className="roles-index-header">
+      <div>
+        {title}
+        <h2 id={heading} className="sr-only">{t.title}</h2>
+        <p className="roles-index-intro">{t.description}</p>
+      </div>
+      <Button className="roles-index-create" onClick={(event) => { trigger.current = event.currentTarget; setSaved(false); setEditor('new'); }}>
+        <PlusIcon size={16} aria-hidden="true"/>{t.add}
+      </Button>
     </div>
-    {saved && <Alert role="status" variant="success" autoDismiss className="mt-3"><AlertDescription>{t.success}</AlertDescription></Alert>}
-    {!catalog.roles.length && <p className="mt-3 text-sm text-[var(--muted)]">{t.empty}</p>}
-    <RoleList locale={locale} roles={catalog.roles} edit={(role, element) => { trigger.current = element; setSaved(false); setEditor(role); }} />
-    {lastPage > 1 && <div className="mt-3 flex gap-2">
-      <Button variant="secondary" disabled={page <= 1} onClick={() => navigate(page - 1)}>{locale === 'id' ? 'Sebelumnya' : 'Previous'}</Button>
-      <Button variant="secondary" disabled={page >= lastPage} onClick={() => navigate(page + 1)}>{locale === 'id' ? 'Selanjutnya' : 'Next'}</Button>
-    </div>}
+    <div className="roles-index-scope"><span>{scope}</span>{teamId && teamName && <small>{teamName}</small>}</div>
+    {saved && <Alert role="status" variant="success" autoDismiss><AlertDescription>{t.success}</AlertDescription></Alert>}
+    <RoleCatalogue locale={locale} roles={visible} role={current} scope={scopeName} query={query} setQuery={setQuery}
+      select={setSelected} edit={(role, element) => { trigger.current = element; setSaved(false); setEditor(role); }}
+      empty={needle ? t.noMatches : t.empty} page={page} lastPage={lastPage} navigate={navigate} />
     {editor && <RoleEditor accountId={accountId} teamId={teamId} locale={locale} role={editor === 'new' ? undefined : editor} catalog={catalog} expireSession={expireSession}
       close={(reload) => {
         setEditor(undefined);
@@ -69,6 +83,8 @@ export function RoleManagement({ locale, expireSession, teamId, accountId }: { l
         trigger.current?.focus();
       }}
       onSaved={(role) => {
+        setSelected(role.id);
+        if (query && !role.name.toLocaleLowerCase(locale).includes(needle)) setQuery('');
         if (teamId !== undefined) setAttempt((current) => current + 1);
         else setCatalog({ ...catalog, roles: editor === 'new' ? [...catalog.roles, role] : catalog.roles.map((item) => item.id === role.id ? role : item) });
         setSaved(true);
@@ -78,38 +94,113 @@ export function RoleManagement({ locale, expireSession, teamId, accountId }: { l
   </section>;
 }
 
-export function RoleList({ locale, roles, edit }: { locale: Locale; roles: RoleDefinition[]; edit: (role: RoleDefinition, trigger: HTMLButtonElement) => void }) {
+function roleTitle(role: RoleDefinition, locale: Locale): string {
+  if (role.is_system && role.name === 'super-admin') return 'Super Admin';
+  if (role.is_system && role.name === 'app-admin') return locale === 'id' ? 'Admin aplikasi' : 'App Admin';
+  if (role.is_system && role.name === 'admin') return 'Admin';
+  return role.name;
+}
+
+export function RoleCatalogue({ locale, roles, role, scope, query, setQuery, select, edit, empty, page, lastPage, navigate }: {
+  locale: Locale; roles: RoleDefinition[]; role?: RoleDefinition; scope: string; query: string; setQuery: (query: string) => void;
+  select: (id: number) => void; edit: (role: RoleDefinition, trigger: HTMLButtonElement) => void; empty: string;
+  page: number; lastPage: number; navigate: (page: number) => void;
+}) {
   const t = text[locale];
-  return (
-    <ul className="roles-rows">
-      {roles.map((role) => <li key={role.id} className="roles-row">
-        <div className="min-w-0">
-          <span className="break-words font-medium">{role.name}</span>
-          <p className="text-xs text-[var(--muted)]">{role.is_system ? t.system : t.custom}</p>
-          {role.permissions.length > 0
-            ? <PermissionSummary locale={locale} permissions={role.permissions} />
-            : <p className="text-sm">{t.noPermissions}</p>}
+  const id = useId();
+  const [showDetail, setShowDetail] = useState(false);
+  const back = useRef<HTMLButtonElement>(null);
+  const choices = useRef<HTMLDivElement>(null);
+  const search = useRef<HTMLInputElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const panel = role && showDetail;
+  const groups = [
+    [t.builtIns, roles.filter((item) => item.is_system)],
+    [t.customRoles, roles.filter((item) => !item.is_system)],
+  ] as const;
+  function inspect(next: RoleDefinition) {
+    select(next.id);
+    setShowDetail(true);
+    requestAnimationFrame(() => {
+      if (back.current?.getClientRects().length) heading.current?.focus({ preventScroll: true });
+    });
+  }
+
+  function returnToList() {
+    setShowDetail(false);
+    requestAnimationFrame(() => {
+      const selectedButton = choices.current?.querySelector<HTMLButtonElement>('[aria-pressed="true"]');
+      (selectedButton ?? search.current)?.focus({ preventScroll: true });
+    });
+  }
+
+  return <div className="roles-catalogue" data-view={panel ? 'detail' : 'list'}>
+    <div className="roles-catalogue-list ui-panel" ref={choices}>
+      <InputGroup className="roles-catalogue-search">
+        <SearchIcon size={16} aria-hidden="true"/>
+        <InputGroupInput ref={search} type="search" aria-label={lastPage > 1 ? t.searchPage : t.searchRoles}
+          placeholder={lastPage > 1 ? t.searchPage : t.searchRoles} value={query} onChange={(event) => setQuery(event.currentTarget.value)} />
+        {query && <InputGroupButton aria-label={t.clearSearch} onClick={() => { setQuery(''); search.current?.focus(); }}><XIcon size={16} aria-hidden="true"/></InputGroupButton>}
+      </InputGroup>
+      {roles.length === 0 && <p className="roles-catalogue-empty">{empty}</p>}
+      {groups.map(([label, items], i) => items.length > 0 && <div key={label} className="roles-choice-group">
+        <h3 id={id+'-group-'+i}>{label}</h3>
+        <ul aria-labelledby={id+'-group-'+i}>
+          {items.map((item) => {
+            const title = roleTitle(item, locale);
+            const Icon = item.is_system ? LockKeyholeIcon : ShieldIcon;
+            return <li key={item.id}><button type="button" className="roles-choice" aria-pressed={role?.id === item.id}
+              aria-label={title} aria-describedby={id+'-role-'+item.id} onClick={() => inspect(item)}>
+              <Icon size={16} aria-hidden="true"/>
+              <span className="roles-choice-label"><strong>{title}</strong>
+                <small id={id+'-role-'+item.id}>{item.is_system ? t.protectedRole : t.permissionCount(item.permissions.length)}</small>
+              </span><ChevronRightIcon size={14} className="roles-choice-chevron" aria-hidden="true"/>
+            </button></li>;
+          })}
+        </ul>
+      </div>)}
+      {lastPage > 1 && <div className="roles-pagination">
+        <Button variant="secondary" disabled={page <= 1} onClick={() => navigate(page - 1)}>{t.previous}</Button>
+        <Button variant="secondary" disabled={page >= lastPage} onClick={() => navigate(page + 1)}>{t.next}</Button>
+      </div>}
+    </div>
+    {role && <div className="roles-catalogue-detail ui-panel" role="region" aria-labelledby={id+'-detail'}>
+      <Button ref={back} variant="ghost" className="roles-detail-back" onClick={returnToList}><ArrowLeftIcon size={16} aria-hidden="true"/>{t.backToRoles}</Button>
+      <header className="roles-detail-header">
+        <div>
+          <h3 id={id+'-detail'} ref={heading} tabIndex={-1}>{roleTitle(role, locale)}</h3>
+          <p>{scope}</p>
         </div>
-        {!role.is_system && <Button variant="secondary" aria-label={`${t.edit}: ${role.name}`} onClick={(event) => edit(role, event.currentTarget)}>{t.edit}</Button>}
-      </li>)}
-    </ul>
-  );
+        {!role.is_system && <Button variant="secondary" aria-label={`${t.editPermissions}: ${role.name}`} onClick={(event) => edit(role, event.currentTarget)}>{t.editPermissions}</Button>}
+      </header>
+      <div className="roles-detail-body">
+        {role.is_system && <p className="roles-system-note"><LockKeyholeIcon size={16} aria-hidden="true"/>{t.system}</p>}
+        <div className="roles-detail-permissions">
+          <h4>{t.permissions}</h4><span>{t.permissionCount(role.permissions.length)}</span>
+        </div>
+        {role.permissions.length > 0 ? <PermissionSummary key={role.id} locale={locale} permissions={role.permissions} /> : <p className="roles-catalogue-empty">{t.noPermissions}</p>}
+      </div>
+    </div>}
+  </div>;
 }
 
 function PermissionSummary({ locale, permissions }: { locale: Locale; permissions: string[] }) {
   const t = text[locale];
   const groups = groupRolePermissions(locale, permissions);
   return <>
-    <ul className="roles-permission-overview" aria-label={t.permissions}>
-      {groups.map(({ group, label, options }) => <li key={group}>{label} · {options.length}</li>)}
-    </ul>
+    <dl className="roles-permission-overview" aria-label={t.permissions}>
+      {groups.map(({ group, label, options }) => <div key={group} className="roles-permission-overview-row">
+        <dt>{label}</dt>
+        <dd>{options.map(({ id, label: name }) => <span key={id}>{name}</span>)}</dd>
+      </div>)}
+    </dl>
     <details className="roles-permission-summary">
-      <summary><span>{t.permissionDetails}</span><span>{t.permissionCount(permissions.length)}</span></summary>
+      <summary>{t.permissionDetails}</summary>
       <div className="roles-permission-details">
         {groups.map(({ group, label, options }) => <div key={group}>
           <p>{label}</p>
-          <ul>{options.map(({ id, label: name }) => <li key={id}>
-            <span>{name}</span>{name !== id && <code>{id}</code>}
+          <ul>{options.map(({ id }) => <li key={id}>
+            <code>{id}</code>
           </li>)}</ul>
         </div>)}
       </div>
