@@ -98,14 +98,16 @@ test('the Super Admin can open and edit App Roles in Application with Teams enab
   await expect(updated).toBeVisible();
   await expect(roles.getByRole('region', { name: 'team-browser-qa-updated' }).getByText('Invite members', { exact: true })).toBeVisible();
 
-  await page.setViewportSize({ width: 390, height: 844 });
-  const rolesHeading = (await roles.getByRole('heading', { name: 'Roles', exact: true }).boundingBox())!;
-  const createLink = (await roles.getByRole('link', { name: 'Create role' }).boundingBox())!;
-  expect(createLink.x).toBeGreaterThan(rolesHeading.x);
-  expect(createLink.y + createLink.height / 2).toBeCloseTo(rolesHeading.y + rolesHeading.height / 2, 0);
-  const mobileTab = await page.getByRole('button', { name: 'Team roles', exact: true }).boundingBox();
-  const mobilePicker = await roles.getByRole('button', { name: 'Choose a team' }).boundingBox();
-  expect(mobilePicker!.y).toBeGreaterThanOrEqual(mobileTab!.y + mobileTab!.height);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: width === 320 ? 696 : 844 });
+    const rolesHeading = (await roles.getByRole('heading', { name: 'Roles', exact: true }).boundingBox())!;
+    const createLink = (await roles.getByRole('link', { name: 'Create role' }).boundingBox())!;
+    expect(createLink.x).toBeGreaterThan(rolesHeading.x);
+    expect(createLink.y + createLink.height / 2).toBeCloseTo(rolesHeading.y + rolesHeading.height / 2, 0);
+    const mobileTab = await page.getByRole('button', { name: 'Team roles', exact: true }).boundingBox();
+    const mobilePicker = await roles.getByRole('button', { name: 'Choose a team' }).boundingBox();
+    expect(mobilePicker!.y).toBeGreaterThanOrEqual(mobileTab!.y + mobileTab!.height);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  }
   expect(workspaceWrites).toBe(0);
 });
