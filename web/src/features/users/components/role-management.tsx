@@ -7,21 +7,22 @@ import { useBlocker } from '@tanstack/react-router';
 import { PortalLink, usePortalNavigate } from '@/lib/portal-routing';
 import { ApiHttpError } from '@/lib/api/errors';
 import { useEffect, useEffectEvent, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader } from '@/components/ui/dialog';
 import { RolePermissionPicker } from './role-permission-picker';
 import { InputGroup, InputGroupButton, InputGroupInput } from '@/components/ui/input-group';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Field, FieldLabel } from '@/components/ui/field';
-import { ArrowLeftIcon, ChevronRightIcon, LockKeyholeIcon, PlusIcon, SearchIcon, ShieldIcon, XIcon } from 'lucide-react';
+import { ArrowLeftIcon, CheckIcon, ChevronRightIcon, LockKeyholeIcon, PencilIcon, PlusIcon, SearchIcon, ShieldIcon, XIcon } from 'lucide-react';
 import type { Locale } from '@/locales';
 import './roles-page.css';
 import { groupRolePermissions } from './role-permissions';
 import { readRoles, RoleWriteError, saveRole, type RoleDefinition, type RoleCatalog } from '../api/roles-api';
 
-export function RoleManagement({ locale, expireSession, teamId, teamName, scopeControls, emptyScope, editorHref, initialPage, initialRole }: {
+export function RoleManagement({ locale, expireSession, teamId, teamName, scopeControls, headerTools, emptyScope, editorHref, initialPage, initialRole }: {
   locale: Locale; expireSession: () => void; teamId?: string; teamName?: string;
-  scopeControls?: ReactNode; emptyScope?: string; editorHref: (page: number, role?: number) => string; initialPage: number; initialRole?: number;
+  scopeControls?: ReactNode; headerTools?: ReactNode; emptyScope?: string; editorHref: (page: number, role?: number) => string; initialPage: number; initialRole?: number;
 }) {
   const t = text[locale];
   const [catalog, setCatalog] = useState<RoleCatalog | null | 'failed'>();
@@ -63,16 +64,19 @@ export function RoleManagement({ locale, expireSession, teamId, teamName, scopeC
   const scopePicker = scopeControls || <div className="roles-index-scope"><span>{scope}</span>{teamId && teamName && <small>{teamName}</small>}</div>;
 
   return <section className="roles-index" aria-labelledby={heading}>
-    <div className="roles-index-header">
+    <header className="roles-index-header">
       <div>
         <h1 className="roles-index-title">{t.indexTitle}</h1>
         <h2 id={heading} className="sr-only">{t.title}</h2>
         <p className="roles-index-intro">{t.indexDescription}</p>
       </div>
-      {ready && <PortalLink className="ui-button roles-index-create" to={editorHref(page)}>
-        <PlusIcon size={16} aria-hidden="true"/>{t.createRole}
-      </PortalLink>}
-    </div>
+      {(headerTools || ready) && <div className="roles-header-tools">
+        {headerTools}
+        {ready && <PortalLink className="ui-button roles-index-create" to={editorHref(page)}>
+          <PlusIcon size={16} aria-hidden="true"/>{t.createRole}
+        </PortalLink>}
+      </div>}
+    </header>
     {scopePicker}
     {emptyScope ? <p className="roles-index-notice">{emptyScope}</p>
       : catalog === null ? <p className="roles-index-notice">{t.catalogUnavailable}</p>
@@ -128,6 +132,7 @@ export function RoleCatalogue({ locale, roles, role, scope, query, setQuery, tea
 
   return <div className="roles-catalogue" data-view={panel ? 'detail' : 'list'}>
     <div className="roles-catalogue-list ui-panel" ref={choices}>
+      <h3 className="roles-list-heading">{t.catalogueList}</h3>
       <InputGroup className="roles-catalogue-search">
         <SearchIcon size={16} aria-hidden="true"/>
         <InputGroupInput ref={search} type="search" aria-label={lastPage > 1 ? t.searchPage : t.searchRoles}
@@ -156,17 +161,17 @@ export function RoleCatalogue({ locale, roles, role, scope, query, setQuery, tea
     {role && <div className="roles-catalogue-detail ui-panel" role="region" aria-labelledby={id+'-detail'}>
       <Button ref={back} variant="ghost" className="roles-detail-back" onClick={returnToList}><ArrowLeftIcon size={16} aria-hidden="true"/>{t.backToRoles}</Button>
       <header className="roles-detail-header">
-        <div>
+        <div className="roles-detail-identity">
           <h3 id={id+'-detail'} ref={heading} tabIndex={-1}>{roleTitle(role, locale, teamScoped)}</h3>
           <p>{scope}</p>
         </div>
-        {!role.is_system && <PortalLink className="ui-button-secondary"
-          aria-label={`${t.editRole}: ${role.name}`} to={editHref(role)}>{t.editRole}</PortalLink>}
+        {!role.is_system && <PortalLink className="ui-button-secondary roles-index-edit"
+          aria-label={`${t.editRole}: ${role.name}`} to={editHref(role)}><PencilIcon size={15} aria-hidden="true"/>{t.editRole}</PortalLink>}
       </header>
       <div className="roles-detail-body">
         {role.is_system && <p className="roles-system-note"><LockKeyholeIcon size={16} aria-hidden="true"/>{t.system}</p>}
         <div className="roles-detail-permissions">
-          <h4>{t.permissions}</h4><span>{t.permissionCount(role.permissions.length)}</span>
+          <h4>{t.permissions}</h4><Badge variant="secondary"><span className="sr-only">{t.permissionCount(role.permissions.length)}</span><span aria-hidden="true">{role.permissions.length}</span></Badge>
         </div>
         {role.permissions.length > 0 ? <PermissionSummary key={role.id} locale={locale} permissions={role.permissions} /> : <p className="roles-catalogue-empty">{t.noPermissions}</p>}
       </div>
@@ -180,7 +185,7 @@ function PermissionSummary({ locale, permissions }: { locale: Locale; permission
   return <dl className="roles-permission-overview" aria-label={t.permissions}>
     {groups.map(({ group, label, options }) => <div key={group} className="roles-permission-overview-row">
       <dt>{label}</dt>
-      <dd><ul>{options.map(({ id, label: name }) => <li key={id}>{name}</li>)}</ul></dd>
+      <dd><ul>{options.map(({ id, label: name }) => <li key={id}><CheckIcon size={14} aria-hidden="true"/><span>{name}</span></li>)}</ul></dd>
     </div>)}
   </dl>;
 }

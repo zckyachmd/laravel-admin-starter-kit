@@ -91,23 +91,19 @@
   text-align: start;
   overflow-wrap: anywhere;
 }
-.portal-nav-item:hover { background: var(--portal-nav-hover); }
+.portal-nav-item:not([aria-current="page"]):hover { background: var(--portal-nav-hover); }
 .portal-nav-item[data-active] { font-weight: 700; }
 .portal-nav-rail-group[aria-expanded="true"] { background: var(--portal-nav-hover); }
-.portal-nav-item[aria-current="page"], .portal-rail-option[aria-current="page"] {
-  position: relative;
-  background: linear-gradient(90deg, var(--portal-nav-current), transparent 84%);
-  font-weight: 700;
-}
-.portal-nav-item[aria-current="page"]:hover, .portal-rail-option[aria-current="page"]:hover {
-  background: var(--portal-nav-hover);
-}
-.portal-nav-item[aria-current="page"]::before,
-.portal-rail-option[aria-current="page"]::before,
+.portal-nav-item, .portal-rail-option { position: relative; isolation: isolate; }
+.portal-nav-item[aria-current="page"], .portal-rail-option[aria-current="page"] { font-weight: 700; }
+.portal-nav-item::before, .portal-rail-option::before,
+.portal-nav-item::after, .portal-rail-option::after,
 .portal-nav-rail-group[data-active]::after {
   content: "";
   position: absolute;
   pointer-events: none;
+}
+.portal-nav-item::before, .portal-rail-option::before, .portal-nav-rail-group[data-active]::after {
   inset-block: 0;
   margin-block: auto;
   inline-size: 2px;
@@ -115,6 +111,24 @@
   inset-inline-start: 4px;
   border-radius: 999px;
   background: var(--primary);
+}
+.portal-nav-item::after, .portal-rail-option::after {
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--portal-nav-current), transparent 84%);
+}
+.portal-nav-item::before, .portal-rail-option::before,
+.portal-nav-item::after, .portal-rail-option::after { opacity: 0; }
+.portal-nav-item[aria-current="page"]::before, .portal-rail-option[aria-current="page"]::before,
+.portal-nav-item[aria-current="page"]::after, .portal-rail-option[aria-current="page"]::after,
+.portal-nav-rail-group[data-active]::after { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .portal-nav-item, .portal-rail-option, .portal-topbar .portal-shell-icon {
+    transition: background-color 160ms ease-out, border-color 160ms ease-out, color 160ms ease-out;
+  }
+  .portal-nav-item::before, .portal-rail-option::before,
+  .portal-nav-item::after, .portal-rail-option::after { transition: opacity 160ms ease-out; }
 }
 .portal-nav-rail-group[data-active]::after {
   inline-size: 3px;

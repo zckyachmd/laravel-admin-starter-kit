@@ -251,12 +251,11 @@ function RolesIndexWorkspace() {
       teamId={teamId} teamName={teamName} locale={locale} expireSession={expireSession}
       emptyScope={noTeam ? (teams.length ? t.selectTeamFirst : t.noRoleTeams) : undefined}
       {...{ editorHref, initialPage, initialRole }}
-      scopeControls={canBrowseScopes && <div className="roles-scope-bar">
-        <div className="roles-index-scope" role="group" aria-label={t.roleScope}>
+      scopeControls={canBrowseScopes && <div className="roles-index-scope" role="group" aria-label={t.roleScope}>
           <button id="roles-scope-app" type="button" aria-pressed={!teamMode} onClick={() => scopeChange('application', 'roles-scope-app')}>{t.appScope}</button>
           <button id="roles-scope-team" type="button" aria-pressed={teamMode} onClick={() => scopeChange('team', 'roles-scope-team')}>{t.teamScope}</button>
-        </div>
-        {teamMode && teams.length > 0 && <div className="roles-team-picker" data-slot="roles-scope-actions">
+        </div>}
+      headerTools={canBrowseScopes && teamMode && teams.length > 0 && <div className="roles-team-picker" data-slot="roles-header-tools">
           <label className="sr-only" htmlFor="roles-browse-team">{t.chooseTeam}</label>
           <SelectField id="roles-browse-team" nonModal value={chosen?.id ?? 'none'} search={{ label: t.findRoleTeam, empty: t.noRoleTeamMatches }}
             onValueChange={(value) => {
@@ -265,7 +264,6 @@ function RolesIndexWorkspace() {
             options={[...(!chosen ? [{ value: 'none', label: t.chooseTeam }] : []), ...teams.map((team) => ({ value: team.id, label: team.name }))]}/>
           <small>{t.browseHint}</small>
         </div>}
-      </div>}
     />
   </div>;
 }

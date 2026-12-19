@@ -53,10 +53,13 @@ test('the Super Admin can open and edit App Roles in Application with Teams enab
   const teamUrl = page.url();
   await page.reload();
   await expect(page.getByRole('button', { name: 'Team roles', exact: true })).toHaveAttribute('aria-pressed', 'true');
-  const tabBox = await page.getByRole('button', { name: 'Team roles', exact: true }).boundingBox();
+  const headingBox = await roles.getByRole('heading', { name: 'Roles', exact: true }).boundingBox();
+  const createBox = await roles.getByRole('link', { name: 'Create role' }).boundingBox();
   const pickerBox = await roles.getByRole('button', { name: 'Choose a team' }).boundingBox();
-  expect(pickerBox!.x).toBeGreaterThan(tabBox!.x + tabBox!.width);
-  expect(Math.abs(pickerBox!.y - tabBox!.y)).toBeLessThan(40);
+  expect(pickerBox!.x).toBeGreaterThan(headingBox!.x);
+  expect(pickerBox!.x + pickerBox!.width).toBeLessThan(createBox!.x);
+  expect(pickerBox!.y).toBeCloseTo(createBox!.y, 0);
+  await expect(roles.getByRole('heading', { name: 'Role list' })).toBeVisible();
   const teamAdmin = roles.getByRole('region', { name: 'Team Admin', exact: true });
   await expect(teamAdmin.getByText('Invite members', { exact: true })).toBeVisible();
   for (const permission of ['End user sessions', 'Assist with sign-in recovery', 'Resend verification email']) {
@@ -78,6 +81,9 @@ test('the Super Admin can open and edit App Roles in Application with Teams enab
   expect(await rosterChoice.evaluate((el) => getComputedStyle(el, '::after').transitionDuration)).toBe('0s');
   await expect(roles.getByRole('link', { name: 'Edit role: fixture-roster-reader' })).toBeVisible();
   await page.screenshot({ path: info.outputPath('team-role-index.png') });
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.screenshot({ path: info.outputPath('team-role-index-dark.png'), animations: 'disabled' });
+  await page.emulateMedia({ colorScheme: 'light' });
   await expect(page.getByRole('button', { name: 'Switch team: Application' })).toBeVisible();
   await page.getByRole('button', { name: 'Application roles', exact: true }).click();
   await expect(roles.getByRole('button', { name: 'app-reviewer-updated', exact: true })).toBeVisible();
@@ -114,8 +120,15 @@ test('the Super Admin can open and edit App Roles in Application with Teams enab
     expect(createLink.y + createLink.height / 2).toBeCloseTo(rolesHeading.y + rolesHeading.height / 2, 0);
     const mobileTab = await page.getByRole('button', { name: 'Team roles', exact: true }).boundingBox();
     const mobilePicker = await roles.getByRole('button', { name: 'Choose a team' }).boundingBox();
-    expect(mobilePicker!.y).toBeGreaterThanOrEqual(mobileTab!.y + mobileTab!.height);
+    expect(mobilePicker!.y).toBeGreaterThanOrEqual(createLink.y + createLink.height);
+    expect(mobilePicker!.y + mobilePicker!.height).toBeLessThan(mobileTab!.y);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    if (width === 390) {
+      await page.screenshot({ path: info.outputPath('team-role-index-mobile.png'), animations: 'disabled' });
+      await roles.getByRole('button', { name: 'Team Admin', exact: true }).click();
+      await expect(roles.getByRole('region', { name: 'Team Admin', exact: true })).toBeVisible();
+      await page.screenshot({ path: info.outputPath('team-role-detail-mobile.png'), animations: 'disabled' });
+    }
   }
   expect(workspaceWrites).toBe(0);
 });
