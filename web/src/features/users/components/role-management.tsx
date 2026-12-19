@@ -88,7 +88,25 @@ export function RoleManagement({ locale, expireSession, teamId, teamName, scopeC
           teamScoped={teamId !== undefined} select={setSelected} editHref={(role) => editorHref(page, role.id)}
           empty={needle ? t.noMatches : t.empty} page={page} lastPage={lastPage} navigate={navigate} />
       </> : <div role="status" className="roles-catalogue roles-catalogue-loading"><span className="sr-only">{t.loading}</span>
-        <Skeleton className="min-h-36 rounded-2xl" /><Skeleton className="min-h-36 rounded-2xl" />
+        <div className="roles-catalogue-list ui-panel grid gap-2" aria-hidden="true">
+          <Skeleton className="h-4 w-20"/>
+          <Skeleton className="h-11 rounded-xl"/>
+          {[64, 48, 72].map((width) => <div key={width} className="flex h-11 items-center gap-3 px-2">
+            <Skeleton className="size-4 shrink-0"/><Skeleton className="h-3.5" style={{ width: `${width}%` }}/>
+          </div>)}
+        </div>
+        <div className="roles-catalogue-detail ui-panel" aria-hidden="true">
+          <div className="roles-detail-header">
+            <div className="roles-detail-identity grid gap-2"><Skeleton className="h-6 w-36 max-w-full"/><Skeleton className="h-3 w-48 max-w-full"/></div>
+            <Skeleton className="h-11 w-28 rounded-xl"/>
+          </div>
+          <div className="roles-detail-body">
+            <Skeleton className="h-4 w-24"/>
+            {[56, 70].map((width) => <div key={width} className="roles-permission-overview-row">
+              <Skeleton className="h-3.5 w-24 max-w-full"/><Skeleton className="h-3.5" style={{ width: `${width}%` }}/>
+            </div>)}
+          </div>
+        </div>
       </div>}
   </section>;
 }
@@ -247,7 +265,27 @@ export function RoleEditorPage({ locale, expireSession, accountId, teamId, teamN
       </PortalLink>
       <PageHeading title={title} description={scope}/>
     </div>
-    {catalog === undefined ? <div role="status"><span className="sr-only">{t.loading}</span><Skeleton className="min-h-48 rounded-2xl"/></div>
+    {catalog === undefined ? <div role="status" className="roles-editor">
+      <span className="sr-only">{t.loading}</span>
+      <div className="roles-editor-form" aria-hidden="true">
+        <div className="roles-editor-fields">
+          <div className="ui-panel grid gap-2">
+            <Skeleton className="h-4 w-20"/><Skeleton className="h-11 rounded-xl"/><Skeleton className="h-3 w-48 max-w-full"/>
+          </div>
+          <div className="ui-panel">
+            <Skeleton className="h-5 w-28"/>
+            <div className="roles-permission-toolbar mt-2"><Skeleton className="h-11 rounded-xl"/><Skeleton className="h-11 rounded-xl"/></div>
+            {[72, 112, 88].map((width) => <div className="flex h-11 items-center gap-2 border-t border-[var(--line)] px-2" key={width}>
+              <Skeleton className="size-4 shrink-0"/><Skeleton className="h-3.5" style={{ width }}/>
+            </div>)}
+          </div>
+        </div>
+        <div className="roles-editor-actions">
+          <Skeleton className="h-4 w-28"/>
+          <div className="roles-editor-buttons"><Skeleton className="h-11 w-16 rounded-xl"/><Skeleton className="h-11 w-28 rounded-xl"/></div>
+        </div>
+      </div>
+    </div>
       : catalog === 'failed' ? <Alert variant="destructive">
         <AlertDescription>{t.failed}</AlertDescription>
         <AlertAction><Button variant="secondary" onClick={() => { setCatalog(undefined); retry((n) => n + 1); }}>{t.retry}</Button></AlertAction>

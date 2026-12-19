@@ -71,14 +71,21 @@
 .roles-permission-toolbar input { min-block-size: 42px; padding-inline-start: 2px; }
 .roles-permission-toolbar :is(input, button) { font-size: .875rem; }
 .roles-permission-toolbar input::-webkit-search-cancel-button { display: none; }
+.roles-permission-body {
+  max-block-size: clamp(10rem, 26dvh, 26rem);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
 .roles-permission-matrix { display: none; }
 .roles-permission-checklist { border-block-start: 1px solid var(--line); }
 .roles-permission-group { border-block-end: 1px solid var(--line); }
 .roles-permission-option {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 6px;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  align-content: center;
+  gap: 8px;
   padding: 6px 8px;
   min-inline-size: 0;
   min-block-size: 44px;
@@ -86,7 +93,7 @@
   font-size: .8125rem;
   cursor: pointer;
 }
-.roles-permission-option input { transition: background-color 120ms ease-out, border-color 120ms ease-out; }
+.roles-permission-option input { margin-block-start: 2px; transition: background-color 120ms ease-out, border-color 120ms ease-out; }
 .roles-permission-group-toggle {
   display: flex;
   inline-size: 100%;
@@ -114,9 +121,13 @@
 .roles-permission-group > div:not([hidden]) { padding-block-end: 6px; }
 @container roles-editor (min-width: 640px) {
   .roles-permission-checklist { display: none; }
+  .roles-permission-body { scroll-padding-block-start: 48px; }
   .roles-permission-matrix { display: table; inline-size: 100%; text-align: start; table-layout: fixed; border-collapse: collapse; }
   .roles-permission-matrix :is(th, td) { padding: 6px; vertical-align: top; border-block-end: 1px solid var(--line); }
   .roles-permission-matrix thead th {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 1;
     padding-block: 9px;
     background: var(--canvas);
     color: var(--muted);
@@ -163,7 +174,7 @@
   .roles-editor-actions { position: sticky; inset-block-end: 0; z-index: 1; }
 }
 
-@media (min-width: 1024px) and (min-height: 560px) {
+@media (min-width: 1024px) and (min-height: 720px) {
   .roles-editor-page:has(.roles-editor) {
     block-size: 100%;
     min-block-size: 0;
@@ -171,11 +182,15 @@
   }
   .roles-editor, .roles-editor-form { block-size: 100%; min-block-size: 0; }
   .roles-editor-form { grid-template-rows: minmax(0, 1fr) auto; align-items: stretch; }
-  .roles-editor-fields {
-    min-block-size: 0; overflow-y: auto; overscroll-behavior: contain;
-    scrollbar-gutter: stable; padding: 2px 2px 4px;
+  .roles-editor-fields { grid-template-rows: auto minmax(0, 1fr); align-content: stretch; }
+  .roles-editor-permission-card, .roles-permissions, .roles-permission-picker {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    min-block-size: 0;
   }
-  .roles-editor :is(input, textarea, button):focus { scroll-margin-block-end: 12px; }
+  .roles-permissions { grid-template-rows: minmax(0, 1fr); }
+  .roles-permission-body { max-block-size: none; }
+  .roles-permission-option input:focus { scroll-margin-block: 4px 12px; }
 }
 
 .roles-name-field { min-inline-size: 0; }
@@ -321,9 +336,11 @@
 }
 .roles-index-scope > button[aria-pressed=true] { border-block-end-color: var(--text); color: var(--text); }
 .roles-index-scope > button:disabled { opacity: .6; cursor: default; }
-.roles-team-picker { display: grid; gap: 3px; inline-size: clamp(11rem, 23cqi, 15rem); }
+.roles-team-picker { inline-size: clamp(11rem, 23cqi, 15rem); }
 .roles-team-picker > button { inline-size: 100%; min-block-size: 44px; }
-.roles-team-picker > small { color: var(--muted); font-size: .75rem; }
+.roles-team-options [cmdk-item] { display: grid; grid-template-columns: 16px minmax(0, 1fr); }
+.roles-team-options [cmdk-item] > span { grid-area: 1 / 2; }
+.roles-team-options [cmdk-item] > svg { grid-area: 1 / 1; }
 .roles-index-notice { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 16px; color: var(--muted); }
 @container roles-index (max-width: 690px) {
   .roles-team-picker { inline-size: 100%; }

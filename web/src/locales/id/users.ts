@@ -58,7 +58,6 @@ export const roleManagementCopy = {
   chooseTeam: 'Pilih tim',
   findRoleTeam: 'Cari tim',
   noRoleTeamMatches: 'Tidak ada tim yang cocok.',
-  browseHint: 'Ruang kerja tidak berubah.',
   noRoleTeams: 'Tidak ada katalog tim yang bisa diakses akun ini.',
   selectTeamFirst: 'Pilih tim untuk melihat perannya.',
   catalogUnavailable: 'Definisi peran tidak tersedia di cakupan ini.',

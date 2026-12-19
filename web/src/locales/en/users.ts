@@ -58,7 +58,6 @@ export const roleManagementCopy = {
   chooseTeam: 'Choose a team',
   findRoleTeam: 'Find a team',
   noRoleTeamMatches: 'No teams match.',
-  browseHint: 'Workspace stays the same.',
   noRoleTeams: 'No team catalogues are available to this account.',
   selectTeamFirst: 'Choose a team to view its roles.',
   catalogUnavailable: 'Role definitions are not available in this scope.',

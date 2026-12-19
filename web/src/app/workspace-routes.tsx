@@ -257,12 +257,11 @@ function RolesIndexWorkspace() {
         </div>}
       headerTools={canBrowseScopes && teamMode && teams.length > 0 && <div className="roles-team-picker" data-slot="roles-header-tools">
           <label className="sr-only" htmlFor="roles-browse-team">{t.chooseTeam}</label>
-          <SelectField id="roles-browse-team" nonModal value={chosen?.id ?? 'none'} search={{ label: t.findRoleTeam, empty: t.noRoleTeamMatches }}
+          <SelectField id="roles-browse-team" nonModal contentClassName="roles-team-options" value={chosen?.id ?? 'none'} search={{ label: t.findRoleTeam, empty: t.noRoleTeamMatches }}
             onValueChange={(value) => {
               if (teams.some((team) => team.id === value)) scopeChange('team', 'roles-browse-team', value);
             }}
             options={[...(!chosen ? [{ value: 'none', label: t.chooseTeam }] : []), ...teams.map((team) => ({ value: team.id, label: team.name }))]}/>
-          <small>{t.browseHint}</small>
         </div>}
     />
   </div>;

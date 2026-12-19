@@ -36,7 +36,7 @@ test('the Super Admin can open and edit App Roles in Application with Teams enab
   });
   await page.getByRole('button', { name: 'Team roles', exact: true }).click();
   await expect(page).toHaveURL(/tab=team/);
-  await expect(page.getByText('Workspace stays the same.')).toBeVisible();
+  await expect(page.getByText('Workspace stays the same.')).toHaveCount(0);
   await expect(roles.getByRole('button', { name: 'Team Admin', exact: true })).toBeVisible();
   await expect(roles.getByRole('button', { name: 'app-reviewer-updated', exact: true })).toHaveCount(0);
   await expect(roles.getByRole('link', { name: 'Open members' })).toHaveCount(0);
@@ -51,6 +51,12 @@ test('the Super Admin can open and edit App Roles in Application with Teams enab
   await expect(page.getByRole('button', { name: 'Choose a team' })).toBeFocused();
   await expect(page).toHaveURL((url) => url.searchParams.get('tab') === 'team' && !!url.searchParams.get('team'));
   const teamUrl = page.url();
+  await roles.getByRole('button', { name: 'Choose a team' }).click();
+  const selectedTeamOption = page.getByRole('option', { name: 'Default team', exact: true });
+  const check = (await selectedTeamOption.locator('svg').boundingBox())!;
+  const label = (await selectedTeamOption.locator('span').boundingBox())!;
+  expect(check.x + check.width).toBeLessThan(label.x);
+  await page.keyboard.press('Escape');
   await page.reload();
   await expect(page.getByRole('button', { name: 'Team roles', exact: true })).toHaveAttribute('aria-pressed', 'true');
   const headingBox = await roles.getByRole('heading', { name: 'Roles', exact: true }).boundingBox();

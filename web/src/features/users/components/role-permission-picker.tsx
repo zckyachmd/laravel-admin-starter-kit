@@ -53,8 +53,8 @@ export function RolePermissionPicker({ locale, permissions, selected, onChange, 
 
   function checkbox({ id, label }: { id: string; label: string }) {
     return <label key={id} className="roles-permission-option">
-      <span className="wrap-anywhere">{label}</span>
       <Checkbox value={id} checked={selected.has(id)} onChange={(event) => onChange(id, event.currentTarget.checked)}/>
+      <span className="wrap-anywhere">{label}</span>
     </label>;
   }
 
@@ -71,39 +71,41 @@ export function RolePermissionPicker({ locale, permissions, selected, onChange, 
         </InputGroupButton>}
       </InputGroup>
       <label className="sr-only" htmlFor={heading + '-jump'}>{t.jumpToGroup}</label>
-      <SelectField id={heading + '-jump'} value="jump" nonModal onValueChange={jumpTo} renderValue={() => t.jumpShort}
-        options={[{ value: 'jump', label: t.jumpToGroup }, ...groups.map(({ group, label }) => ({ value: group, label }))]}/>
+      <SelectField id={heading + '-jump'} value="" nonModal onValueChange={jumpTo} renderValue={() => t.jumpShort}
+        options={groups.map(({ group, label }) => ({ value: group, label }))}/>
     </div>
-    {visible.length === 0 ? <p className="roles-catalogue-empty">{t.noPermissionMatches}</p> : <>
-      <table className="roles-permission-matrix" aria-labelledby={labelledBy}>
-        <thead><tr><th scope="col">{t.permissionModule}</th>
-          {columns.map((action) => <th scope="col" key={action}>{t.permissionActions[action]}</th>)}
-        </tr></thead>
-        <tbody>{visible.map(({ group, label, options }) => <tr key={group}>
-          <th scope="row" tabIndex={-1} data-permission-target={group}>{label}</th>
-          {columns.map((action) => {
-            const items = options.filter(({ id }) => actionFor(id) === action);
-            return <td key={action}>{items.length > 0 ? items.map(checkbox)
-              : <><span aria-hidden="true" className="roles-permission-dash">–</span><span className="sr-only">{t.noPermissionAction}</span></>}</td>;
-          })}
-        </tr>)}</tbody>
-      </table>
-      <div className="roles-permission-checklist">{visible.map(({ group, label, options }) => {
-        const originalGroup = groups.find((item) => item.group === group)!;
-        const open = needle !== '' || (expanded[group] ?? group === groups[0]?.group);
-        const count = originalGroup.options.filter(({ id }) => selected.has(id)).length;
-        const panelId = heading + '-' + group;
-        return <section key={group} className="roles-permission-group" aria-label={label}>
-          <h3><button className="roles-permission-group-toggle" type="button" data-permission-target={group}
-            aria-expanded={open} aria-controls={panelId} aria-disabled={needle !== '' || undefined}
-            onClick={() => { if (!needle) setExpanded((previous) => ({ ...previous, [group]: !open })); }}>
-            <span>{label}</span><span className="roles-permission-group-meta">{t.permissionSelection(count, originalGroup.options.length)}
-              <ChevronDownIcon size={16} aria-hidden="true"/>
-            </span>
-          </button></h3>
-          <div id={panelId} hidden={!open}>{options.map(checkbox)}</div>
-        </section>;
-      })}</div>
-    </>}
+    <div className="roles-permission-body">
+      {visible.length === 0 ? <p className="roles-catalogue-empty">{t.noPermissionMatches}</p> : <>
+        <table className="roles-permission-matrix" aria-labelledby={labelledBy}>
+          <thead><tr><th scope="col">{t.permissionModule}</th>
+            {columns.map((action) => <th scope="col" key={action}>{t.permissionActions[action]}</th>)}
+          </tr></thead>
+          <tbody>{visible.map(({ group, label, options }) => <tr key={group}>
+            <th scope="row" tabIndex={-1} data-permission-target={group}>{label}</th>
+            {columns.map((action) => {
+              const items = options.filter(({ id }) => actionFor(id) === action);
+              return <td key={action}>{items.length > 0 ? items.map(checkbox)
+                : <><span aria-hidden="true" className="roles-permission-dash">–</span><span className="sr-only">{t.noPermissionAction}</span></>}</td>;
+            })}
+          </tr>)}</tbody>
+        </table>
+        <div className="roles-permission-checklist">{visible.map(({ group, label, options }) => {
+          const originalGroup = groups.find((item) => item.group === group)!;
+          const open = needle !== '' || (expanded[group] ?? group === groups[0]?.group);
+          const count = originalGroup.options.filter(({ id }) => selected.has(id)).length;
+          const panelId = heading + '-' + group;
+          return <section key={group} className="roles-permission-group" aria-label={label}>
+            <h3><button className="roles-permission-group-toggle" type="button" data-permission-target={group}
+              aria-expanded={open} aria-controls={panelId} aria-disabled={needle !== '' || undefined}
+              onClick={() => { if (!needle) setExpanded((previous) => ({ ...previous, [group]: !open })); }}>
+              <span>{label}</span><span className="roles-permission-group-meta">{t.permissionSelection(count, originalGroup.options.length)}
+                <ChevronDownIcon size={16} aria-hidden="true"/>
+              </span>
+            </button></h3>
+            <div id={panelId} hidden={!open}>{options.map(checkbox)}</div>
+          </section>;
+        })}</div>
+      </>}
+    </div>
   </div>;
 }

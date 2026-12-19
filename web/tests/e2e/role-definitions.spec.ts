@@ -20,15 +20,29 @@ test('admin creates and edits a custom role, but system roles are read only', as
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 
+  let releaseCatalog!: () => void;
+  const holdCatalog = () => new Promise<void>((resolve) => { releaseCatalog = resolve; });
+  let pendingCatalog = holdCatalog();
+  await page.route('**/api/v1/access/roles', async (route) => {
+    if (route.request().method() === 'GET') await pendingCatalog;
+    await route.continue();
+  });
   await page.goto('/roles');
 
   const roles = page.getByRole('region', { name: 'Role definitions' });
+  await expect(roles.getByRole('status').locator('.roles-catalogue-list [data-slot=skeleton]')).toHaveCount(8);
+  releaseCatalog();
   await expect(roles.getByText('System role · read only', { exact: true })).toHaveCount(1);
   await expect(roles.getByRole('link', { name: 'Edit role: admin', exact: true })).toHaveCount(0);
   await expect(roles.getByText('member', { exact: true })).toHaveCount(0);
 
+  pendingCatalog = holdCatalog();
   await roles.getByRole('link', { name: 'Create role' }).click();
   await expect(page).toHaveURL(/\/roles\/create$/);
+  const create = page.getByRole('region', { name: 'Create role', exact: true });
+  await expect(create.getByRole('status').locator('.roles-permission-toolbar [data-slot=skeleton]')).toHaveCount(2);
+  await expect(create.getByRole('checkbox')).toHaveCount(0);
+  releaseCatalog();
   expect((await page.reload())?.status()).toBe(200);
   await expect(page.getByRole('dialog')).toHaveCount(0);
   const modal = page.getByRole('region', { name: 'Create role', exact: true }).or(page.getByRole('region', { name: 'Edit role', exact: true }));
@@ -68,7 +82,7 @@ test('admin creates and edits a custom role, but system roles are read only', as
   await modal.getByRole('checkbox', { name: 'View users', exact: true }).uncheck();
   await page.setViewportSize({ width: 1440, height: 900 });
   await expectEditorFullWidth(modal);
-  await page.locator('.roles-editor-fields').evaluate((element) => element.scrollTo(0, 0));
+  await page.locator('.roles-permission-body').evaluate((element) => element.scrollTo(0, 0));
   await page.screenshot({ path: info.outputPath('edit-matrix.png'), animations: 'disabled' });
   const changed = await reviewRole(page, 'edit');
   await expect(changed.getByText('Added', { exact: true })).toBeVisible();
@@ -200,6 +214,14 @@ for (const width of [320, 390, 768, 1440]) {
         await page.setViewportSize({ width, height: 844 });
         await expect(reviewButton).toBeInViewport({ ratio: 1 });
         expect(compact).toBe(false);
+        await page.setViewportSize({ width, height: 768 });
+        const body = dialog.locator('.roles-permission-body');
+        const fixedControls = [dialog.getByLabel('Role name'), dialog.getByRole('searchbox', { name: 'Find permission' }), reviewButton];
+        const before = await Promise.all(fixedControls.map(async (item) => (await item.boundingBox())!.y));
+        await body.evaluate((element) => { element.scrollTop = element.scrollHeight; });
+        await expect.poll(() => body.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+        expect(await Promise.all(fixedControls.map(async (item) => (await item.boundingBox())!.y))).toEqual(before);
+        await page.setViewportSize({ width, height: 844 });
         await expect(matrix.getByRole('columnheader', { name: 'Module' })).toBeVisible();
         await expect(matrix.getByRole('columnheader', { name: 'Export' })).toBeVisible();
       }
@@ -212,12 +234,16 @@ for (const width of [320, 390, 768, 1440]) {
       const jump = dialog.getByRole('button', { name: 'Jump to group' });
       expect(await jump.locator('[data-slot=select-value]').evaluate((label) => label.scrollWidth <= label.clientWidth)).toBe(true);
       await activate(jump);
+      await expect(page.getByRole('menuitemradio', { name: 'Jump to group', exact: true })).toHaveCount(0);
       await activate(page.getByRole('menuitemradio', { name: 'User management', exact: true }));
       if (compact) await expect(usersGroup).toHaveAttribute('aria-expanded', 'true');
       await expect(usersPermission).toBeVisible();
       await expect(usersPermission).toHaveAttribute('value', 'users.read');
       await expect(total).toHaveText('0 permissions selected');
       const permissionOption = usersPermission.locator('..');
+      const check = (await usersPermission.boundingBox())!;
+      const label = (await permissionOption.locator('span').boundingBox())!;
+      expect(check.x + check.width).toBeLessThan(label.x);
       await expect(permissionOption).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
       if (!touch) await permissionOption.hover();
       await expect(permissionOption).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
