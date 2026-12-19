@@ -37,7 +37,7 @@ export function userDetailLink(userId: string, tab: UserDetailTarget = 'summary'
 export function userRolesLink(userId: string, locale?: string | null) {
   const query = new URLSearchParams({ user: String(userId) });
   if (locale === 'id' || locale === 'en') query.set('lang', locale);
-  return linkOptions({ to: '/roles', search: rawSearch(query), ...keepScroll, state: { portal: null } });
+  return linkOptions({ to: '/roles/assignments', search: rawSearch(query), ...keepScroll, state: { portal: null } });
 }
 
 export function userTeamsLink(userName: string, locale?: string | null) {

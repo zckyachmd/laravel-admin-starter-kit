@@ -12,15 +12,15 @@ test('assigning a custom role persists without opening the portal for a member',
   await page.goto('/roles');
 
   const roles = page.getByRole('region', { name: 'Role definitions' });
-  await roles.getByRole('button', { name: 'Create role' }).click();
-  let dialog = page.getByRole('dialog');
+  await roles.getByRole('link', { name: 'Create role' }).click();
+  let dialog = page.getByRole('region', { name: 'Create role', exact: true });
   await dialog.getByLabel('Role name').fill('assignment-reviewer');
   await dialog.getByRole('checkbox', { name: 'View users', exact: true }).check();
   await dialog.getByLabel('Confirm your current password').fill(password);
   await dialog.getByRole('button', { name: 'Save role' }).click();
   await expect(dialog).toHaveCount(0);
 
-  await page.getByText('Assignments and baseline access', { exact: true }).click();
+  await page.goto('/roles/assignments');
   const manage = page.getByRole('button', { name: 'Manage access · Browser Fixture Member', exact: true });
   await manage.click();
   dialog = page.getByRole('dialog', { name: 'Manage access: Browser Fixture Member' });
@@ -67,7 +67,7 @@ test('assigning a custom role persists without opening the portal for a member',
   }
 
   await page.reload();
-  await page.getByText('Assignments and baseline access', { exact: true }).click();
+  await page.goto('/roles/assignments');
   await manage.click();
   await expect(dialog.getByText('Assigned', { exact: true })).toBeVisible();
   await dialog.getByRole('button', { name: 'Remove: assignment-reviewer', exact: true }).click();

@@ -10,6 +10,8 @@ import { usersDirectoryCopy } from '@/locales/users';
 import { listUsers, maxSearchLength, usersQuery, type UsersPage } from '../api/users-api';
 import { RoleAssignmentDialog, roleAssignmentLabel } from './role-assignment';
 
+import './roles-page.css';
+
 const headings = { en: 'Application role assignments', id: 'Penugasan peran aplikasi' };
 type UserRow = UsersPage['data'][number];
 type Filters = { q?: string; page: number; targetId?: string };

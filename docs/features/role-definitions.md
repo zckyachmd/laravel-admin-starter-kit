@@ -34,3 +34,12 @@ role/catalog entries. Role mutations continue to require password confirmation
 and a fresh authenticator code when required. The audit and mutation are
 committed together. No authorization fallback, authentication proof, or password
 is stored in the audit.
+
+The Roles index is a catalogue: search within the displayed scope and open a
+role to read its permission summary. In the Application workspace, the URL
+keeps the catalogue tab (`tab=application` or `tab=team`) and selected team
+(`team=<id>`); browsing is not a workspace switch. Create and Edit open
+separate pages at `/roles/create` and `/roles/{role}/edit`. They keep the same
+scope on return and use the existing write authorization and reauthentication.
+For application role assignment, use **Manage roles** from Users; the index
+does not list accounts or baseline access.

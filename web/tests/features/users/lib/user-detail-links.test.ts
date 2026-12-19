@@ -30,7 +30,7 @@ for (const prefix of ['', '/workspace']) {
     expect(options.state.portal.focusDirectoryUser).toBe(fixtureId(42));
 
     const roles = new URL(router.buildLocation(userRolesLink(fixtureId(42), 'id')).publicHref, origin);
-    expect(roles.pathname).toBe(prefix + '/roles');
+    expect(roles.pathname).toBe(prefix + '/roles/assignments');
     expect(roles.searchParams.get('user')).toBe(fixtureId(42));
     expect(roles.searchParams.get('lang')).toBe('id');
   });

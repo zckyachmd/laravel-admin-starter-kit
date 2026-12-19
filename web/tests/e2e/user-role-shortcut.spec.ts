@@ -12,7 +12,7 @@ test('the user drawer opens the authorized role picker for the same account, wit
   await page.getByRole('button', { name: 'Actions for Browser Fixture Member' }).click();
   await page.getByRole('menuitem', { name: 'Manage roles' }).click();
   await expect(page).toHaveURL((url) =>
-    url.pathname === '/roles' && url.searchParams.get('lang') === 'en'
+    url.pathname === '/roles/assignments' && url.searchParams.get('lang') === 'en'
     && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(url.searchParams.get('user') ?? ''),
   );
   await expect(page.getByRole('button', { name: 'Manage access · Browser Fixture Member', exact: true })).toBeVisible();

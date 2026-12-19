@@ -3,24 +3,28 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, test, vi } from 'vitest';
 import { RoleEditor, RoleCatalogue, RoleManagement } from '@/features/users/components/role-management';
 
+vi.mock('@/lib/portal-routing', () => ({
+  PortalLink: ({ to, ...props }: import('react').ComponentPropsWithoutRef<'a'> & { to: string }) => <a href={to} {...props}/>,
+}));
+
 const system = { id: 1, name: 'Admin', permissions: ['users.view'], is_system: true, definition_revision: 0 };
 const custom = { id: 2, name: 'Staff reviewer', permissions: [], is_system: false, definition_revision: 0 };
 
 test('showing the access panel does not show add or edit before the server grants access', () => {
-  const markup = renderToStaticMarkup(<RoleManagement accountId={fixtureId(7)} locale="id" expireSession={vi.fn()} />);
+  const markup = renderToStaticMarkup(<RoleManagement locale="id" expireSession={vi.fn()} initialPage={1} editorHref={() => '/roles/create'} />);
   expect(markup).toContain('Memuat definisi peran');
   expect(markup).not.toContain('Tambah peran khusus');
 });
 
 test('system definitions visibly read only; only custom definitions can be edited', () => {
   const props = { roles: [system, custom], locale: 'id' as const, scope: 'Peran aplikasi', query: '', setQuery: vi.fn(),
-    select: vi.fn(), edit: vi.fn(), empty: 'Tidak ada peran', page: 1, lastPage: 1, navigate: vi.fn() };
+    select: vi.fn(), editHref: () => '/roles/2/edit', empty: 'Tidak ada peran', page: 1, lastPage: 1, navigate: vi.fn() };
   const markup = renderToStaticMarkup(<RoleCatalogue {...props} role={system} />);
   expect(markup).toContain('Peran sistem · hanya baca');
   expect(markup).toContain('aria-pressed="true" aria-label="Admin"');
-  expect(markup).not.toContain('aria-label="Edit izin: Admin"');
+  expect(markup).not.toContain('aria-label="Edit peran: Admin"');
   const detail = renderToStaticMarkup(<RoleCatalogue {...props} role={custom} />);
-  expect(detail).toContain('aria-label="Edit izin: Staff reviewer"');
+  expect(detail).toContain('aria-label="Edit peran: Staff reviewer"');
   expect(markup).not.toContain('Hapus');
 });
 

@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { lazy, Suspense, useEffect, useEffectEvent, useState } from 'react';
 import { Outlet, useMatch } from '@tanstack/react-router';
 import { directoryReturnSearch } from '@/features/users/lib/user-detail-links';
-import { PortalRedirect, usePortalSearchParams } from '@/lib/portal-routing';
+import { PortalLink, PortalRedirect, usePortalNavigate, usePortalSearchParams } from '@/lib/portal-routing';
 import { useWorkspaceOutlet } from './workspace-context';
 import { DashboardPage } from '@/features/dashboard';
 import { Diagnostics, diagnosticsTitle } from '@/features/diagnostics';
@@ -35,9 +35,9 @@ const TeamInvitationsPage = lazy(() => import('@/features/teams/pages/team-invit
 const ActivityPage = lazy(() => import('@/features/activity/activity-page').then((module) => ({ default: module.ActivityPage })));
 const AuditTrailPage = lazy(() => import('@/features/audit-trail/audit-trail-page').then((module) => ({ default: module.AuditTrailPage })));
 const AccountPage = lazy(() => import('@/features/account/pages/account-page').then((module) => ({ default: module.AccountPage })));
-const AccessCatalog = lazy(() => import('@/features/users/components/access-catalog').then((module) => ({ default: module.AccessCatalog })));
 const InstanceRoleAssignments = lazy(() => import('@/features/users/components/instance-role-assignments').then((module) => ({ default: module.InstanceRoleAssignments })));
 const RoleManagement = lazy(() => import('@/features/users/components/role-management').then((module) => ({ default: module.RoleManagement })));
+const RoleEditorPage = lazy(() => import('@/features/users/components/role-management').then((module) => ({ default: module.RoleEditorPage })));
 const AccessRequestMonitor = lazy(() => import('@/features/access-requests/components/access-request-monitor').then((module) => ({ default: module.AccessRequestMonitor })));
 const TeamIndex = lazy(() => import('@/features/teams/pages/team-index').then((module) => ({ default: module.TeamIndex })));
 const TeamAccessRequests = lazy(() => import('@/features/access-requests/components/team-access-requests').then((module) => ({ default: module.TeamAccessRequests })));
@@ -187,6 +187,21 @@ function ScopedTeamWorkspace({ teamId, destination, accountId, locale, expireSes
   </article>;
 }
 
+function rolesHref(path: string, search: URLSearchParams) {
+  return workspacePaths.roles + path + (search.size ? '?' + search.toString() : '');
+}
+
+function roleInteger(value: string | null, fallback: number) {
+  return value && /^[1-9][0-9]{0,14}$/.test(value) ? Number(value) : fallback;
+}
+
+function rolesLanguage(search: URLSearchParams) {
+  const params = new URLSearchParams();
+  const lang = search.get('lang');
+  if (lang === 'en' || lang === 'id') params.set('lang', lang);
+  return params;
+}
+
 function RolesRoute() {
   const { identity } = useWorkspaceOutlet();
   return <RolesIndexWorkspace key={`${identity.id}:${identity.active_team_id ?? 'application'}`} />;
@@ -195,58 +210,108 @@ function RolesRoute() {
 function RolesIndexWorkspace() {
   const { identity, locale, expireSession } = useWorkspaceOutlet();
   const [search] = usePortalSearchParams();
-  const user = search.get('user');
+  const navigate = usePortalNavigate();
   const activeTeamId = identity.active_team_id ?? undefined;
   const canBrowseScopes = activeTeamId === undefined && identity.can_use_instance === true && Array.isArray(identity.teams);
-  const [browseTeam, setBrowseTeam] = useState(false);
-  const [selectedTeam, setSelectedTeam] = useState<string>();
   // Observer choices are for directory viewing, not role definitions.
   const teams = (identity.teams ?? []).filter((team) => team.read_only !== true);
-  const teamMode = canBrowseScopes && browseTeam;
-  const chosen = teams.find((team) => team.id === selectedTeam) ?? (teams.length === 1 ? teams[0] : undefined);
+  const teamMode = canBrowseScopes && search.get('tab') === 'team';
+  const selectedTeam = search.get('team');
+  const chosen = teams.find((team) => team.id === selectedTeam) ?? (!selectedTeam && teams.length === 1 ? teams[0] : undefined);
   const teamId = teamMode ? chosen?.id : activeTeamId;
   const teamName = teamMode ? chosen?.name : identity.active_team_name ?? undefined;
   const noTeam = teamMode && !teamId;
   const t = roleManagementCopy[locale];
-  const report = teamMode && chosen ? teamWorkspaceHref(chosen.id, 'members', search.get('lang')) : undefined;
   const restoreControl = (id: string) => requestAnimationFrame(() => document.getElementById(id)?.focus({ preventScroll: true }));
+  const initialPage = teamId ? roleInteger(search.get('page'), 1) : 1;
+  const initialRole = roleInteger(search.get('role'), 0) || undefined;
+  function scopeChange(tab: 'application' | 'team', focus: string, team?: string) {
+    const params = rolesLanguage(search);
+    params.set('tab', tab);
+    const choice = team ?? search.get('team');
+    if (choice && teams.some((item) => item.id === choice)) params.set('team', choice);
+    void navigate(rolesHref('', params)).then(() => restoreControl(focus));
+  }
+  function editorHref(page: number, role?: number) {
+    const params = rolesLanguage(search);
+    if (teamId) params.set('tab', 'team');
+    else if (canBrowseScopes) params.set('tab', 'application');
+    if (teamId) params.set('team', teamId);
+    else if (selectedTeam && teams.some((item) => item.id === selectedTeam)) params.set('team', selectedTeam);
+    if (teamId && page > 1) params.set('page', String(page));
+    return rolesHref(role === undefined ? '/create' : `/${role}/edit`, params);
+  }
+  if (search.get('user') && activeTeamId === undefined && identity.navigation?.users === true) {
+    const params = rolesLanguage(search);
+    params.set('user', search.get('user')!);
+    return <PortalRedirect to={rolesHref('/assignments', params)} replace />;
+  }
   return <div className="roles-page">
-    <RoleManagement key={teamMode ? `browse:${teamId ?? 'none'}` : `workspace:${teamId ?? 'application'}`}
-      accountId={identity.id} teamId={teamId} teamName={teamName} locale={locale} expireSession={expireSession}
-      emptyScope={noTeam ? (teams.length ? t.selectTeamFirst : t.noRoleTeams) : undefined} membersHref={report}
-      scopeControls={canBrowseScopes && <>
+    <RoleManagement key={JSON.stringify([teamMode, teamId, initialPage, initialRole])}
+      teamId={teamId} teamName={teamName} locale={locale} expireSession={expireSession}
+      emptyScope={noTeam ? (teams.length ? t.selectTeamFirst : t.noRoleTeams) : undefined}
+      {...{ editorHref, initialPage, initialRole }}
+      scopeControls={canBrowseScopes && <div className="roles-scope-bar">
         <div className="roles-index-scope" role="group" aria-label={t.roleScope}>
-          <button id="roles-scope-app" type="button" aria-pressed={!teamMode} onClick={() => { setBrowseTeam(false); restoreControl('roles-scope-app'); }}>{t.appScope}</button>
-          <button id="roles-scope-team" type="button" aria-pressed={teamMode} onClick={() => { setBrowseTeam(true); restoreControl('roles-scope-team'); }}>{t.teamScope}</button>
+          <button id="roles-scope-app" type="button" aria-pressed={!teamMode} onClick={() => scopeChange('application', 'roles-scope-app')}>{t.appScope}</button>
+          <button id="roles-scope-team" type="button" aria-pressed={teamMode} onClick={() => scopeChange('team', 'roles-scope-team')}>{t.teamScope}</button>
         </div>
-        {teamMode && teams.length > 0 && <div className="roles-team-picker">
+        {teamMode && teams.length > 0 && <div className="roles-team-picker" data-slot="roles-scope-actions">
           <label className="sr-only" htmlFor="roles-browse-team">{t.chooseTeam}</label>
           <SelectField id="roles-browse-team" nonModal value={chosen?.id ?? 'none'} search={{ label: t.findRoleTeam, empty: t.noRoleTeamMatches }}
             onValueChange={(value) => {
-              if (!teams.some((team) => team.id === value)) return;
-              setSelectedTeam(value); restoreControl('roles-browse-team');
+              if (teams.some((team) => team.id === value)) scopeChange('team', 'roles-browse-team', value);
             }}
             options={[...(!chosen ? [{ value: 'none', label: t.chooseTeam }] : []), ...teams.map((team) => ({ value: team.id, label: team.name }))]}/>
           <small>{t.browseHint}</small>
         </div>}
-      </>}
+      </div>}
     />
-    {teamId === undefined && !teamMode && <RolesUtilities key={`${identity.id}:${user ?? ''}`} openFromShortcut={!!user} />}
   </div>;
 }
 
-function RolesUtilities({ openFromShortcut }: { openFromShortcut: boolean }) {
+export function RolesEditorRoute({ roleId }: { roleId?: number }) {
   const { identity, locale, expireSession } = useWorkspaceOutlet();
-  const [open, setOpen] = useState(openFromShortcut);
-  return <details className="roles-tools" open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
-    <summary>{locale === 'id' ? 'Penugasan dan akses dasar' : 'Assignments and baseline access'}</summary>
-    {open && <div className="roles-tools-content">
-      <Suspense fallback={<p role="status">{locale === 'id' ? 'Memuat akses peran…' : 'Loading role access…'}</p>}>
-        {identity.navigation?.users === true && <InstanceRoleAssignments accountId={identity.id} locale={locale} expireSession={expireSession} />}
-        <AccessCatalog locale={locale} expireSession={expireSession} initiallyOpen />
-      </Suspense>
-    </div>}
-  </details>;
+  const [search] = usePortalSearchParams();
+  const t = roleManagementCopy[locale];
+  const activeTeam = identity.active_team_id ?? undefined;
+  const selectedTeam = search.get('team') ?? undefined;
+  const browsingTeam = search.get('tab') === 'team';
+  const teamId = activeTeam ?? (browsingTeam ? selectedTeam : undefined);
+  const memberTeam = identity.teams?.find((team) => team.id === teamId && team.read_only !== true);
+  const teamName = teamId ? memberTeam?.name ?? identity.active_team_name ?? undefined : undefined;
+  const allowed = activeTeam ? browsingTeam && selectedTeam === activeTeam
+    : !browsingTeam || (identity.can_use_instance === true && memberTeam !== undefined);
+  const page = teamId ? roleInteger(search.get('page'), 1) : 1;
+
+  function indexHref(role?: number, created?: boolean) {
+    const params = rolesLanguage(search);
+    const tab = search.get('tab');
+    if (tab === 'team' || tab === 'application') params.set('tab', tab);
+    if (selectedTeam && !activeTeam) params.set('team', selectedTeam);
+    if (page > 1 && !created) params.set('page', String(page));
+    if (role) params.set('role', String(role));
+    return rolesHref('', params);
+  }
+
+  if (!allowed) return <div className="roles-page">
+    <PageHeading title={roleId === undefined ? t.createRole : t.editRole}/>
+    <Alert variant="warning"><AlertDescription>{t.catalogUnavailable}</AlertDescription></Alert>
+    <PortalLink to={indexHref()}>{t.backToRoles}</PortalLink>
+  </div>;
+  return <RoleEditorPage key={JSON.stringify([identity.id, teamId, page, roleId])}
+    accountId={identity.id} {...{ locale, expireSession, teamId, teamName, page, roleId, indexHref }} />;
+}
+
+export function RoleAssignmentsRoute() {
+  const { identity, locale, expireSession } = useWorkspaceOutlet();
+  const [search] = usePortalSearchParams();
+  const t = roleManagementCopy[locale];
+  if (identity.active_team_id || identity.navigation?.users !== true) return <PortalRedirect to={rolesHref('', rolesLanguage(search))} replace />;
+  return <div className="roles-page">
+    <PortalLink to={rolesHref('', rolesLanguage(search))}>{t.backToRoles}</PortalLink>
+    <InstanceRoleAssignments key={`${identity.id}:${search.get('user') ?? ''}`} accountId={identity.id} {...{ locale, expireSession }}/>
+  </div>;
 }
 
 function AccessRequestsRoute() {

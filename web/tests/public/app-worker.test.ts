@@ -103,7 +103,7 @@ test('offline documents recognize valid scoped User and Team details, but not in
   }
 });
 
-test('the production document regex follows the generated routes and UUIDv7 detail boundary', () => {
+test('the production document regex follows the generated routes and canonical detail IDs', () => {
   const gateway = readFileSync(new URL('../../../docker/nginx/portal-routes.conf', import.meta.url), 'utf8');
   const routes = readFileSync(new URL('../../src/route-tree.gen.ts', import.meta.url), 'utf8');
   const configured = gateway.match(/^location ~ "(\^.*)" \{$/m)?.[1];
@@ -111,14 +111,15 @@ test('the production document regex follows the generated routes and UUIDv7 deta
   const paths = [...fullPathInterface.matchAll(/^ {2}'([^']+)'/gm)].map((match) => match[1]!);
   expect(paths).toContain('/users/$userId');
   expect(paths).toContain('/teams/$teamId/audit-trail');
+  expect(paths).toContain('/roles/$roleId/edit');
   expect(configured).toBeDefined();
   const eligible = new RegExp(configured!);
   for (const path of paths.filter((path) => path !== '/')) {
-    const documentPath = path.replace(/\$(?:user|team)Id/g, fixtureId(42));
+    const documentPath = path.replace(/\$(?:user|team)Id/g, fixtureId(42)).replace('$roleId', '42');
     expect(eligible.test(documentPath), documentPath).toBe(true);
     expect(eligible.test(documentPath + '/'), documentPath).toBe(true);
   }
-  for (const path of ['/unregistered', '/users/7', '/users/019b0000-0000-4000-8000-000000000008', `/users/${fixtureId(42).toUpperCase()}`, '/users/0', '/users/007', '/users/7/history', '/api/v1/users/7', '/portal-assets/missing.css', '/teams/7', `/teams/${fixtureId(42).toUpperCase()}`, `/teams/${fixtureId(42)}/unrecognized`]) {
+  for (const path of ['/unregistered', '/roles/0/edit', '/roles/042/edit', '/roles/42', '/roles/42/unknown', '/users/7', '/users/019b0000-0000-4000-8000-000000000008', `/users/${fixtureId(42).toUpperCase()}`, '/users/0', '/users/007', '/users/7/history', '/api/v1/users/7', '/portal-assets/missing.css', '/teams/7', `/teams/${fixtureId(42).toUpperCase()}`, `/teams/${fixtureId(42)}/unrecognized`]) {
     expect(eligible.test(path), path).toBe(false);
   }
 });

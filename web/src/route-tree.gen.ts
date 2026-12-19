@@ -29,8 +29,11 @@ import { Route as WorkspaceRolesRouteImport } from './routes/_workspace.roles';
 import { Route as WorkspaceSettingsRouteImport } from './routes/_workspace.settings';
 import { Route as WorkspaceTeamsRouteImport } from './routes/_workspace.teams';
 import { Route as WorkspaceUsersUsersRouteImport } from './routes/_workspace._users.users';
+import { Route as WorkspaceRolesAssignmentsRouteImport } from './routes/_workspace.roles_.assignments';
+import { Route as WorkspaceRolesCreateRouteImport } from './routes/_workspace.roles_.create';
 import { Route as WorkspaceTeamsTeamIdRouteImport } from './routes/_workspace.teams_.$teamId';
 import { Route as WorkspaceUsersUsersUserIdRouteImport } from './routes/_workspace._users.users_.$userId';
+import { Route as WorkspaceRolesRoleIdEditRouteImport } from './routes/_workspace.roles_.$roleId.edit';
 import { Route as WorkspaceTeamsTeamIdAccessRequestsRouteImport } from './routes/_workspace.teams_.$teamId_.access-requests';
 import { Route as WorkspaceTeamsTeamIdActivityRouteImport } from './routes/_workspace.teams_.$teamId_.activity';
 import { Route as WorkspaceTeamsTeamIdAuditTrailRouteImport } from './routes/_workspace.teams_.$teamId_.audit-trail';
@@ -133,6 +136,17 @@ const WorkspaceUsersUsersRoute = WorkspaceUsersUsersRouteImport.update({
   path: '/users',
   getParentRoute: () => WorkspaceUsersRoute,
 } as any);
+const WorkspaceRolesAssignmentsRoute =
+  WorkspaceRolesAssignmentsRouteImport.update({
+    id: '/roles_/assignments',
+    path: '/roles/assignments',
+    getParentRoute: () => WorkspaceRoute,
+  } as any);
+const WorkspaceRolesCreateRoute = WorkspaceRolesCreateRouteImport.update({
+  id: '/roles_/create',
+  path: '/roles/create',
+  getParentRoute: () => WorkspaceRoute,
+} as any);
 const WorkspaceTeamsTeamIdRoute = WorkspaceTeamsTeamIdRouteImport.update({
   id: '/teams_/$teamId',
   path: '/teams/$teamId',
@@ -143,6 +157,12 @@ const WorkspaceUsersUsersUserIdRoute =
     id: '/users_/$userId',
     path: '/users/$userId',
     getParentRoute: () => WorkspaceUsersRoute,
+  } as any);
+const WorkspaceRolesRoleIdEditRoute =
+  WorkspaceRolesRoleIdEditRouteImport.update({
+    id: '/roles_/$roleId/edit',
+    path: '/roles/$roleId/edit',
+    getParentRoute: () => WorkspaceRoute,
   } as any);
 const WorkspaceTeamsTeamIdAccessRequestsRoute =
   WorkspaceTeamsTeamIdAccessRequestsRouteImport.update({
@@ -187,8 +207,11 @@ export interface FileRoutesByFullPath {
   '/settings': typeof WorkspaceSettingsRoute;
   '/teams': typeof WorkspaceTeamsRoute;
   '/users': typeof WorkspaceUsersUsersRoute;
+  '/roles/assignments': typeof WorkspaceRolesAssignmentsRoute;
+  '/roles/create': typeof WorkspaceRolesCreateRoute;
   '/teams/$teamId': typeof WorkspaceTeamsTeamIdRoute;
   '/users/$userId': typeof WorkspaceUsersUsersUserIdRoute;
+  '/roles/$roleId/edit': typeof WorkspaceRolesRoleIdEditRoute;
   '/teams/$teamId/access-requests': typeof WorkspaceTeamsTeamIdAccessRequestsRoute;
   '/teams/$teamId/activity': typeof WorkspaceTeamsTeamIdActivityRoute;
   '/teams/$teamId/audit-trail': typeof WorkspaceTeamsTeamIdAuditTrailRoute;
@@ -212,8 +235,11 @@ export interface FileRoutesByTo {
   '/settings': typeof WorkspaceSettingsRoute;
   '/teams': typeof WorkspaceTeamsRoute;
   '/users': typeof WorkspaceUsersUsersRoute;
+  '/roles/assignments': typeof WorkspaceRolesAssignmentsRoute;
+  '/roles/create': typeof WorkspaceRolesCreateRoute;
   '/teams/$teamId': typeof WorkspaceTeamsTeamIdRoute;
   '/users/$userId': typeof WorkspaceUsersUsersUserIdRoute;
+  '/roles/$roleId/edit': typeof WorkspaceRolesRoleIdEditRoute;
   '/teams/$teamId/access-requests': typeof WorkspaceTeamsTeamIdAccessRequestsRoute;
   '/teams/$teamId/activity': typeof WorkspaceTeamsTeamIdActivityRoute;
   '/teams/$teamId/audit-trail': typeof WorkspaceTeamsTeamIdAuditTrailRoute;
@@ -241,8 +267,11 @@ export interface FileRoutesById {
   '/_workspace/settings': typeof WorkspaceSettingsRoute;
   '/_workspace/teams': typeof WorkspaceTeamsRoute;
   '/_workspace/_users/users': typeof WorkspaceUsersUsersRoute;
+  '/_workspace/roles_/assignments': typeof WorkspaceRolesAssignmentsRoute;
+  '/_workspace/roles_/create': typeof WorkspaceRolesCreateRoute;
   '/_workspace/teams_/$teamId': typeof WorkspaceTeamsTeamIdRoute;
   '/_workspace/_users/users_/$userId': typeof WorkspaceUsersUsersUserIdRoute;
+  '/_workspace/roles_/$roleId/edit': typeof WorkspaceRolesRoleIdEditRoute;
   '/_workspace/teams_/$teamId_/access-requests': typeof WorkspaceTeamsTeamIdAccessRequestsRoute;
   '/_workspace/teams_/$teamId_/activity': typeof WorkspaceTeamsTeamIdActivityRoute;
   '/_workspace/teams_/$teamId_/audit-trail': typeof WorkspaceTeamsTeamIdAuditTrailRoute;
@@ -268,8 +297,11 @@ export interface FileRouteTypes {
     | '/settings'
     | '/teams'
     | '/users'
+    | '/roles/assignments'
+    | '/roles/create'
     | '/teams/$teamId'
     | '/users/$userId'
+    | '/roles/$roleId/edit'
     | '/teams/$teamId/access-requests'
     | '/teams/$teamId/activity'
     | '/teams/$teamId/audit-trail'
@@ -293,8 +325,11 @@ export interface FileRouteTypes {
     | '/settings'
     | '/teams'
     | '/users'
+    | '/roles/assignments'
+    | '/roles/create'
     | '/teams/$teamId'
     | '/users/$userId'
+    | '/roles/$roleId/edit'
     | '/teams/$teamId/access-requests'
     | '/teams/$teamId/activity'
     | '/teams/$teamId/audit-trail'
@@ -321,8 +356,11 @@ export interface FileRouteTypes {
     | '/_workspace/settings'
     | '/_workspace/teams'
     | '/_workspace/_users/users'
+    | '/_workspace/roles_/assignments'
+    | '/_workspace/roles_/create'
     | '/_workspace/teams_/$teamId'
     | '/_workspace/_users/users_/$userId'
+    | '/_workspace/roles_/$roleId/edit'
     | '/_workspace/teams_/$teamId_/access-requests'
     | '/_workspace/teams_/$teamId_/activity'
     | '/_workspace/teams_/$teamId_/audit-trail'
@@ -478,6 +516,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WorkspaceUsersUsersRouteImport;
       parentRoute: typeof WorkspaceUsersRoute;
     };
+    '/_workspace/roles_/assignments': {
+      id: '/_workspace/roles_/assignments';
+      path: '/roles/assignments';
+      fullPath: '/roles/assignments';
+      preLoaderRoute: typeof WorkspaceRolesAssignmentsRouteImport;
+      parentRoute: typeof WorkspaceRoute;
+    };
+    '/_workspace/roles_/create': {
+      id: '/_workspace/roles_/create';
+      path: '/roles/create';
+      fullPath: '/roles/create';
+      preLoaderRoute: typeof WorkspaceRolesCreateRouteImport;
+      parentRoute: typeof WorkspaceRoute;
+    };
     '/_workspace/teams_/$teamId': {
       id: '/_workspace/teams_/$teamId';
       path: '/teams/$teamId';
@@ -491,6 +543,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/users/$userId';
       preLoaderRoute: typeof WorkspaceUsersUsersUserIdRouteImport;
       parentRoute: typeof WorkspaceUsersRoute;
+    };
+    '/_workspace/roles_/$roleId/edit': {
+      id: '/_workspace/roles_/$roleId/edit';
+      path: '/roles/$roleId/edit';
+      fullPath: '/roles/$roleId/edit';
+      preLoaderRoute: typeof WorkspaceRolesRoleIdEditRouteImport;
+      parentRoute: typeof WorkspaceRoute;
     };
     '/_workspace/teams_/$teamId_/access-requests': {
       id: '/_workspace/teams_/$teamId_/access-requests';
@@ -565,7 +624,10 @@ interface WorkspaceRouteChildren {
   WorkspaceRolesRoute: typeof WorkspaceRolesRoute;
   WorkspaceSettingsRoute: typeof WorkspaceSettingsRoute;
   WorkspaceTeamsRoute: typeof WorkspaceTeamsRoute;
+  WorkspaceRolesAssignmentsRoute: typeof WorkspaceRolesAssignmentsRoute;
+  WorkspaceRolesCreateRoute: typeof WorkspaceRolesCreateRoute;
   WorkspaceTeamsTeamIdRoute: typeof WorkspaceTeamsTeamIdRoute;
+  WorkspaceRolesRoleIdEditRoute: typeof WorkspaceRolesRoleIdEditRoute;
   WorkspaceTeamsTeamIdAccessRequestsRoute: typeof WorkspaceTeamsTeamIdAccessRequestsRoute;
   WorkspaceTeamsTeamIdActivityRoute: typeof WorkspaceTeamsTeamIdActivityRoute;
   WorkspaceTeamsTeamIdAuditTrailRoute: typeof WorkspaceTeamsTeamIdAuditTrailRoute;
@@ -584,7 +646,10 @@ const WorkspaceRouteChildren: WorkspaceRouteChildren = {
   WorkspaceRolesRoute: WorkspaceRolesRoute,
   WorkspaceSettingsRoute: WorkspaceSettingsRoute,
   WorkspaceTeamsRoute: WorkspaceTeamsRoute,
+  WorkspaceRolesAssignmentsRoute: WorkspaceRolesAssignmentsRoute,
+  WorkspaceRolesCreateRoute: WorkspaceRolesCreateRoute,
   WorkspaceTeamsTeamIdRoute: WorkspaceTeamsTeamIdRoute,
+  WorkspaceRolesRoleIdEditRoute: WorkspaceRolesRoleIdEditRoute,
   WorkspaceTeamsTeamIdAccessRequestsRoute:
     WorkspaceTeamsTeamIdAccessRequestsRoute,
   WorkspaceTeamsTeamIdActivityRoute: WorkspaceTeamsTeamIdActivityRoute,
