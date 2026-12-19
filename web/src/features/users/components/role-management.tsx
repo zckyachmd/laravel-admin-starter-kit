@@ -7,6 +7,7 @@ import { PortalLink, usePortalNavigate } from '@/lib/portal-routing';
 import { ApiHttpError } from '@/lib/api/errors';
 import { useEffect, useEffectEvent, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { InputGroup, InputGroupButton, InputGroupInput } from '@/components/ui/input-group';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Field, FieldLabel } from '@/components/ui/field';
@@ -177,7 +178,7 @@ function PermissionSummary({ locale, permissions }: { locale: Locale; permission
   return <dl className="roles-permission-overview" aria-label={t.permissions}>
     {groups.map(({ group, label, options }) => <div key={group} className="roles-permission-overview-row">
       <dt>{label}</dt>
-      <dd>{options.map(({ id, label: name }) => <span key={id}>{name}</span>)}</dd>
+      <dd><ul>{options.map(({ id, label: name }) => <li key={id}>{name}</li>)}</ul></dd>
     </div>)}
   </dl>;
 }
@@ -253,7 +254,18 @@ export function RoleEditor({ locale, role, catalog, close, onSaved, expireSessio
   const [error, setError] = useState('');
   const [stale, setStale] = useState(false);
 
+  const groups = groupRolePermissions(locale, catalog.permissions);
+  const selectedCount = catalog.permissions.filter((id) => selected.has(id)).length;
+
   useEffect(() => () => current.current?.abort(), []);
+
+  function updatePermissions(ids: readonly string[], enabled: boolean) {
+    setSelected((old) => {
+      const next = new Set(old);
+      ids.forEach((id) => { if (enabled) next.add(id); else next.delete(id); });
+      return next;
+    });
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -294,52 +306,69 @@ export function RoleEditor({ locale, role, catalog, close, onSaved, expireSessio
     }
   }
 
-  return <div className="roles-editor ui-panel">
-    <p className="mt-1 text-sm text-[var(--muted)]">{t.description}</p>
-    <form className="mt-4 grid gap-4" onSubmit={submit}>
-      <Field className="roles-name-field">
-        <FieldLabel htmlFor={heading + '-name'}>{t.name}</FieldLabel>
-        <textarea id={heading + '-name'} className="ui-input roles-name-input" name="name" rows={1} defaultValue={role?.name}
-          required maxLength={64} spellCheck={false} autoCapitalize="none" autoComplete="off" disabled={saving}
-          aria-describedby={heading + '-name-hint'}
-          onChange={(event) => validateRoleName(event.currentTarget, t.nameHint)}
-          onKeyDown={(event) => { if (event.key === 'Enter' && !event.nativeEvent.isComposing) event.preventDefault(); }} />
-        <span id={heading + '-name-hint'} className="text-xs text-[var(--muted)]">{t.nameHint}</span>
-      </Field>
-      <fieldset className="roles-permissions" disabled={saving}><legend>{t.permissions}</legend>
-        {catalog.permissions.length === 0 && <p>{t.noPermissions}</p>}
-        {groupRolePermissions(locale, catalog.permissions).map(({ group, label, options }, index) => {
-          const open = expanded[group] ?? index === 0;
-          const selection = t.permissionSelection(options.filter(({ id }) => selected.has(id)).length, options.length);
-          const panelId = heading + '-' + group;
-          return <fieldset key={group} className="roles-permission-group" data-expanded={open}>
-            <legend>
-              <span className="roles-permission-group-label">{label}</span>
-              <button className="roles-permission-group-toggle" type="button" aria-expanded={open} aria-controls={panelId}
-                onClick={() => setExpanded((previous) => ({ ...previous, [group]: !(previous[group] ?? index === 0) }))}>
-                <span>{label}</span><span className="roles-permission-group-meta">{selection}<ChevronDownIcon size={16} aria-hidden="true" /></span>
-              </button>
-            </legend>
-            <div id={panelId} className="roles-permission-grid">
-              {options.map(({ id, label: name }) => <label key={id} className="roles-permission-option">
-                <input type="checkbox" value={id} className="shrink-0" checked={selected.has(id)} onChange={(event) => {
-                  const checked = event.currentTarget.checked;
-                  setSelected((old) => { const next = new Set(old); if (checked) next.add(id); else next.delete(id); return next; });
-                }} /><span className="wrap-anywhere">{name}</span>
-              </label>)}
-            </div>
-          </fieldset>;
-        })}
-      </fieldset>
-      <div className="grid gap-1">
-        <label htmlFor="role-definition-password">{t.password}</label>
-        <PasswordInput id="role-definition-password" locale={locale} name="password" autoComplete="current-password" required disabled={saving} />
+  return <div className="roles-editor">
+    <form className="roles-editor-form" onSubmit={submit}>
+      <div className="roles-editor-identity ui-panel">
+        <Field className="roles-name-field">
+          <FieldLabel htmlFor={heading + '-name'}>{t.name}</FieldLabel>
+          <textarea id={heading + '-name'} className="ui-input roles-name-input" name="name" rows={1} defaultValue={role?.name}
+            required maxLength={64} spellCheck={false} autoCapitalize="none" autoComplete="off" disabled={saving}
+            aria-describedby={heading + '-name-hint'}
+            onChange={(event) => validateRoleName(event.currentTarget, t.nameHint)}
+            onKeyDown={(event) => { if (event.key === 'Enter' && !event.nativeEvent.isComposing) event.preventDefault(); }} />
+          <span id={heading + '-name-hint'} className="text-xs text-[var(--muted)]">{t.nameHint}</span>
+        </Field>
       </div>
-      {totp && <label className="grid gap-1"><span>{t.totp}</span><input className="ui-input" name="totp_code" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required disabled={saving} /></label>}
-      {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
-      <div className="flex flex-wrap justify-end gap-2"><Button variant="secondary" onClick={close} disabled={saving}>{t.cancel}</Button>
-        {stale ? <Button type="button" onClick={close}>{t.reloadRoles}</Button>
-          : <Button type="submit" disabled={saving}>{saving ? t.saving : t.save}</Button>}
+      <div className="roles-editor-permission-card ui-panel">
+        <h2 id={heading + '-permissions'} className="roles-editor-section-title">{t.permissions}</h2>
+        <p className="roles-editor-description">{t.description}</p>
+        <fieldset className="roles-permissions" disabled={saving} aria-labelledby={heading + '-permissions'}>
+          {groups.length === 0 && <p>{t.noPermissions}</p>}
+          {groups.map(({ group, label, options }, index) => {
+            const open = expanded[group] ?? index === 0;
+            const groupCount = options.filter(({ id }) => selected.has(id)).length;
+            const selection = t.permissionSelection(groupCount, options.length);
+            const allSelected = groupCount === options.length;
+            const panelId = heading + '-' + group;
+            return <section key={group} className="roles-permission-group" data-expanded={open} aria-label={label}>
+              <h3 className="roles-permission-group-heading">
+                <span className="roles-permission-group-label">{label}</span>
+                <button className="roles-permission-group-toggle" type="button" aria-expanded={open} aria-controls={panelId}
+                  onClick={() => setExpanded((previous) => ({ ...previous, [group]: !(previous[group] ?? index === 0) }))}>
+                  <span>{label}</span><span className="roles-permission-group-meta">{selection}<ChevronDownIcon size={16} aria-hidden="true" /></span>
+                </button>
+              </h3>
+              <div className="roles-permission-group-actions">
+                <span>{selection}</span>
+                {options.length > 1 && <Button variant="ghost" aria-label={t.groupActionLabel(label, allSelected)}
+                  onClick={() => updatePermissions(options.map(({ id }) => id), !allSelected)}>
+                  {allSelected ? t.clearPermissionGroup : t.selectPermissionGroup}
+                </Button>}
+              </div>
+              <div id={panelId} className="roles-permission-grid">
+                {options.map(({ id, label: name }) => <label key={id} className="roles-permission-option">
+                  <span className="wrap-anywhere">{name}</span>
+                  <Checkbox value={id} checked={selected.has(id)} onChange={(event) => updatePermissions([id], event.currentTarget.checked)} />
+                </label>)}
+              </div>
+            </section>;
+          })}
+        </fieldset>
+      </div>
+      <div className="roles-editor-verification ui-panel">
+        <div className="grid gap-1">
+          <label htmlFor="role-definition-password">{t.password}</label>
+          <PasswordInput id="role-definition-password" locale={locale} name="password" autoComplete="current-password" required disabled={saving} />
+        </div>
+        {totp && <label className="grid gap-1"><span>{t.totp}</span><input className="ui-input" name="totp_code" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required disabled={saving} /></label>}
+        {error && <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>}
+      </div>
+      <div className="roles-editor-actions">
+        <output className="roles-editor-total" aria-live="polite">{t.totalPermissionSelection(selectedCount)}</output>
+        <div className="roles-editor-buttons"><Button variant="secondary" onClick={close} disabled={saving}>{t.cancel}</Button>
+          {stale ? <Button type="button" onClick={close}>{t.reloadRoles}</Button>
+            : <Button type="submit" disabled={saving}>{saving ? t.saving : t.save}</Button>}
+        </div>
       </div>
     </form>
   </div>;

@@ -148,6 +148,10 @@ for (const width of [320, 390, 768, 1440]) {
 
       await activate(opener);
       await expect(dialog).toBeVisible();
+      const total = dialog.getByRole('status');
+      const save = dialog.getByRole('button', { name: 'Save role', exact: true });
+      await expect(total).toHaveText('0 permissions selected');
+      await expect(save).toBeInViewport({ ratio: 1 });
       const usersPermission = dialog.getByRole('checkbox', { name: 'View users', exact: true });
       const usersGroup = dialog.getByRole('button', { name: /^User management/ });
       const compact = width < 600;
@@ -162,8 +166,24 @@ for (const width of [320, 390, 768, 1440]) {
       }
       await expect(usersPermission).toBeVisible();
       await expect(usersPermission).toHaveAttribute('value', 'users.read');
+      await expect(usersPermission).toHaveAttribute('data-slot', 'checkbox');
+      if (!compact) {
+        const exportPermission = dialog.getByRole('checkbox', { name: 'Export users', exact: true });
+        const workspacePermission = dialog.getByRole('checkbox', { name: 'Manage own account', exact: true });
+        await activate(workspacePermission);
+        await activate(dialog.getByRole('button', { name: 'Select all: User management', exact: true }));
+        await expect(usersPermission).toBeChecked();
+        await expect(exportPermission).toBeChecked();
+        expect((await usersPermission.boundingBox())!.x).toBeCloseTo((await exportPermission.boundingBox())!.x, 0);
+        await activate(dialog.getByRole('button', { name: 'Clear all: User management', exact: true }));
+        await expect(usersPermission).not.toBeChecked();
+        await expect(exportPermission).not.toBeChecked();
+        await expect(workspacePermission).toBeChecked();
+        await activate(workspacePermission);
+      }
       await activate(usersPermission);
       await expect(usersPermission).toBeChecked();
+      await expect(total).toHaveText('1 permission selected');
       if (compact) {
         await activate(usersGroup);
         await expect(usersPermission).toBeHidden();

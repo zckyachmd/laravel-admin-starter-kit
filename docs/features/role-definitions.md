@@ -44,8 +44,10 @@ scope on return and use the existing write authorization and reauthentication.
 For application role assignment, use **Manage roles** from Users; the index
 does not list accounts or baseline access.
 
-Account-wide session termination, verification email resend and sign-in
-recovery are Application-only. The team permission resolver and the team
-catalogue both exclude those grants, including when older installations
-still store them on the legacy Admin template. New team appointments do not
-grant them. This does not alter application roles or the bootstrap catalogue.
+
+
+The editor shows permission groups as aligned rows on wide screens and
+collapsible groups on phones. The desktop select/clear shortcut changes only
+its group in the current draft. The selection total and save control stay
+together; they do not bypass server validation or the required password and
+authenticator proof.

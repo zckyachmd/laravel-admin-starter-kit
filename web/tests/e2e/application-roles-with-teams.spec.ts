@@ -37,7 +37,7 @@ test('the Super Admin can open and edit App Roles in Application with Teams enab
   });
   await page.getByRole('button', { name: 'Team roles', exact: true }).click();
   await expect(page).toHaveURL(/tab=team/);
-  await expect(page.getByText('Browsing this team does not switch your workspace.')).toBeVisible();
+  await expect(page.getByText('Workspace stays the same.')).toBeVisible();
   await expect(roles.getByRole('button', { name: 'Team Admin', exact: true })).toBeVisible();
   await expect(roles.getByRole('button', { name: 'app-reviewer-updated', exact: true })).toHaveCount(0);
   await expect(roles.getByRole('link', { name: 'Open members' })).toHaveCount(0);
@@ -58,6 +58,10 @@ test('the Super Admin can open and edit App Roles in Application with Teams enab
   const pickerBox = await roles.getByRole('button', { name: 'Choose a team' }).boundingBox();
   expect(pickerBox!.x).toBeGreaterThan(tabBox!.x + tabBox!.width);
   expect(Math.abs(pickerBox!.y - tabBox!.y)).toBeLessThan(40);
+  const teamAdmin = roles.getByRole('region', { name: 'Team Admin', exact: true });
+  await expect(teamAdmin.getByRole('listitem').first()).toBeVisible();
+  const catalogueRail = (await roles.locator('.roles-catalogue-list').boundingBox())!;
+  expect(catalogueRail.height).toBeLessThan((await teamAdmin.boundingBox())!.height);
   await roles.getByRole('button', { name: 'fixture-roster-reader', exact: true }).click();
   await expect(roles.getByRole('link', { name: 'Edit role: fixture-roster-reader' })).toBeVisible();
   await page.screenshot({ path: info.outputPath('team-role-index.png') });
@@ -75,6 +79,10 @@ test('the Super Admin can open and edit App Roles in Application with Teams enab
   await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Team roles', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await page.setViewportSize({ width: 390, height: 844 });
+  const rolesHeading = (await roles.getByRole('heading', { name: 'Roles', exact: true }).boundingBox())!;
+  const createLink = (await roles.getByRole('link', { name: 'Create role' }).boundingBox())!;
+  expect(createLink.x).toBeGreaterThan(rolesHeading.x);
+  expect(createLink.y + createLink.height / 2).toBeCloseTo(rolesHeading.y + rolesHeading.height / 2, 0);
   const mobileTab = await page.getByRole('button', { name: 'Team roles', exact: true }).boundingBox();
   const mobilePicker = await roles.getByRole('button', { name: 'Choose a team' }).boundingBox();
   expect(mobilePicker!.y).toBeGreaterThanOrEqual(mobileTab!.y + mobileTab!.height);
